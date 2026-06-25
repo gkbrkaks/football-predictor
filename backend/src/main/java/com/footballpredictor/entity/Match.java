@@ -1,0 +1,64 @@
+package com.footballpredictor.entity;
+
+import com.footballpredictor.enums.MatchStatus;
+import com.footballpredictor.enums.PredictionPick;
+import jakarta.persistence.*;
+import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
+import java.time.Instant;
+
+@Entity
+@Table(name = "matches")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class Match {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "external_id", length = 100)
+    private String externalId;
+
+    @Column(name = "home_team", nullable = false, length = 100)
+    private String homeTeam;
+
+    @Column(name = "away_team", nullable = false, length = 100)
+    private String awayTeam;
+
+    @Column(name = "kickoff_at", nullable = false)
+    private Instant kickoffAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private MatchStatus status = MatchStatus.SCHEDULED;
+
+    @Column(name = "home_score")
+    private Integer homeScore;
+
+    @Column(name = "away_score")
+    private Integer awayScore;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 1, columnDefinition = "varchar(1)")
+    private PredictionPick result;
+
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @UpdateTimestamp
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    public boolean hasStarted() {
+        return status == MatchStatus.LIVE
+                || status == MatchStatus.FINISHED
+                || Instant.now().isAfter(kickoffAt);
+    }
+}

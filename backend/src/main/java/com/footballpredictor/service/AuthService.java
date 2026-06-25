@@ -1,0 +1,110 @@
+package com.footballpredictor.service;
+
+import com.footballpredictor.dto.request.LoginRequest;
+import com.footballpredictor.dto.request.RegisterRequest;
+import com.footballpredictor.dto.response.AuthResponse;
+import com.footballpredictor.dto.response.UserResponse;
+import com.footballpredictor.entity.League;
+import com.footballpredictor.entity.User;
+import com.footballpredictor.entity.UserScore;
+import com.footballpredictor.exception.ApiException;
+import com.footballpredictor.repository.LeagueRepository;
+import com.footballpredictor.repository.UserRepository;
+import com.footballpredictor.repository.UserScoreRepository;
+import com.footballpredictor.security.JwtService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class AuthService {
+
+    private final UserRepository userRepository;
+    private final LeagueRepository leagueRepository;
+    private final UserScoreRepository userScoreRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
+    private final AuthenticationManager authenticationManager;
+
+    @Transactional
+    public AuthResponse register(RegisterRequest request) {
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new ApiException("Email already in use", HttpStatus.CONFLICT);
+        }
+        if (userRepository.existsByUsername(request.getUsername())) {
+            throw new ApiException("Username already in use", HttpStatus.CONFLICT);
+        }
+
+        League league = leagueRepository.findFirstByActiveTrueOrderByIdAsc()
+                .orElseThrow(() -> new ApiException("No active league found", HttpStatus.INTERNAL_SERVER_ERROR));
+
+        User user = User.builder()
+                .username(request.getUsername())
+                .email(request.getEmail())
+                .passwordHash(passwordEncoder.encode(request.getPassword()))
+                .league(league)
+                .build();
+        user = userRepository.save(user);
+
+        userScoreRepository.save(UserScore.builder()
+                .user(user)
+                .league(league)
+                .totalPoints(0)
+                .build());
+
+        String token = jwtService.generateToken(
+                new org.springframework.security.core.userdetails.User(user.getEmail(), user.getPasswordHash(),
+                        java.util.List.of()));
+
+        return AuthResponse.builder()
+                .token(token)
+                .user(toUserResponse(user))
+                .build();
+    }
+
+    public AuthResponse login(LoginRequest request) {
+        Authentication auth = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword()));
+
+        User user = userRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new ApiException("User not found", HttpStatus.NOT_FOUND));
+
+        String token = jwtService.generateToken(
+                (org.springframework.security.core.userdetails.User) auth.getPrincipal());
+
+        return AuthResponse.builder()
+                .token(token)
+                .user(toUserResponse(user))
+                .build();
+    }
+
+    @Transactional(readOnly = true)
+    public UserResponse getCurrentUser(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ApiException("User not found", HttpStatus.NOT_FOUND));
+        return toUserResponse(user);
+    }
+
+    private UserResponse toUserResponse(User user) {
+        int totalPoints = userScoreRepository.findByUserId(user.getId())
+                .map(UserScore::getTotalPoints)
+                .orElse(0);
+        Integer rank = userScoreRepository.findByUserId(user.getId())
+                .map(UserScore::getRank)
+                .orElse(null);
+
+        return UserResponse.builder()
+                .id(user.getId())
+                .username(user.getUsername())
+                .email(user.getEmail())
+                .totalPoints(totalPoints)
+                .rank(rank)
+                .build();
+    }
+}

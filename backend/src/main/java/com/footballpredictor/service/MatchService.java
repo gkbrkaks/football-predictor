@@ -1,0 +1,65 @@
+package com.footballpredictor.service;
+
+import com.footballpredictor.dto.response.MatchResponse;
+import com.footballpredictor.entity.Match;
+import com.footballpredictor.entity.Prediction;
+import com.footballpredictor.entity.User;
+import com.footballpredictor.enums.MatchStatus;
+import com.footballpredictor.exception.ApiException;
+import com.footballpredictor.repository.MatchRepository;
+import com.footballpredictor.repository.PredictionRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Optional;
+
+@Service
+@RequiredArgsConstructor
+public class MatchService {
+
+    private final MatchRepository matchRepository;
+    private final PredictionRepository predictionRepository;
+    private final DemoRoundService demoRoundService;
+
+    @Transactional(readOnly = true)
+    public List<MatchResponse> listMatches(MatchStatus status, User user) {
+        List<Match> matches = status == null
+                ? matchRepository.findAll()
+                : matchRepository.findByStatusOrderByKickoffAtAsc(status);
+
+        return matches.stream().map(match -> toResponse(match, user)).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public MatchResponse getMatch(Long id, User user) {
+        Match match = matchRepository.findById(id)
+                .orElseThrow(() -> new ApiException("Match not found", HttpStatus.NOT_FOUND));
+        return toResponse(match, user);
+    }
+
+    private MatchResponse toResponse(Match match, User user) {
+        Optional<Prediction> prediction = predictionRepository.findByUserAndMatchId(user, match.getId());
+        boolean locked = prediction.map(Prediction::isSubmitted).orElse(false)
+                && !demoRoundService.isBettingOpen();
+        if (!demoRoundService.isEnabled()) {
+            locked = match.hasStarted() || prediction.map(Prediction::isLocked).orElse(false);
+        }
+
+        return MatchResponse.builder()
+                .id(match.getId())
+                .homeTeam(match.getHomeTeam())
+                .awayTeam(match.getAwayTeam())
+                .kickoffAt(match.getKickoffAt())
+                .status(match.getStatus())
+                .homeScore(match.getHomeScore())
+                .awayScore(match.getAwayScore())
+                .result(match.getResult())
+                .userPick(prediction.filter(Prediction::isSubmitted).map(Prediction::getPick).orElse(null))
+                .predictionLocked(locked)
+                .submitted(prediction.map(Prediction::isSubmitted).orElse(false))
+                .build();
+    }
+}

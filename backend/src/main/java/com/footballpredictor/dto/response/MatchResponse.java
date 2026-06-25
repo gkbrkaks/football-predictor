@@ -1,0 +1,24 @@
+package com.footballpredictor.dto.response;
+
+import com.footballpredictor.enums.MatchStatus;
+import com.footballpredictor.enums.PredictionPick;
+import lombok.Builder;
+import lombok.Data;
+
+import java.time.Instant;
+
+@Data
+@Builder
+public class MatchResponse {
+    private Long id;
+    private String homeTeam;
+    private String awayTeam;
+    private Instant kickoffAt;
+    private MatchStatus status;
+    private Integer homeScore;
+    private Integer awayScore;
+    private PredictionPick result;
+    private PredictionPick userPick;
+    private boolean predictionLocked;
+    private boolean submitted;
+}

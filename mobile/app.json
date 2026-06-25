@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "Football Predictor",
+    "slug": "football-predictor",
+    "version": "0.0.1",
+    "orientation": "portrait",
+    "scheme": "footballpredictor",
+    "platforms": [
+      "ios",
+      "android"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.anonymous.football-predictor"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#1a472a"
+      }
+    }
+  }
+}

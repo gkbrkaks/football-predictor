@@ -1,0 +1,22 @@
+# Build
+backend/target/
+backend/.data/
+mobile/node_modules/
+.expo/
+mobile/ios/build/
+mobile/ios/Pods/
+*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+
+# Env
+.env
+.env.local
+.env.*.local
+mobile/ios/.xcode.env.local

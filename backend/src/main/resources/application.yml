@@ -1,0 +1,43 @@
+spring:
+  application:
+    name: football-predictor-api
+  datasource:
+    url: jdbc:postgresql://localhost:5432/football_predictor
+    username: postgres
+    password: postgres
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 1
+  sql:
+    init:
+      mode: never
+
+server:
+  port: 8080
+
+jwt:
+  secret: ${JWT_SECRET:change-me-to-a-long-random-secret-key-at-least-256-bits}
+  expiration-ms: 86400000
+
+football:
+  data:
+    provider: mock
+    api-football:
+      base-url: https://v3.football.api-sports.io
+      api-key: ${API_FOOTBALL_KEY:}
+  demo-cycle:
+    enabled: true
+    wait-seconds: 60
+    show-seconds: 60
+
+logging:
+  level:
+    com.footballpredictor: DEBUG
