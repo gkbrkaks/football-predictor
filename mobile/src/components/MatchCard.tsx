@@ -5,14 +5,20 @@ interface Props {
   match: Match;
   selectedPick?: PredictionPick | null;
   onPick: (pick: PredictionPick) => void;
+  onPress?: () => void;
 }
 
-export function MatchCard({ match, selectedPick, onPick }: Props) {
+export function MatchCard({ match, selectedPick, onPick, onPress }: Props) {
   const locked = match.predictionLocked || (match.submitted && !selectedPick);
   const activePick = selectedPick ?? match.userPick;
 
   return (
-    <View style={[styles.card, match.submitted && styles.submitted]}>
+    <TouchableOpacity
+      style={[styles.card, match.submitted && styles.submitted]}
+      onPress={onPress}
+      activeOpacity={onPress ? 0.7 : 1}
+      disabled={!onPress}
+    >
       <Text style={styles.teams}>{match.homeTeam} vs {match.awayTeam}</Text>
       <Text style={styles.meta}>
         {new Date(match.kickoffAt).toLocaleString()} · {match.status}
@@ -32,7 +38,8 @@ export function MatchCard({ match, selectedPick, onPick }: Props) {
           </TouchableOpacity>
         ))}
       </View>
-    </View>
+      {onPress && <Text style={styles.detailHint}>Detay & tam skor ›</Text>}
+    </TouchableOpacity>
   );
 }
 
@@ -46,4 +53,5 @@ const styles = StyleSheet.create({
   selected: { backgroundColor: '#1a472a' },
   selectedText: { color: '#fff', fontWeight: '700' },
   disabled: { opacity: 0.5 },
+  detailHint: { fontSize: 11, color: '#1a472a', marginTop: 8, fontWeight: '600' },
 });

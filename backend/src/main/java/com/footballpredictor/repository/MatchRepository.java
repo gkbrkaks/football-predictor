@@ -1,6 +1,8 @@
 package com.footballpredictor.repository;
 
 import com.footballpredictor.entity.Match;
+import com.footballpredictor.entity.Prediction;
+import com.footballpredictor.entity.User;
 import com.footballpredictor.enums.MatchStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -13,4 +15,6 @@ public interface MatchRepository extends JpaRepository<Match, Long> {
     List<Match> findByStatus(MatchStatus status);
     Optional<Match> findByExternalId(String externalId);
     List<Match> findByStatusNotAndKickoffAtBefore(MatchStatus status, Instant kickoffAt);
+    List<Match> findBySeasonIdAndMatchWeekAndStatus(Long seasonId, int matchWeek, MatchStatus status);
+    long countBySeasonIdAndMatchWeek(Long seasonId, int matchWeek);
 }

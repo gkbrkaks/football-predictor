@@ -47,6 +47,12 @@ public class Prediction {
     @Column(name = "is_scored", nullable = false)
     private boolean scored = false;
 
+    @Column(name = "predicted_home_score")
+    private Integer predictedHomeScore;
+
+    @Column(name = "predicted_away_score")
+    private Integer predictedAwayScore;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

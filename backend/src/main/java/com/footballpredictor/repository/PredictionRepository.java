@@ -13,4 +13,7 @@ public interface PredictionRepository extends JpaRepository<Prediction, Long> {
     List<Prediction> findByMatchIdAndLockedFalse(Long matchId);
     List<Prediction> findByMatchIdAndSubmittedTrueAndScoredFalse(Long matchId);
     List<Prediction> findByUserAndSubmittedTrueOrderByCreatedAtDesc(User user);
+
+    long countByUserAndMatchSeasonIdAndMatchMatchWeekAndSubmittedTrue(
+            User user, Long seasonId, int matchWeek);
 }

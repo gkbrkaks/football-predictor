@@ -48,6 +48,9 @@ export function MyPredictionsScreen() {
               <Text style={styles.teams}>{item.homeTeam} vs {item.awayTeam}</Text>
               <Text style={styles.meta}>
                 Tahmin: {item.pick === 'H' ? '1' : item.pick === 'D' ? 'X' : '2'}
+                {item.predictedHomeScore != null && item.predictedAwayScore != null
+                  ? ` · Skor: ${item.predictedHomeScore}-${item.predictedAwayScore}`
+                  : ''}
                 {item.scored ? ` · ${item.points} puan` : ' · Sonuç bekleniyor'}
               </Text>
             </View>

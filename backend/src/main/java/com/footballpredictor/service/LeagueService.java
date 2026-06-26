@@ -1,0 +1,191 @@
+package com.footballpredictor.service;
+
+import com.footballpredictor.dto.request.CreateLeagueRequest;
+import com.footballpredictor.dto.request.JoinLeagueRequest;
+import com.footballpredictor.dto.response.LeagueMemberResponse;
+import com.footballpredictor.dto.response.LeagueResponse;
+import com.footballpredictor.entity.*;
+import com.footballpredictor.enums.LeagueMemberRole;
+import com.footballpredictor.enums.LeagueType;
+import com.footballpredictor.enums.NotificationType;
+import com.footballpredictor.exception.ApiException;
+import com.footballpredictor.repository.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.security.SecureRandom;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class LeagueService {
+
+    private static final String INVITE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+    private final LeagueRepository leagueRepository;
+    private final LeagueMemberRepository leagueMemberRepository;
+    private final SeasonRepository seasonRepository;
+    private final UserScoreRepository userScoreRepository;
+    private final PeriodScoreService periodScoreService;
+    private final GamificationService gamificationService;
+    private final NotificationService notificationService;
+
+    @Transactional(readOnly = true)
+    public List<LeagueResponse> getMyLeagues(User user) {
+        return leagueMemberRepository.findByUser(user).stream()
+                .map(m -> toResponse(m.getLeague(), user))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public LeagueResponse getLeague(Long leagueId, User user) {
+        League league = getLeagueOrThrow(leagueId);
+        assertMember(league, user);
+        return toResponse(league, user);
+    }
+
+    @Transactional(readOnly = true)
+    public List<LeagueMemberResponse> getMembers(Long leagueId, User user) {
+        League league = getLeagueOrThrow(leagueId);
+        assertMember(league, user);
+
+        return leagueMemberRepository.findByLeague(league).stream()
+                .map(member -> {
+                    int points = userScoreRepository
+                            .findGlobalAllTimeByUserId(member.getUser().getId(), league.getId())
+                            .map(UserScore::getTotalPoints)
+                            .orElse(0);
+                    Integer rank = userScoreRepository
+                            .findGlobalAllTimeByUserId(member.getUser().getId(), league.getId())
+                            .map(UserScore::getRank)
+                            .orElse(null);
+                    return LeagueMemberResponse.builder()
+                            .userId(member.getUser().getId())
+                            .username(member.getUser().getUsername())
+                            .role(member.getRole())
+                            .totalPoints(points)
+                            .rank(rank)
+                            .joinedAt(member.getJoinedAt())
+                            .build();
+                })
+                .toList();
+    }
+
+    @Transactional
+    public LeagueResponse createLeague(User user, CreateLeagueRequest request) {
+        if (request.getLeagueType() == LeagueType.GLOBAL) {
+            throw new ApiException("Global lig oluşturulamaz", HttpStatus.BAD_REQUEST);
+        }
+
+        Season season = seasonRepository.findFirstByActiveTrueOrderByStartDateDesc()
+                .orElseThrow(() -> new ApiException("Aktif sezon bulunamadı", HttpStatus.INTERNAL_SERVER_ERROR));
+
+        League league = League.builder()
+                .name(request.getName())
+                .description(request.getDescription())
+                .season(season.getName())
+                .seasonRef(season)
+                .leagueType(request.getLeagueType())
+                .owner(user)
+                .inviteCode(generateInviteCode())
+                .active(true)
+                .maxMembers(50)
+                .build();
+
+        league = leagueRepository.save(league);
+
+        leagueMemberRepository.save(LeagueMember.builder()
+                .league(league)
+                .user(user)
+                .role(LeagueMemberRole.OWNER)
+                .build());
+
+        periodScoreService.ensureLeagueScores(user, league);
+        gamificationService.onLeagueCreated(user);
+
+        return toResponse(league, user);
+    }
+
+    @Transactional
+    public LeagueResponse joinLeague(User user, JoinLeagueRequest request) {
+        League league = leagueRepository.findByInviteCode(request.getInviteCode().toUpperCase())
+                .orElseThrow(() -> new ApiException("Geçersiz davet kodu", HttpStatus.NOT_FOUND));
+
+        if (league.getLeagueType() == LeagueType.GLOBAL) {
+            throw new ApiException("Global lige davet kodu ile katılınamaz", HttpStatus.BAD_REQUEST);
+        }
+
+        if (leagueMemberRepository.existsByLeagueAndUser(league, user)) {
+            throw new ApiException("Zaten bu ligin üyesisin", HttpStatus.CONFLICT);
+        }
+
+        long memberCount = leagueMemberRepository.countByLeague(league);
+        if (memberCount >= league.getMaxMembers()) {
+            throw new ApiException("Lig dolu", HttpStatus.CONFLICT);
+        }
+
+        leagueMemberRepository.save(LeagueMember.builder()
+                .league(league)
+                .user(user)
+                .role(LeagueMemberRole.MEMBER)
+                .build());
+
+        periodScoreService.ensureLeagueScores(user, league);
+
+        if (league.getOwner() != null) {
+            notificationService.notify(league.getOwner(), NotificationType.LEAGUE_INVITE,
+                    user.getUsername() + " lige katıldı",
+                    user.getUsername() + " \"" + league.getName() + "\" ligine katıldı.",
+                    "{\"leagueId\":" + league.getId() + ",\"userId\":" + user.getId() + "}");
+        }
+
+        return toResponse(league, user);
+    }
+
+    private League getLeagueOrThrow(Long leagueId) {
+        return leagueRepository.findById(leagueId)
+                .orElseThrow(() -> new ApiException("Lig bulunamadı", HttpStatus.NOT_FOUND));
+    }
+
+    private void assertMember(League league, User user) {
+        if (!leagueMemberRepository.existsByLeagueAndUser(league, user)) {
+            throw new ApiException("Bu lige erişim yetkin yok", HttpStatus.FORBIDDEN);
+        }
+    }
+
+    private LeagueResponse toResponse(League league, User user) {
+        LeagueMemberRole myRole = leagueMemberRepository.findByLeagueAndUser(league, user)
+                .map(LeagueMember::getRole)
+                .orElse(null);
+
+        return LeagueResponse.builder()
+                .id(league.getId())
+                .name(league.getName())
+                .description(league.getDescription())
+                .season(league.getSeason())
+                .leagueType(league.getLeagueType())
+                .inviteCode(league.getInviteCode())
+                .memberCount((int) leagueMemberRepository.countByLeague(league))
+                .maxMembers(league.getMaxMembers())
+                .myRole(myRole)
+                .ownerId(league.getOwner() != null ? league.getOwner().getId() : null)
+                .ownerUsername(league.getOwner() != null ? league.getOwner().getUsername() : null)
+                .createdAt(league.getCreatedAt())
+                .build();
+    }
+
+    private String generateInviteCode() {
+        SecureRandom random = new SecureRandom();
+        StringBuilder code = new StringBuilder(8);
+        for (int i = 0; i < 8; i++) {
+            code.append(INVITE_CHARS.charAt(random.nextInt(INVITE_CHARS.length())));
+        }
+        String candidate = code.toString();
+        if (leagueRepository.findByInviteCode(candidate).isPresent()) {
+            return generateInviteCode();
+        }
+        return candidate;
+    }
+}

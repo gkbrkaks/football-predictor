@@ -33,6 +33,15 @@ public class User {
     @JoinColumn(name = "league_id", nullable = false)
     private League league;
 
+    @Column(nullable = false)
+    private int xp = 0;
+
+    @Column(nullable = false)
+    private int level = 1;
+
+    @Column(name = "avatar_url", length = 500)
+    private String avatarUrl;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

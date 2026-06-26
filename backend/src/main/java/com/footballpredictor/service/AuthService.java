@@ -5,12 +5,18 @@ import com.footballpredictor.dto.request.RegisterRequest;
 import com.footballpredictor.dto.response.AuthResponse;
 import com.footballpredictor.dto.response.UserResponse;
 import com.footballpredictor.entity.League;
+import com.footballpredictor.entity.LeagueMember;
 import com.footballpredictor.entity.User;
 import com.footballpredictor.entity.UserScore;
+import com.footballpredictor.entity.UserStats;
+import com.footballpredictor.enums.LeagueMemberRole;
+import com.footballpredictor.enums.PeriodType;
 import com.footballpredictor.exception.ApiException;
+import com.footballpredictor.repository.LeagueMemberRepository;
 import com.footballpredictor.repository.LeagueRepository;
 import com.footballpredictor.repository.UserRepository;
 import com.footballpredictor.repository.UserScoreRepository;
+import com.footballpredictor.repository.UserStatsRepository;
 import com.footballpredictor.security.JwtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -27,10 +33,13 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final LeagueRepository leagueRepository;
+    private final LeagueMemberRepository leagueMemberRepository;
     private final UserScoreRepository userScoreRepository;
+    private final UserStatsRepository userStatsRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
+    private final GamificationService gamificationService;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -52,11 +61,23 @@ public class AuthService {
                 .build();
         user = userRepository.save(user);
 
+        userStatsRepository.save(UserStats.builder().user(user).build());
+
+        leagueMemberRepository.save(LeagueMember.builder()
+                .league(league)
+                .user(user)
+                .role(LeagueMemberRole.MEMBER)
+                .build());
+
         userScoreRepository.save(UserScore.builder()
                 .user(user)
                 .league(league)
+                .periodType(PeriodType.ALL_TIME)
+                .periodKey("")
                 .totalPoints(0)
                 .build());
+
+        gamificationService.onUserRegistered(user);
 
         String token = jwtService.generateToken(
                 new org.springframework.security.core.userdetails.User(user.getEmail(), user.getPasswordHash(),
@@ -105,6 +126,8 @@ public class AuthService {
                 .email(user.getEmail())
                 .totalPoints(totalPoints)
                 .rank(rank)
+                .xp(user.getXp())
+                .level(user.getLevel())
                 .build();
     }
 }

@@ -4,13 +4,10 @@ import com.footballpredictor.dto.request.BatchPredictionRequest;
 import com.footballpredictor.dto.request.PredictionRequest;
 import com.footballpredictor.dto.response.BatchSubmitResponse;
 import com.footballpredictor.dto.response.PredictionResponse;
-import com.footballpredictor.entity.User;
-import com.footballpredictor.exception.ApiException;
-import com.footballpredictor.repository.UserRepository;
+import com.footballpredictor.security.CurrentUserService;
 import com.footballpredictor.service.PredictionService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
@@ -23,11 +20,11 @@ import java.util.List;
 public class PredictionController {
 
     private final PredictionService predictionService;
-    private final UserRepository userRepository;
+    private final CurrentUserService currentUserService;
 
     @GetMapping("/me")
     public List<PredictionResponse> myPredictions(@AuthenticationPrincipal UserDetails userDetails) {
-        return predictionService.getMyPredictions(getUser(userDetails));
+        return predictionService.getMyPredictions(currentUserService.requireUser(userDetails));
     }
 
     @PostMapping
@@ -35,7 +32,7 @@ public class PredictionController {
             @Valid @RequestBody PredictionRequest request,
             @AuthenticationPrincipal UserDetails userDetails
     ) {
-        return predictionService.createOrUpdate(getUser(userDetails), request);
+        return predictionService.createOrUpdate(currentUserService.requireUser(userDetails), request);
     }
 
     @PostMapping("/submit")
@@ -43,14 +40,6 @@ public class PredictionController {
             @Valid @RequestBody BatchPredictionRequest request,
             @AuthenticationPrincipal UserDetails userDetails
     ) {
-        return predictionService.submitBatch(getUser(userDetails), request);
-    }
-
-    private User getUser(UserDetails userDetails) {
-        if (userDetails == null) {
-            throw new ApiException("Oturum geçersiz. Tekrar giriş yap.", HttpStatus.UNAUTHORIZED);
-        }
-        return userRepository.findByEmail(userDetails.getUsername())
-                .orElseThrow(() -> new ApiException("User not found", HttpStatus.NOT_FOUND));
+        return predictionService.submitBatch(currentUserService.requireUser(userDetails), request);
     }
 }

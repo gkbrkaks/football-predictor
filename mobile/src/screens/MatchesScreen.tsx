@@ -8,25 +8,17 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { MatchCard } from '../components/MatchCard';
 import { demoService, type DemoStatus } from '../services/demoService';
 import { matchService } from '../services/matchService';
 import { predictionService } from '../services/predictionService';
 import type { Match, PredictionPick } from '../types';
-
-function extractError(e: unknown): string {
-  const err = e as {
-    response?: { status?: number; data?: { error?: string; message?: string } };
-    message?: string;
-  };
-  if (err.response?.data?.error) return err.response.data.error;
-  if (err.response?.status === 401) return 'Oturum geçersiz. Çıkış yapıp tekrar giriş yap.';
-  if (err.response?.status === 403) return 'Giriş yapman gerekiyor.';
-  if (err.message === 'Network Error') return "Backend'e bağlanılamıyor. API çalışıyor mu?";
-  return err.message ?? 'Bilinmeyen hata';
-}
-
+import type { MatchesStackParamList } from '../navigation/types';
+import { extractError } from '../utils/errors';
 export function MatchesScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<MatchesStackParamList>>();
   const [matches, setMatches] = useState<Match[]>([]);
   const [draftPicks, setDraftPicks] = useState<Record<number, PredictionPick>>({});
   const [demoStatus, setDemoStatus] = useState<DemoStatus | null>(null);
@@ -128,6 +120,7 @@ export function MatchesScreen() {
               match={item}
               selectedPick={draftPicks[item.id] ?? item.userPick}
               onPick={(pick) => handlePick(item.id, pick)}
+              onPress={() => navigation.navigate('MatchDetail', { matchId: item.id })}
             />
           )}
         />

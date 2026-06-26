@@ -26,6 +26,7 @@ public class PredictionService {
     private final PredictionRepository predictionRepository;
     private final MatchRepository matchRepository;
     private final DemoRoundService demoRoundService;
+    private final GamificationService gamificationService;
 
     @Transactional(readOnly = true)
     public List<PredictionResponse> getMyPredictions(User user) {
@@ -104,13 +105,27 @@ public class PredictionService {
                         .match(match)
                         .build());
 
+        if (prediction.isLocked() || (prediction.isSubmitted() && match.hasStarted()
+                && !demoRoundService.isEnabled())) {
+            throw new ApiException("Tahmin kilitli, değiştirilemez", HttpStatus.CONFLICT);
+        }
+
+        boolean isNew = prediction.getId() == null;
+
         prediction.setPick(request.getPick());
+        prediction.setPredictedHomeScore(request.getPredictedHomeScore());
+        prediction.setPredictedAwayScore(request.getPredictedAwayScore());
         prediction.setSubmitted(true);
         prediction.setLocked(false);
         prediction.setScored(false);
         prediction.setPoints(0);
 
-        return toResponse(predictionRepository.save(prediction));
+        Prediction saved = predictionRepository.save(prediction);
+        if (isNew) {
+            gamificationService.onPredictionSubmitted(user);
+        }
+
+        return toResponse(saved);
     }
 
     private PredictionResponse toResponse(Prediction prediction) {
@@ -125,6 +140,11 @@ public class PredictionService {
                 .homeTeam(match.getHomeTeam())
                 .awayTeam(match.getAwayTeam())
                 .pick(prediction.getPick())
+                .predictedHomeScore(prediction.getPredictedHomeScore())
+                .predictedAwayScore(prediction.getPredictedAwayScore())
+                .matchHomeScore(match.getHomeScore())
+                .matchAwayScore(match.getAwayScore())
+                .matchResult(match.getResult())
                 .points(prediction.getPoints())
                 .submitted(prediction.isSubmitted())
                 .scored(prediction.isScored())

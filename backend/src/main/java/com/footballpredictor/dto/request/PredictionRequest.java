@@ -10,4 +10,6 @@ public class PredictionRequest {
     private Long matchId;
     @NotNull
     private PredictionPick pick;
+    private Integer predictedHomeScore;
+    private Integer predictedAwayScore;
 }

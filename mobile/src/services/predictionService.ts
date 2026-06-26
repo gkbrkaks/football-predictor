@@ -1,15 +1,16 @@
 import { api } from './api';
-import type { Prediction, PredictionPick } from '../types';
+import type { BatchSubmitResponse, Prediction, PredictionPick } from '../types';
 
-export interface BatchSubmitResponse {
-  submittedCount: number;
-  predictions: Prediction[];
+export interface PredictionInput {
+  matchId: number;
+  pick: PredictionPick;
+  predictedHomeScore?: number;
+  predictedAwayScore?: number;
 }
 
 export const predictionService = {
   mine: () => api.get<Prediction[]>('/predictions/me'),
-  submit: (matchId: number, pick: PredictionPick) =>
-    api.post('/predictions', { matchId, pick }),
-  submitBatch: (predictions: { matchId: number; pick: PredictionPick }[]) =>
+  submit: (input: PredictionInput) => api.post<Prediction>('/predictions', input),
+  submitBatch: (predictions: PredictionInput[]) =>
     api.post<BatchSubmitResponse>('/predictions/submit', { predictions }),
 };

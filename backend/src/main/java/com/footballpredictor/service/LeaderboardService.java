@@ -1,14 +1,19 @@
 package com.footballpredictor.service;
 
 import com.footballpredictor.dto.response.LeaderboardEntryResponse;
+import com.footballpredictor.dto.response.LeaderboardMeResponse;
 import com.footballpredictor.entity.League;
+import com.footballpredictor.entity.User;
 import com.footballpredictor.entity.UserScore;
+import com.footballpredictor.enums.PeriodType;
 import com.footballpredictor.repository.LeagueRepository;
 import com.footballpredictor.repository.UserScoreRepository;
+import com.footballpredictor.util.PeriodKeyUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -21,8 +26,15 @@ public class LeaderboardService {
 
     @Transactional(readOnly = true)
     public List<LeaderboardEntryResponse> getLeaderboard() {
-        League league = leagueRepository.findFirstByActiveTrueOrderByIdAsc().orElseThrow();
-        List<UserScore> scores = userScoreRepository.findByLeagueOrderByTotalPointsDesc(league);
+        return getLeaderboard(null, PeriodType.ALL_TIME, "");
+    }
+
+    @Transactional(readOnly = true)
+    public List<LeaderboardEntryResponse> getLeaderboard(Long leagueId, PeriodType periodType, String periodKey) {
+        League league = resolveLeague(leagueId);
+        String key = periodKey != null ? periodKey : "";
+        List<UserScore> scores = userScoreRepository
+                .findByLeagueAndPeriodTypeAndPeriodKeyOrderByTotalPointsDesc(league, periodType, key);
 
         List<LeaderboardEntryResponse> entries = new ArrayList<>();
         int rank = 1;
@@ -39,13 +51,58 @@ public class LeaderboardService {
 
     @Transactional
     public void recalculateRanks() {
-        League league = leagueRepository.findFirstByActiveTrueOrderByIdAsc().orElseThrow();
-        List<UserScore> scores = userScoreRepository.findByLeagueOrderByTotalPointsDesc(league);
+        recalculateRanks(null, PeriodType.ALL_TIME, "");
+    }
+
+    @Transactional
+    public void recalculateRanks(Long leagueId, PeriodType periodType, String periodKey) {
+        League league = resolveLeague(leagueId);
+        String key = periodKey != null ? periodKey : "";
+        List<UserScore> scores = userScoreRepository
+                .findByLeagueAndPeriodTypeAndPeriodKeyOrderByTotalPointsDesc(league, periodType, key);
 
         int rank = 1;
         for (UserScore score : scores) {
             score.setRank(rank++);
         }
         userScoreRepository.saveAll(scores);
+    }
+
+    private League resolveLeague(Long leagueId) {
+        if (leagueId != null) {
+            return leagueRepository.findById(leagueId).orElseThrow();
+        }
+        return leagueRepository.findFirstByActiveTrueOrderByIdAsc().orElseThrow();
+    }
+
+    @Transactional(readOnly = true)
+    public LeaderboardMeResponse getMyRank(User user, Long leagueId, PeriodType periodType, String periodKey) {
+        League league = resolveLeague(leagueId);
+        String key = resolvePeriodKey(periodType, periodKey);
+
+        return userScoreRepository
+                .findByUserIdAndLeagueIdAndPeriodTypeAndPeriodKey(
+                        user.getId(), league.getId(), periodType, key)
+                .map(score -> LeaderboardMeResponse.builder()
+                        .rank(score.getRank())
+                        .totalPoints(score.getTotalPoints())
+                        .leagueId(league.getId())
+                        .periodType(periodType)
+                        .periodKey(key)
+                        .build())
+                .orElse(LeaderboardMeResponse.builder()
+                        .rank(null)
+                        .totalPoints(0)
+                        .leagueId(league.getId())
+                        .periodType(periodType)
+                        .periodKey(key)
+                        .build());
+    }
+
+    private String resolvePeriodKey(PeriodType periodType, String periodKey) {
+        if (periodKey != null && !periodKey.isBlank()) {
+            return periodKey;
+        }
+        return PeriodKeyUtil.resolveKey(periodType, Instant.now());
     }
 }

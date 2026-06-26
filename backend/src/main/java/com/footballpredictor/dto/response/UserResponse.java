@@ -11,4 +11,6 @@ public class UserResponse {
     private String email;
     private int totalPoints;
     private Integer rank;
+    private int xp;
+    private int level;
 }

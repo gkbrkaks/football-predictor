@@ -48,6 +48,13 @@ public class Match {
     @Column(length = 1, columnDefinition = "varchar(1)")
     private PredictionPick result;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "season_id")
+    private Season season;
+
+    @Column(name = "match_week")
+    private Integer matchWeek;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
