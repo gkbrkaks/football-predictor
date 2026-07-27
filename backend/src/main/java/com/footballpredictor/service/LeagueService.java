@@ -31,6 +31,8 @@ public class LeagueService {
     private final PeriodScoreService periodScoreService;
     private final GamificationService gamificationService;
     private final NotificationService notificationService;
+    private final LeagueMembershipService leagueMembershipService;
+    private final CreditWalletService creditWalletService;
 
     @Transactional(readOnly = true)
     public List<LeagueResponse> getMyLeagues(User user) {
@@ -40,16 +42,24 @@ public class LeagueService {
     }
 
     @Transactional(readOnly = true)
+    public List<LeagueResponse> getPublicLeagues(User user) {
+        return leagueRepository.findByLeagueTypeAndActiveTrue(LeagueType.PUBLIC).stream()
+                .filter(league -> !leagueMemberRepository.existsByLeagueAndUser(league, user))
+                .map(league -> toResponse(league, user))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public LeagueResponse getLeague(Long leagueId, User user) {
         League league = getLeagueOrThrow(leagueId);
-        assertMember(league, user);
+        assertCanView(league, user);
         return toResponse(league, user);
     }
 
     @Transactional(readOnly = true)
     public List<LeagueMemberResponse> getMembers(Long leagueId, User user) {
         League league = getLeagueOrThrow(leagueId);
-        assertMember(league, user);
+        assertCanView(league, user);
 
         return leagueMemberRepository.findByLeague(league).stream()
                 .map(member -> {
@@ -78,6 +88,11 @@ public class LeagueService {
         if (request.getLeagueType() == LeagueType.GLOBAL) {
             throw new ApiException("Global lig oluşturulamaz", HttpStatus.BAD_REQUEST);
         }
+        if (request.getLeagueType() == LeagueType.PRIVATE) {
+            leagueMembershipService.assertCanCreatePrivateLeague(user);
+        } else if (request.getLeagueType() == LeagueType.PUBLIC) {
+            leagueMembershipService.assertCanCreatePublicLeague(user);
+        }
 
         Season season = seasonRepository.findFirstByActiveTrueOrderByStartDateDesc()
                 .orElseThrow(() -> new ApiException("Aktif sezon bulunamadı", HttpStatus.INTERNAL_SERVER_ERROR));
@@ -103,18 +118,60 @@ public class LeagueService {
                 .build());
 
         periodScoreService.ensureLeagueScores(user, league);
+        creditWalletService.ensureLeagueWallet(user, league);
         gamificationService.onLeagueCreated(user);
 
         return toResponse(league, user);
     }
 
     @Transactional
-    public LeagueResponse joinLeague(User user, JoinLeagueRequest request) {
+    public LeagueResponse createPrivateLeague(User user, CreateLeagueRequest request) {
+        request.setLeagueType(LeagueType.PRIVATE);
+        return createLeague(user, request);
+    }
+
+    @Transactional
+    public LeagueResponse joinPrivateLeague(User user, JoinLeagueRequest request) {
+        leagueMembershipService.assertCanJoinPrivateLeague(user);
         League league = leagueRepository.findByInviteCode(request.getInviteCode().toUpperCase())
                 .orElseThrow(() -> new ApiException("Geçersiz davet kodu", HttpStatus.NOT_FOUND));
+        if (league.getLeagueType() != LeagueType.PRIVATE) {
+            throw new ApiException("Bu davet kodu özel lige ait değil", HttpStatus.BAD_REQUEST);
+        }
+        return addMember(user, league);
+    }
 
+    @Transactional(readOnly = true)
+    public LeagueResponse getMyPrivateLeague(User user) {
+        League league = leagueMembershipService.getPrivateLeague(user)
+                .orElseThrow(() -> new ApiException("Özel lig bulunamadı", HttpStatus.NOT_FOUND));
+        return toResponse(league, user);
+    }
+
+    @Transactional
+    public LeagueResponse joinLeague(User user, JoinLeagueRequest request) {
+        leagueMembershipService.assertCanJoinPrivateLeague(user);
+        League league = leagueRepository.findByInviteCode(request.getInviteCode().toUpperCase())
+                .orElseThrow(() -> new ApiException("Geçersiz davet kodu", HttpStatus.NOT_FOUND));
+        if (league.getLeagueType() != LeagueType.PRIVATE) {
+            throw new ApiException("Özel lig için davet kodu kullan", HttpStatus.BAD_REQUEST);
+        }
+        return addMember(user, league);
+    }
+
+    @Transactional
+    public LeagueResponse joinPublicLeague(User user, Long leagueId) {
+        leagueMembershipService.assertCanJoinPublicLeague(user);
+        League league = getLeagueOrThrow(leagueId);
+        if (league.getLeagueType() != LeagueType.PUBLIC) {
+            throw new ApiException("Bu lig herkese açık değil. Davet kodu kullan.", HttpStatus.BAD_REQUEST);
+        }
+        return addMember(user, league);
+    }
+
+    private LeagueResponse addMember(User user, League league) {
         if (league.getLeagueType() == LeagueType.GLOBAL) {
-            throw new ApiException("Global lige davet kodu ile katılınamaz", HttpStatus.BAD_REQUEST);
+            throw new ApiException("Global lige bu şekilde katılınamaz", HttpStatus.BAD_REQUEST);
         }
 
         if (leagueMemberRepository.existsByLeagueAndUser(league, user)) {
@@ -133,8 +190,9 @@ public class LeagueService {
                 .build());
 
         periodScoreService.ensureLeagueScores(user, league);
+        creditWalletService.ensureLeagueWallet(user, league);
 
-        if (league.getOwner() != null) {
+        if (league.getOwner() != null && !league.getOwner().getId().equals(user.getId())) {
             notificationService.notify(league.getOwner(), NotificationType.LEAGUE_INVITE,
                     user.getUsername() + " lige katıldı",
                     user.getUsername() + " \"" + league.getName() + "\" ligine katıldı.",
@@ -149,10 +207,14 @@ public class LeagueService {
                 .orElseThrow(() -> new ApiException("Lig bulunamadı", HttpStatus.NOT_FOUND));
     }
 
-    private void assertMember(League league, User user) {
-        if (!leagueMemberRepository.existsByLeagueAndUser(league, user)) {
-            throw new ApiException("Bu lige erişim yetkin yok", HttpStatus.FORBIDDEN);
+    private void assertCanView(League league, User user) {
+        if (leagueMemberRepository.existsByLeagueAndUser(league, user)) {
+            return;
         }
+        if (league.getLeagueType() == LeagueType.PUBLIC || league.getLeagueType() == LeagueType.GLOBAL) {
+            return;
+        }
+        throw new ApiException("Bu lige erişim yetkin yok", HttpStatus.FORBIDDEN);
     }
 
     private LeagueResponse toResponse(League league, User user) {
@@ -160,13 +222,15 @@ public class LeagueService {
                 .map(LeagueMember::getRole)
                 .orElse(null);
 
+        boolean canSeeInviteCode = myRole == LeagueMemberRole.OWNER || myRole == LeagueMemberRole.ADMIN;
+
         return LeagueResponse.builder()
                 .id(league.getId())
                 .name(league.getName())
                 .description(league.getDescription())
                 .season(league.getSeason())
                 .leagueType(league.getLeagueType())
-                .inviteCode(league.getInviteCode())
+                .inviteCode(canSeeInviteCode ? league.getInviteCode() : null)
                 .memberCount((int) leagueMemberRepository.countByLeague(league))
                 .maxMembers(league.getMaxMembers())
                 .myRole(myRole)

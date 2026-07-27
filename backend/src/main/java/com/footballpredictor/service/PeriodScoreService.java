@@ -39,6 +39,21 @@ public class PeriodScoreService {
     }
 
     @Transactional
+    public void addPointsForLeague(User user, League league, int points, Instant scoredAt) {
+        if (points <= 0) {
+            return;
+        }
+        String weekKey = PeriodKeyUtil.weekKey(scoredAt);
+        String monthKey = PeriodKeyUtil.monthKey(scoredAt);
+        addPoints(user, league, PeriodType.ALL_TIME, "", points);
+        addPoints(user, league, PeriodType.WEEKLY, weekKey, points);
+        addPoints(user, league, PeriodType.MONTHLY, monthKey, points);
+        leaderboardService.recalculateRanks(league.getId(), PeriodType.ALL_TIME, "");
+        leaderboardService.recalculateRanks(league.getId(), PeriodType.WEEKLY, weekKey);
+        leaderboardService.recalculateRanks(league.getId(), PeriodType.MONTHLY, monthKey);
+    }
+
+    @Transactional
     public void recalculateRanksForUserLeagues(User user) {
         leagueMemberRepository.findByUser(user).forEach(member -> {
             League league = member.getLeague();

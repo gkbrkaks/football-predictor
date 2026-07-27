@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   RefreshControl,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -14,7 +16,8 @@ import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { colors } from '../theme/colors';
 import { userService } from '../services/userService';
-import type { UserProfile } from '../types';
+import { profileService } from '../services/profileService';
+import type { ProfileMe, UserProfile } from '../types';
 import type { RootStackParamList } from '../navigation/types';
 
 interface Props {
@@ -29,12 +32,17 @@ type ProfileNavigation = CompositeNavigationProp<
 export function ProfileScreen({ onLogout }: Props) {
   const navigation = useNavigation<ProfileNavigation>();
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [social, setSocial] = useState<ProfileMe | null>(null);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     try {
-      const { data } = await userService.getProfile();
-      setProfile(data);
+      const [profileRes, socialRes] = await Promise.all([
+        userService.getProfile(),
+        profileService.getMe(),
+      ]);
+      setProfile(profileRes.data);
+      setSocial(socialRes.data);
     } finally {
       setLoading(false);
     }
@@ -56,6 +64,13 @@ export function ProfileScreen({ onLogout }: Props) {
 
   const earnedAchievements = profile.achievements.filter((a) => a.earned);
 
+  const shareCode = async () => {
+    if (!social?.publicUserCode) return;
+    await Share.share({
+      message: `Futbol Tahmin kullanıcı kodum: ${social.publicUserCode}`,
+    });
+  };
+
   return (
     <ScrollView
       style={styles.container}
@@ -65,11 +80,50 @@ export function ProfileScreen({ onLogout }: Props) {
       <View style={styles.avatarBox}>
         <Text style={styles.avatar}>{profile.username.charAt(0).toUpperCase()}</Text>
       </View>
-      <Text style={styles.username}>{profile.username}</Text>
+      <Text style={styles.username}>{social?.displayName ?? profile.username}</Text>
       <Text style={styles.email}>{profile.email}</Text>
       <Text style={styles.memberSince}>
         Üye: {new Date(profile.memberSince).toLocaleDateString('tr-TR')}
       </Text>
+
+      {social && (
+        <View style={styles.codeCard}>
+          <Text style={styles.codeLabel}>Kullanıcı kodun</Text>
+          <Text style={styles.codeValue}>{social.publicUserCode}</Text>
+          <TouchableOpacity style={styles.copyBtn} onPress={shareCode}>
+            <Text style={styles.copyText}>Paylaş</Text>
+          </TouchableOpacity>
+          <Text style={styles.friendCount}>{social.friendCount} arkadaş</Text>
+        </View>
+      )}
+
+      <View style={styles.socialRow}>
+        <SocialButton
+          label="Arkadaş ekle"
+          onPress={() => navigation.navigate('AddFriend')}
+        />
+        <SocialButton
+          label="Arkadaşlarım"
+          badge={social?.friendCount}
+          onPress={() => navigation.navigate('Friends')}
+        />
+      </View>
+      <View style={styles.socialRow}>
+        <SocialButton
+          label="İstekler"
+          badge={
+            social
+              ? social.incomingFriendRequestCount + social.outgoingFriendRequestCount
+              : undefined
+          }
+          onPress={() => navigation.navigate('FriendRequests')}
+        />
+        <SocialButton
+          label="Lig davetleri"
+          badge={social?.incomingLeagueInvitationCount}
+          onPress={() => navigation.navigate('IncomingLeagueInvitations')}
+        />
+      </View>
 
       <View style={styles.levelCard}>
         <Text style={styles.levelTitle}>Seviye {profile.level}</Text>
@@ -91,8 +145,14 @@ export function ProfileScreen({ onLogout }: Props) {
 
       <View style={styles.rowBetween}>
         <Text style={styles.section}>Rozetler ({profile.badges.length})</Text>
-        <TouchableOpacity onPress={() => navigation.getParent()?.navigate('Notifications')}>
-          <Text style={styles.link}>Bildirimler →</Text>
+        <TouchableOpacity onPress={() => navigation.navigate('Notifications')}>
+          <Text style={styles.link}>
+            Bildirimler
+            {social && social.unreadNotificationCount > 0
+              ? ` (${social.unreadNotificationCount})`
+              : ''}{' '}
+            →
+          </Text>
         </TouchableOpacity>
       </View>
       {profile.badges.length === 0 ? (
@@ -143,6 +203,27 @@ function StatBox({ label, value }: { label: string; value: number }) {
   );
 }
 
+function SocialButton({
+  label,
+  badge,
+  onPress,
+}: {
+  label: string;
+  badge?: number;
+  onPress: () => void;
+}) {
+  return (
+    <TouchableOpacity style={styles.socialBtn} onPress={onPress}>
+      <Text style={styles.socialBtnText}>{label}</Text>
+      {badge != null && badge > 0 && (
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>{badge > 99 ? '99+' : badge}</Text>
+        </View>
+      )}
+    </TouchableOpacity>
+  );
+}
+
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, paddingBottom: 40 },
@@ -161,6 +242,51 @@ const styles = StyleSheet.create({
   username: { fontSize: 22, fontWeight: '700', textAlign: 'center' },
   email: { color: colors.textMuted, textAlign: 'center', marginTop: 4 },
   memberSince: { color: colors.textLight, textAlign: 'center', fontSize: 12, marginTop: 4 },
+  codeCard: {
+    marginTop: 16,
+    backgroundColor: colors.card,
+    borderRadius: 12,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+  },
+  codeLabel: { fontSize: 12, color: colors.textMuted, fontWeight: '600' },
+  codeValue: { fontSize: 22, fontWeight: '800', letterSpacing: 1, marginTop: 6, color: colors.primary },
+  copyBtn: {
+    marginTop: 10,
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    backgroundColor: colors.primary,
+    borderRadius: 8,
+  },
+  copyText: { color: '#fff', fontWeight: '700' },
+  friendCount: { marginTop: 8, color: colors.textMuted, fontSize: 13 },
+  socialRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  socialBtn: {
+    flex: 1,
+    backgroundColor: colors.card,
+    borderRadius: 10,
+    padding: 14,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+    position: 'relative',
+  },
+  socialBtnText: { fontWeight: '700', color: colors.primary },
+  badge: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    backgroundColor: colors.danger,
+    borderRadius: 10,
+    minWidth: 20,
+    height: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  badgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
   levelCard: {
     backgroundColor: colors.primary,
     borderRadius: 12,

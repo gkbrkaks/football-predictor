@@ -1,17 +1,17 @@
 package com.footballpredictor.service;
 
 import com.footballpredictor.dto.response.DemoStatusResponse;
+import com.footballpredictor.entity.CouponSelection;
 import com.footballpredictor.entity.DemoRoundState;
 import com.footballpredictor.entity.Match;
 import com.footballpredictor.entity.Prediction;
-import com.footballpredictor.entity.UserScore;
 import com.footballpredictor.enums.DemoPhase;
 import com.footballpredictor.enums.MatchStatus;
 import com.footballpredictor.exception.ApiException;
+import com.footballpredictor.repository.CouponSelectionRepository;
 import com.footballpredictor.repository.DemoRoundStateRepository;
 import com.footballpredictor.repository.MatchRepository;
 import com.footballpredictor.repository.PredictionRepository;
-import com.footballpredictor.repository.UserScoreRepository;
 import com.footballpredictor.service.football.FootballDataProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,10 +38,9 @@ public class DemoRoundService {
     private final DemoRoundStateRepository demoRoundStateRepository;
     private final MatchRepository matchRepository;
     private final PredictionRepository predictionRepository;
-    private final UserScoreRepository userScoreRepository;
+    private final CouponSelectionRepository couponSelectionRepository;
     private final MatchSyncService matchSyncService;
     private final FootballDataProvider footballDataProvider;
-    private final LeaderboardService leaderboardService;
 
     @Value("${football.demo-cycle.enabled:false}")
     private boolean demoCycleEnabled;
@@ -210,6 +209,13 @@ public class DemoRoundService {
             }
         }
 
+        for (CouponSelection selection : couponSelectionRepository.findByScoredFalse()) {
+            Match match = selection.getMatch();
+            if (match != null && match.getExternalId() != null) {
+                externalIds.add(match.getExternalId());
+            }
+        }
+
         for (String externalId : externalIds) {
             footballDataProvider.fetchMatchResult(externalId).ifPresent(result ->
                     matchSyncService.syncMatchResult(externalId));
@@ -227,11 +233,7 @@ public class DemoRoundService {
             matchRepository.save(match);
         }
 
-        for (UserScore score : userScoreRepository.findAll()) {
-            score.setTotalPoints(0);
-            score.setRank(null);
-            userScoreRepository.save(score);
-        }
-        leaderboardService.recalculateRanks();
+        // Kupon geçmişi korunur (son 7 gün); demo turu tahminleri ve maç durumunu sıfırlar.
+        log.info("Demo tur sıfırlandı: tahminler silindi, maçlar yenilendi (kupon geçmişi korundu)");
     }
 }

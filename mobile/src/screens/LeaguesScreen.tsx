@@ -21,7 +21,8 @@ import type { LeaguesStackParamList } from '../navigation/types';
 
 export function LeaguesScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<LeaguesStackParamList>>();
-  const [leagues, setLeagues] = useState<League[]>([]);
+  const [myLeagues, setMyLeagues] = useState<League[]>([]);
+  const [publicLeagues, setPublicLeagues] = useState<League[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [showJoin, setShowJoin] = useState(false);
@@ -32,8 +33,12 @@ export function LeaguesScreen() {
 
   const load = useCallback(async () => {
     try {
-      const { data } = await leagueService.list();
-      setLeagues(data);
+      const [mineRes, publicRes] = await Promise.all([
+        leagueService.list(),
+        leagueService.listPublic(),
+      ]);
+      setMyLeagues(mineRes.data);
+      setPublicLeagues(publicRes.data);
     } finally {
       setLoading(false);
     }
@@ -50,11 +55,22 @@ export function LeaguesScreen() {
     }
     setSaving(true);
     try {
-      await leagueService.create(newName.trim(), newType);
+      const { data } = await leagueService.create(newName.trim(), newType);
       setShowCreate(false);
       setNewName('');
       await load();
-      Alert.alert('Lig oluşturuldu ✓', 'Davet kodunu lig detayından paylaşabilirsin.');
+      if (newType === 'PRIVATE') {
+        const root = navigation.getParent()?.getParent();
+        root?.navigate('LeagueInviteFriends', {
+          leagueId: data.id,
+          leagueName: data.name,
+        });
+      } else {
+        Alert.alert(
+          'Lig oluşturuldu ✓',
+          'Açık ligin diğer kullanıcılar tarafından keşfedilebilir.'
+        );
+      }
     } catch (e) {
       Alert.alert('Hata', extractError(e));
     } finally {
@@ -62,7 +78,7 @@ export function LeaguesScreen() {
     }
   };
 
-  const handleJoin = async () => {
+  const handleJoinByCode = async () => {
     if (!inviteCode.trim()) {
       Alert.alert('Hata', 'Davet kodu gerekli.');
       return;
@@ -81,7 +97,52 @@ export function LeaguesScreen() {
     }
   };
 
-  const customLeagues = leagues.filter((l) => l.leagueType !== 'GLOBAL');
+  const handleJoinPublic = async (leagueId: number) => {
+    setSaving(true);
+    try {
+      const { data } = await leagueService.joinPublic(leagueId);
+      await load();
+      navigation.navigate('LeagueDetail', { leagueId: data.id });
+    } catch (e) {
+      Alert.alert('Hata', extractError(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const renderLeagueCard = (item: League, showJoin?: boolean) => (
+    <View key={item.id} style={styles.card}>
+      <TouchableOpacity
+        onPress={() => navigation.navigate('LeagueDetail', { leagueId: item.id })}
+        disabled={showJoin}
+      >
+        <View style={styles.cardHeader}>
+          <Text style={styles.cardTitle}>{item.name}</Text>
+          <View style={[styles.typeBadge, item.leagueType === 'GLOBAL' && styles.globalBadge]}>
+            <Text style={styles.typeText}>
+              {item.leagueType === 'GLOBAL' ? 'Global' : item.leagueType === 'PUBLIC' ? 'Açık' : 'Özel'}
+            </Text>
+          </View>
+        </View>
+        <Text style={styles.cardMeta}>
+          {item.memberCount}/{item.maxMembers} üye · {item.season}
+        </Text>
+        {item.description ? <Text style={styles.desc}>{item.description}</Text> : null}
+        {item.myRole === 'OWNER' && item.inviteCode && (
+          <Text style={styles.inviteHint}>Davet kodu: {item.inviteCode}</Text>
+        )}
+      </TouchableOpacity>
+      {showJoin && (
+        <TouchableOpacity
+          style={styles.joinPublicBtn}
+          onPress={() => handleJoinPublic(item.id)}
+          disabled={saving}
+        >
+          <Text style={styles.joinPublicText}>{saving ? '...' : 'Katıl'}</Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  );
 
   return (
     <View style={styles.container}>
@@ -98,37 +159,25 @@ export function LeaguesScreen() {
         <ActivityIndicator style={{ marginTop: 24 }} color={colors.primary} />
       ) : (
         <FlatList
-          data={leagues}
-          keyExtractor={(l) => String(l.id)}
+          data={[]}
+          renderItem={() => null}
           refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}
-          ListEmptyComponent={<Text style={styles.empty}>Henüz lig yok.</Text>}
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              style={styles.card}
-              onPress={() => navigation.navigate('LeagueDetail', { leagueId: item.id })}
-            >
-              <View style={styles.cardHeader}>
-                <Text style={styles.cardTitle}>{item.name}</Text>
-                <View style={[styles.typeBadge, item.leagueType === 'GLOBAL' && styles.globalBadge]}>
-                  <Text style={styles.typeText}>
-                    {item.leagueType === 'GLOBAL' ? 'Global' : item.leagueType === 'PUBLIC' ? 'Açık' : 'Özel'}
-                  </Text>
-                </View>
-              </View>
-              <Text style={styles.cardMeta}>
-                {item.memberCount}/{item.maxMembers} üye · {item.season}
-              </Text>
-              {item.myRole === 'OWNER' && item.inviteCode && (
-                <Text style={styles.inviteHint}>Davet kodu: {item.inviteCode}</Text>
+          ListHeaderComponent={
+            <>
+              <Text style={styles.sectionTitle}>Liglerim</Text>
+              {myLeagues.length === 0 ? (
+                <Text style={styles.empty}>Henüz bir lige üye değilsin.</Text>
+              ) : (
+                myLeagues.map((l) => renderLeagueCard(l))
               )}
-            </TouchableOpacity>
-          )}
-          ListFooterComponent={
-            customLeagues.length === 0 ? (
-              <Text style={styles.footerHint}>
-                Arkadaşlarınla özel lig oluştur veya davet koduyla katıl.
-              </Text>
-            ) : null
+
+              <Text style={styles.sectionTitle}>Açık Ligler</Text>
+              {publicLeagues.length === 0 ? (
+                <Text style={styles.empty}>Keşfedilecek açık lig yok.</Text>
+              ) : (
+                publicLeagues.map((l) => renderLeagueCard(l, true))
+              )}
+            </>
           }
         />
       )}
@@ -156,6 +205,11 @@ export function LeaguesScreen() {
                 </TouchableOpacity>
               ))}
             </View>
+            <Text style={styles.typeHint}>
+              {newType === 'PUBLIC'
+                ? 'Açık ligler herkes tarafından görülür ve katılım kodu gerekmez.'
+                : 'Özel liglere sadece davet kodu ile katılılır.'}
+            </Text>
             <View style={styles.modalActions}>
               <TouchableOpacity onPress={() => setShowCreate(false)}>
                 <Text style={styles.cancel}>İptal</Text>
@@ -172,7 +226,7 @@ export function LeaguesScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modal}>
             <Text style={styles.modalTitle}>Davet Kodu ile Katıl</Text>
-            <Text style={styles.modalHint}>QR kod yerine 8 haneli kodu gir.</Text>
+            <Text style={styles.modalHint}>Özel ligler için 8 haneli kodu gir.</Text>
             <TextInput
               style={styles.input}
               placeholder="DAVETKOD"
@@ -185,7 +239,7 @@ export function LeaguesScreen() {
               <TouchableOpacity onPress={() => setShowJoin(false)}>
                 <Text style={styles.cancel}>İptal</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={handleJoin} disabled={saving}>
+              <TouchableOpacity onPress={handleJoinByCode} disabled={saving}>
                 <Text style={styles.confirm}>{saving ? '...' : 'Katıl'}</Text>
               </TouchableOpacity>
             </View>
@@ -209,7 +263,8 @@ const styles = StyleSheet.create({
   joinBtn: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.primary },
   actionText: { color: '#fff', fontWeight: '700' },
   joinText: { color: colors.primary },
-  empty: { color: colors.textMuted, textAlign: 'center', marginTop: 24 },
+  sectionTitle: { fontSize: 17, fontWeight: '700', marginTop: 8, marginBottom: 10 },
+  empty: { color: colors.textMuted, marginBottom: 16 },
   card: {
     backgroundColor: colors.card,
     borderRadius: 12,
@@ -229,12 +284,21 @@ const styles = StyleSheet.create({
   globalBadge: { backgroundColor: colors.successBg },
   typeText: { fontSize: 11, fontWeight: '600' },
   cardMeta: { color: colors.textMuted, marginTop: 6, fontSize: 13 },
+  desc: { color: colors.textMuted, marginTop: 4, fontSize: 13 },
   inviteHint: { color: colors.primary, marginTop: 6, fontWeight: '600', fontSize: 13 },
-  footerHint: { color: colors.textMuted, textAlign: 'center', marginTop: 16, lineHeight: 20 },
+  joinPublicBtn: {
+    marginTop: 12,
+    backgroundColor: colors.primary,
+    borderRadius: 8,
+    padding: 10,
+    alignItems: 'center',
+  },
+  joinPublicText: { color: '#fff', fontWeight: '700' },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
   modal: { backgroundColor: '#fff', borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 24 },
   modalTitle: { fontSize: 18, fontWeight: '700', marginBottom: 12 },
   modalHint: { color: colors.textMuted, marginBottom: 12 },
+  typeHint: { color: colors.textMuted, fontSize: 13, marginBottom: 16, lineHeight: 18 },
   input: {
     borderWidth: 1,
     borderColor: colors.border,
@@ -243,7 +307,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     fontSize: 16,
   },
-  typeRow: { flexDirection: 'row', gap: 8, marginBottom: 16 },
+  typeRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
   typeBtn: {
     flex: 1,
     padding: 12,

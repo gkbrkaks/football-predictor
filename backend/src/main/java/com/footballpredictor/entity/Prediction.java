@@ -53,6 +53,9 @@ public class Prediction {
     @Column(name = "predicted_away_score")
     private Integer predictedAwayScore;
 
+    @Column(name = "stake_amount")
+    private Integer stakeAmount;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

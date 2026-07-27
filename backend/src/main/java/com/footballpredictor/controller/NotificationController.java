@@ -28,7 +28,9 @@ public class NotificationController {
                         .title(n.getTitle())
                         .body(n.getBody())
                         .dataJson(n.getDataJson())
+                        .relatedEntityId(n.getRelatedEntityId())
                         .read(n.isRead())
+                        .readAt(n.getReadAt())
                         .createdAt(n.getCreatedAt())
                         .build())
                 .toList();

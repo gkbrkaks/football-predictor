@@ -1,16 +1,25 @@
 export type PredictionPick = 'H' | 'D' | 'A';
+export type CouponContext = 'GLOBAL' | 'PRIVATE_LEAGUE' | 'PUBLIC_LEAGUE';
+export type CouponStatus = 'SUBMITTED' | 'LOCKED' | 'SCORED';
 export type MatchStatus = 'SCHEDULED' | 'LIVE' | 'FINISHED' | 'CANCELLED';
 export type LeagueType = 'GLOBAL' | 'PUBLIC' | 'PRIVATE';
 export type LeagueMemberRole = 'OWNER' | 'ADMIN' | 'MEMBER';
 export type PeriodType = 'WEEKLY' | 'MONTHLY' | 'ALL_TIME';
-export type FriendshipStatus = 'PENDING' | 'ACCEPTED' | 'BLOCKED';
+export type FriendshipStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED';
+export type FriendRequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED';
+export type LeagueInvitationStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'EXPIRED' | 'CANCELLED';
 export type NotificationType =
   | 'MATCH_RESULT'
   | 'LEAGUE_INVITE'
   | 'ACHIEVEMENT'
   | 'FRIEND_REQUEST'
+  | 'FRIEND_ACCEPTED'
+  | 'LEAGUE_INVITATION'
+  | 'LEAGUE_INVITATION_ACCEPTED'
+  | 'LEAGUE_INVITATION_REJECTED'
   | 'WEEKLY_BONUS'
-  | 'SEASON_REWARD';
+  | 'SEASON_REWARD'
+  | 'SYSTEM';
 
 export interface User {
   id: number;
@@ -99,6 +108,7 @@ export interface Prediction {
   submitted: boolean;
   scored: boolean;
   locked: boolean;
+  stakeAmount: number | null;
   createdAt: string;
 }
 
@@ -166,17 +176,94 @@ export interface Notification {
   title: string;
   body: string | null;
   dataJson: string | null;
+  relatedEntityId: number | null;
   read: boolean;
+  readAt: string | null;
   createdAt: string;
 }
 
-export interface Friend {
-  friendshipId: number;
+export interface ProfileMe {
+  id: number;
+  username: string;
+  displayName: string | null;
+  email: string;
+  avatarUrl: string | null;
+  publicUserCode: string;
+  searchableByCode: boolean;
+  friendCount: number;
+  incomingFriendRequestCount: number;
+  outgoingFriendRequestCount: number;
+  incomingLeagueInvitationCount: number;
+  unreadNotificationCount: number;
+  xp: number;
+  level: number;
+  globalRank: number | null;
+  totalPoints: number;
+  memberSince: string;
+}
+
+export interface UserSearchResult {
+  id: number;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  publicUserCode: string;
+  friend: boolean;
+  pendingOutgoing: boolean;
+  pendingIncoming: boolean;
+  blocked: boolean;
+}
+
+export interface FriendRequest {
+  id: number;
   userId: number;
   username: string;
-  status: FriendshipStatus;
-  incoming: boolean;
+  displayName: string | null;
+  avatarUrl: string | null;
+  publicUserCode: string;
+  status: FriendRequestStatus;
   createdAt: string;
+  respondedAt: string | null;
+}
+
+export interface Friend {
+  userId: number;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  publicUserCode: string;
+  friendsSince: string | null;
+}
+
+export interface FriendProfile {
+  id: number;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  publicUserCode: string;
+  globalRank: number | null;
+  totalPoints: number;
+  friendCount: number;
+  friend: boolean;
+  pendingOutgoing: boolean;
+  pendingIncoming: boolean;
+  blocked: boolean;
+  sharedLeagues: League[];
+  friendsSince: string | null;
+}
+
+export interface LeagueInvitation {
+  id: number;
+  leagueId: number;
+  leagueName: string;
+  leagueDescription: string | null;
+  inviterId: number;
+  inviterUsername: string;
+  inviterDisplayName: string | null;
+  status: string;
+  expiresAt: string;
+  createdAt: string;
+  expired: boolean;
 }
 
 export interface AuthResponse {
@@ -186,5 +273,97 @@ export interface AuthResponse {
 
 export interface BatchSubmitResponse {
   submittedCount: number;
+  stakeAmount: number;
+  remainingCredits: number;
   predictions: Prediction[];
+}
+
+export interface CreditStatus {
+  credits: number;
+  maxCredits: number;
+  minStake: number;
+  leagueType?: LeagueType;
+  leagueId?: number | null;
+  walletId?: number;
+  creditsRefreshedAt?: string;
+  nextRefreshAt?: string;
+  secondsUntilRefresh?: number;
+}
+
+export interface LastCouponSummary {
+  couponId: number;
+  stakeAmount: number;
+  totalPoints: number;
+  status: CouponStatus;
+  selectionsCount: number;
+  createdAt: string;
+}
+
+export interface LeagueCardSummary {
+  leagueType: LeagueType;
+  leagueId?: number;
+  leagueName?: string;
+  joined: boolean;
+  rank?: number | null;
+  creditBalance?: number;
+  memberCount?: number;
+  lastCoupon?: LastCouponSummary | null;
+  canCreate: boolean;
+  canJoin: boolean;
+}
+
+export interface HomeSummary {
+  global: LeagueCardSummary;
+  privateLeague: LeagueCardSummary;
+  publicLeague: LeagueCardSummary;
+}
+
+export interface CouponSelectionInput {
+  matchId: number;
+  pick: PredictionPick;
+  predictedHomeScore?: number;
+  predictedAwayScore?: number;
+}
+
+export interface CouponSubmitRequest {
+  stakeAmount: number;
+  selections: CouponSelectionInput[];
+}
+
+export interface CouponSelection {
+  id: number;
+  matchId: number;
+  homeTeam: string;
+  awayTeam: string;
+  pick: PredictionPick;
+  predictedHomeScore: number | null;
+  predictedAwayScore: number | null;
+  points: number;
+  scored: boolean;
+}
+
+export interface Coupon {
+  id: number;
+  context: CouponContext;
+  leagueId: number | null;
+  leagueName: string;
+  stakeAmount: number;
+  totalPoints: number;
+  status: CouponStatus;
+  selectionsCount: number;
+  scoredCount: number;
+  remainingCredits?: number;
+  won?: boolean | null;
+  selections: CouponSelection[];
+  createdAt: string;
+}
+
+export interface CreditTransaction {
+  id: number;
+  amount: number;
+  transactionType: string;
+  description: string;
+  balanceAfter: number;
+  leagueId: number | null;
+  createdAt: string;
 }

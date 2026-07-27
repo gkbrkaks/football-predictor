@@ -8,24 +8,49 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { CreditStakePanel } from '../components/CreditStakePanel';
 import { MatchCard } from '../components/MatchCard';
+import { creditService } from '../services/creditService';
+import { couponService } from '../services/couponService';
 import { demoService, type DemoStatus } from '../services/demoService';
 import { matchService } from '../services/matchService';
-import { predictionService } from '../services/predictionService';
-import type { Match, PredictionPick } from '../types';
-import type { MatchesStackParamList } from '../navigation/types';
+import type { CouponContext, CreditStatus, Match, PredictionPick } from '../types';
+import type { MatchesStackParamList, RootStackParamList } from '../navigation/types';
 import { extractError } from '../utils/errors';
+
+type Route = RouteProp<MatchesStackParamList & RootStackParamList, 'MatchesList' | 'CouponMatches'>;
+
 export function MatchesScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<MatchesStackParamList>>();
+  const route = useRoute<Route>();
+  const params = route.params ?? {};
+  const context: CouponContext = params.context ?? 'GLOBAL';
+  const leagueId = params.leagueId;
+  const leagueName = params.leagueName ?? 'Global Lig';
+
   const [matches, setMatches] = useState<Match[]>([]);
   const [draftPicks, setDraftPicks] = useState<Record<number, PredictionPick>>({});
   const [demoStatus, setDemoStatus] = useState<DemoStatus | null>(null);
+  const [credits, setCredits] = useState<CreditStatus | null>(null);
+  const [stake, setStake] = useState('100');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
   const canBet = !demoStatus?.enabled || demoStatus.phase === 'BETTING';
+
+  const loadCredits = useCallback(async () => {
+    try {
+      let res;
+      if (context === 'GLOBAL') res = await creditService.getGlobal();
+      else if (context === 'PRIVATE_LEAGUE') res = await creditService.getPrivate();
+      else res = await creditService.getPublic();
+      setCredits(res.data);
+    } catch {
+      setCredits(null);
+    }
+  }, [context]);
 
   const refreshStatus = useCallback(async () => {
     const demoRes = await demoService.status();
@@ -35,13 +60,14 @@ export function MatchesScreen() {
 
   const loadMatches = useCallback(async () => {
     const status = await refreshStatus();
+    await loadCredits();
     if (status.enabled && status.phase !== 'BETTING') {
       setMatches([]);
       return;
     }
     const { data } = await matchService.list('SCHEDULED');
     setMatches(data);
-  }, [refreshStatus]);
+  }, [refreshStatus, loadCredits]);
 
   useEffect(() => {
     loadMatches().finally(() => setLoading(false));
@@ -55,6 +81,17 @@ export function MatchesScreen() {
   };
 
   const pendingCount = Object.keys(draftPicks).length;
+  const parsedStake = parseInt(stake, 10);
+  const minStake = credits?.minStake ?? 100;
+  const maxStake = credits?.credits ?? 0;
+  const stakeValid =
+    credits != null &&
+    !Number.isNaN(parsedStake) &&
+    parsedStake >= minStake &&
+    parsedStake <= maxStake;
+
+  const contextLabel =
+    context === 'GLOBAL' ? 'Global' : context === 'PRIVATE_LEAGUE' ? 'Özel Lig' : 'Açık Lig';
 
   const handleConfirm = async () => {
     if (!canBet) {
@@ -65,19 +102,39 @@ export function MatchesScreen() {
       Alert.alert('Tahmin seç', 'En az bir maç için 1, X veya 2 seç.');
       return;
     }
+    if (!stakeValid) {
+      Alert.alert('Kredi hatası', `Kupon kredisi ${minStake} ile ${maxStake} arasında olmalı.`);
+      return;
+    }
+    if (context !== 'GLOBAL' && !leagueId) {
+      Alert.alert('Hata', 'Lig bilgisi eksik.');
+      return;
+    }
 
-    const predictions = Object.entries(draftPicks).map(([matchId, pick]) => ({
+    const selections = Object.entries(draftPicks).map(([matchId, pick]) => ({
       matchId: Number(matchId),
       pick,
     }));
 
     setSubmitting(true);
     try {
-      const { data } = await predictionService.submitBatch(predictions);
+      const request = { stakeAmount: parsedStake, selections };
+      let data: import('../types').Coupon;
+      if (context === 'GLOBAL') {
+        ({ data } = await couponService.submitGlobal(request));
+      } else if (context === 'PRIVATE_LEAGUE') {
+        ({ data } = await couponService.submitPrivate(leagueId!, request));
+      } else {
+        ({ data } = await couponService.submitPublic(leagueId!, request));
+      }
+
       setDraftPicks({});
+      if (data.remainingCredits != null) {
+        setCredits((prev) => (prev ? { ...prev, credits: data.remainingCredits! } : prev));
+      }
       Alert.alert(
         'Kupon onaylandı ✓',
-        `${data.submittedCount} maç oynandı.\n\nSonuçlar ~1 dk sonra gelecek.\nKuponum sekmesinden takip et.`
+        `${contextLabel} · ${data.selectionsCount} maç · ${data.stakeAmount} kredi\nKalan: ${data.remainingCredits ?? '—'}`
       );
       await loadMatches();
     } catch (e: unknown) {
@@ -89,7 +146,12 @@ export function MatchesScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Maçlar</Text>
+      <View style={styles.contextBanner}>
+        <Text style={styles.contextTitle}>{leagueName}</Text>
+        <Text style={styles.contextSub}>{contextLabel} kuponu</Text>
+      </View>
+
+      {canBet && <CreditStakePanel credits={credits} stake={stake} onStakeChange={setStake} />}
 
       {demoStatus?.enabled && (
         <View style={[styles.banner, !canBet && styles.bannerWaiting]}>
@@ -102,19 +164,15 @@ export function MatchesScreen() {
       ) : !canBet ? (
         <View style={styles.waitBox}>
           <Text style={styles.waitTitle}>Kupon dönemi kapalı</Text>
-          <Text style={styles.waitText}>
-            {demoStatus?.phase === 'WAITING_RESULTS'
-              ? 'Sonuçlar hesaplanıyor. Kuponum sekmesine bak.'
-              : 'Puanlar gösteriliyor. Kısa süre sonra yeni tur başlayacak.'}
-          </Text>
+          <Text style={styles.waitText}>Sonuçlar hesaplanıyor veya yeni tur bekleniyor.</Text>
         </View>
       ) : matches.length === 0 ? (
-        <Text style={styles.empty}>Oynanacak maç yok. Yeni tur bekleniyor...</Text>
+        <Text style={styles.empty}>Oynanacak maç yok.</Text>
       ) : (
         <FlatList
           data={matches}
           keyExtractor={(m) => String(m.id)}
-          contentContainerStyle={{ paddingBottom: 120 }}
+          contentContainerStyle={{ paddingBottom: 140 }}
           renderItem={({ item }) => (
             <MatchCard
               match={item}
@@ -128,11 +186,13 @@ export function MatchesScreen() {
 
       {canBet && pendingCount > 0 && (
         <View style={styles.footer}>
-          <Text style={styles.footerText}>{pendingCount} maç seçildi</Text>
+          <Text style={styles.footerText}>
+            {pendingCount} maç · {stakeValid ? `${parsedStake} kredi` : 'Kredi gir'}
+          </Text>
           <TouchableOpacity
-            style={[styles.confirmBtn, submitting && styles.confirmDisabled]}
+            style={[styles.confirmBtn, (submitting || !stakeValid) && styles.confirmDisabled]}
             onPress={handleConfirm}
-            disabled={submitting}
+            disabled={submitting || !stakeValid}
           >
             <Text style={styles.confirmText}>
               {submitting ? 'Gönderiliyor...' : 'Kuponu Onayla'}
@@ -146,7 +206,14 @@ export function MatchesScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 16 },
-  title: { fontSize: 22, fontWeight: '700', marginBottom: 8 },
+  contextBanner: {
+    backgroundColor: '#1a472a',
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 12,
+  },
+  contextTitle: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  contextSub: { color: 'rgba(255,255,255,0.8)', fontSize: 12, marginTop: 2 },
   banner: {
     backgroundColor: '#e8f5e9',
     padding: 12,

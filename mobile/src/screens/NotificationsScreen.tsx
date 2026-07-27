@@ -8,11 +8,15 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { colors } from '../theme/colors';
 import { notificationService } from '../services/notificationService';
 import type { Notification } from '../types';
+import type { RootStackParamList } from '../navigation/types';
 
 export function NotificationsScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [items, setItems] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -29,9 +33,16 @@ export function NotificationsScreen() {
     load();
   }, [load]);
 
-  const markRead = async (id: number) => {
-    await notificationService.markRead(id);
-    await load();
+  const openNotification = async (item: Notification) => {
+    if (!item.read) {
+      await notificationService.markRead(item.id);
+      await load();
+    }
+    if (item.type === 'FRIEND_REQUEST') {
+      navigation.navigate('FriendRequests');
+    } else if (item.type === 'LEAGUE_INVITATION') {
+      navigation.navigate('IncomingLeagueInvitations');
+    }
   };
 
   const markAllRead = async () => {
@@ -64,7 +75,7 @@ export function NotificationsScreen() {
         renderItem={({ item }) => (
           <TouchableOpacity
             style={[styles.card, !item.read && styles.unread]}
-            onPress={() => !item.read && markRead(item.id)}
+            onPress={() => openNotification(item)}
           >
             <View style={styles.cardHeader}>
               <Text style={styles.type}>{typeLabel(item.type)}</Text>
@@ -85,10 +96,15 @@ function typeLabel(type: string): string {
   const map: Record<string, string> = {
     MATCH_RESULT: 'Maç Sonucu',
     LEAGUE_INVITE: 'Lig',
+    LEAGUE_INVITATION: 'Lig Daveti',
+    LEAGUE_INVITATION_ACCEPTED: 'Davet Kabul',
+    LEAGUE_INVITATION_REJECTED: 'Davet Red',
     ACHIEVEMENT: 'Başarım',
-    FRIEND_REQUEST: 'Arkadaş',
+    FRIEND_REQUEST: 'Arkadaş İsteği',
+    FRIEND_ACCEPTED: 'Arkadaş Kabul',
     WEEKLY_BONUS: 'Bonus',
     SEASON_REWARD: 'Ödül',
+    SYSTEM: 'Sistem',
   };
   return map[type] ?? type;
 }

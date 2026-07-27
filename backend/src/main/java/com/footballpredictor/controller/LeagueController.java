@@ -29,6 +29,12 @@ public class LeagueController {
         return leagueService.getMyLeagues(user);
     }
 
+    @GetMapping("/public")
+    public List<LeagueResponse> publicLeagues(@AuthenticationPrincipal UserDetails userDetails) {
+        User user = currentUserService.requireUser(userDetails);
+        return leagueService.getPublicLeagues(user);
+    }
+
     @GetMapping("/{id}")
     public LeagueResponse getLeague(
             @PathVariable Long id,
@@ -59,5 +65,34 @@ public class LeagueController {
             @AuthenticationPrincipal UserDetails userDetails
     ) {
         return leagueService.joinLeague(currentUserService.requireUser(userDetails), request);
+    }
+
+    @PostMapping("/{id}/join")
+    public LeagueResponse joinPublic(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        return leagueService.joinPublicLeague(currentUserService.requireUser(userDetails), id);
+    }
+
+    @PostMapping("/private/create")
+    public LeagueResponse createPrivate(
+            @Valid @RequestBody CreateLeagueRequest request,
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        return leagueService.createPrivateLeague(currentUserService.requireUser(userDetails), request);
+    }
+
+    @PostMapping("/private/join")
+    public LeagueResponse joinPrivate(
+            @Valid @RequestBody JoinLeagueRequest request,
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        return leagueService.joinPrivateLeague(currentUserService.requireUser(userDetails), request);
+    }
+
+    @GetMapping("/private/my")
+    public LeagueResponse myPrivateLeague(@AuthenticationPrincipal UserDetails userDetails) {
+        return leagueService.getMyPrivateLeague(currentUserService.requireUser(userDetails));
     }
 }

@@ -13,7 +13,6 @@ import com.footballpredictor.enums.LeagueMemberRole;
 import com.footballpredictor.enums.PeriodType;
 import com.footballpredictor.exception.ApiException;
 import com.footballpredictor.repository.LeagueMemberRepository;
-import com.footballpredictor.repository.LeagueRepository;
 import com.footballpredictor.repository.UserRepository;
 import com.footballpredictor.repository.UserScoreRepository;
 import com.footballpredictor.repository.UserStatsRepository;
@@ -32,7 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuthService {
 
     private final UserRepository userRepository;
-    private final LeagueRepository leagueRepository;
+    private final GlobalLeagueService globalLeagueService;
     private final LeagueMemberRepository leagueMemberRepository;
     private final UserScoreRepository userScoreRepository;
     private final UserStatsRepository userStatsRepository;
@@ -40,6 +39,8 @@ public class AuthService {
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
     private final GamificationService gamificationService;
+    private final CreditWalletService creditWalletService;
+    private final PublicUserCodeService publicUserCodeService;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -50,14 +51,19 @@ public class AuthService {
             throw new ApiException("Username already in use", HttpStatus.CONFLICT);
         }
 
-        League league = leagueRepository.findFirstByActiveTrueOrderByIdAsc()
-                .orElseThrow(() -> new ApiException("No active league found", HttpStatus.INTERNAL_SERVER_ERROR));
+        League league = globalLeagueService.getGlobalLeague();
 
         User user = User.builder()
                 .username(request.getUsername())
                 .email(request.getEmail())
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
                 .league(league)
+                .publicUserCode(publicUserCodeService.generateUniqueCode())
+                .displayName(request.getUsername())
+                .searchableByCode(true)
+                .credits(CreditService.DEFAULT_MAX_CREDITS)
+                .maxCredits(CreditService.DEFAULT_MAX_CREDITS)
+                .creditsRefreshedAt(java.time.Instant.now())
                 .build();
         user = userRepository.save(user);
 
@@ -68,6 +74,8 @@ public class AuthService {
                 .user(user)
                 .role(LeagueMemberRole.MEMBER)
                 .build());
+
+        creditWalletService.ensureGlobalWallet(user);
 
         userScoreRepository.save(UserScore.builder()
                 .user(user)

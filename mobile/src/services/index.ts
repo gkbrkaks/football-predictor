@@ -7,5 +7,7 @@ export { userService } from './userService';
 export { leagueService } from './leagueService';
 export { notificationService } from './notificationService';
 export { seasonService } from './seasonService';
-export { friendshipService } from './friendshipService';
+export { friendService } from './friendService';
+export { profileService } from './profileService';
+export { leagueInvitationService } from './leagueInvitationService';
 export { demoService } from './demoService';

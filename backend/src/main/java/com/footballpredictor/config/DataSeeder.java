@@ -1,10 +1,9 @@
 package com.footballpredictor.config;
 
-import com.footballpredictor.entity.League;
 import com.footballpredictor.entity.Match;
 import com.footballpredictor.enums.MatchStatus;
-import com.footballpredictor.repository.LeagueRepository;
 import com.footballpredictor.repository.MatchRepository;
+import com.footballpredictor.service.GlobalLeagueService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
@@ -18,20 +17,16 @@ import java.time.temporal.ChronoUnit;
 @RequiredArgsConstructor
 public class DataSeeder implements CommandLineRunner {
 
-    private final LeagueRepository leagueRepository;
+    private final GlobalLeagueService globalLeagueService;
     private final MatchRepository matchRepository;
 
     @Override
     public void run(String... args) {
-        if (leagueRepository.count() > 0) {
+        globalLeagueService.ensureGlobalLeague();
+
+        if (matchRepository.count() > 0) {
             return;
         }
-
-        leagueRepository.save(League.builder()
-                .name("Global League")
-                .season("2025/26")
-                .active(true)
-                .build());
 
         Instant now = Instant.now();
 

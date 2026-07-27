@@ -6,11 +6,12 @@ export interface PredictionInput {
   pick: PredictionPick;
   predictedHomeScore?: number;
   predictedAwayScore?: number;
+  stakeAmount?: number;
 }
 
 export const predictionService = {
   mine: () => api.get<Prediction[]>('/predictions/me'),
   submit: (input: PredictionInput) => api.post<Prediction>('/predictions', input),
-  submitBatch: (predictions: PredictionInput[]) =>
-    api.post<BatchSubmitResponse>('/predictions/submit', { predictions }),
+  submitBatch: (predictions: PredictionInput[], stakeAmount: number) =>
+    api.post<BatchSubmitResponse>('/predictions/submit', { predictions, stakeAmount }),
 };

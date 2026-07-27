@@ -10,12 +10,14 @@ import {
   View,
 } from 'react-native';
 import { useRoute, type RouteProp } from '@react-navigation/native';
+import { CreditStakePanel } from '../components/CreditStakePanel';
 import { colors } from '../theme/colors';
 import { extractError } from '../utils/errors';
+import { creditService } from '../services/creditService';
 import { demoService } from '../services/demoService';
 import { matchService } from '../services/matchService';
 import { predictionService } from '../services/predictionService';
-import type { Match, PredictionPick } from '../types';
+import type { CreditStatus, Match, PredictionPick } from '../types';
 import type { MatchesStackParamList, RootStackParamList } from '../navigation/types';
 
 type Route = RouteProp<MatchesStackParamList & RootStackParamList, 'MatchDetail'>;
@@ -31,15 +33,19 @@ export function MatchDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [canBet, setCanBet] = useState(true);
+  const [credits, setCredits] = useState<CreditStatus | null>(null);
+  const [stake, setStake] = useState('100');
 
   const load = useCallback(async () => {
-    const [matchRes, demoRes] = await Promise.all([
+    const [matchRes, demoRes, creditRes] = await Promise.all([
       matchService.get(matchId),
       demoService.status().catch(() => null),
+      creditService.getStatus().catch(() => null),
     ]);
     const m = matchRes.data;
     setMatch(m);
     setPick(m.userPick);
+    if (creditRes) setCredits(creditRes.data);
     if (demoRes?.data.enabled) {
       setCanBet(demoRes.data.phase === 'BETTING');
     } else {
@@ -53,10 +59,25 @@ export function MatchDetailScreen() {
   }, [load]);
 
   const locked = !canBet || match?.predictionLocked || match?.submitted;
+  const parsedStake = parseInt(stake, 10);
+  const minStake = credits?.minStake ?? 100;
+  const maxStake = credits?.credits ?? 0;
+  const stakeValid =
+    credits != null &&
+    !Number.isNaN(parsedStake) &&
+    parsedStake >= minStake &&
+    parsedStake <= maxStake;
 
   const handleSubmit = async () => {
     if (!pick || !match) {
       Alert.alert('Eksik tahmin', '1, X veya 2 seçmelisin.');
+      return;
+    }
+    if (!stakeValid) {
+      Alert.alert(
+        'Kredi hatası',
+        `Kupon kredisi ${minStake} ile ${maxStake} arasında olmalı.`
+      );
       return;
     }
 
@@ -65,13 +86,14 @@ export function MatchDetailScreen() {
       const input: Parameters<typeof predictionService.submit>[0] = {
         matchId: match.id,
         pick,
+        stakeAmount: parsedStake,
       };
       if (homeScore !== '' && awayScore !== '') {
         input.predictedHomeScore = parseInt(homeScore, 10);
         input.predictedAwayScore = parseInt(awayScore, 10);
       }
       await predictionService.submit(input);
-      Alert.alert('Tahmin kaydedildi ✓', 'Maç başlayınca kilitlenecek.');
+      Alert.alert('Tahmin kaydedildi ✓', `${parsedStake} kredi ile oynandı.`);
       await load();
     } catch (e) {
       Alert.alert('Hata', extractError(e));
@@ -155,11 +177,15 @@ export function MatchDetailScreen() {
         />
       </View>
 
+      {!locked && (
+        <CreditStakePanel credits={credits} stake={stake} onStakeChange={setStake} compact />
+      )}
+
       {!locked ? (
         <TouchableOpacity
-          style={[styles.submitBtn, submitting && styles.disabled]}
+          style={[styles.submitBtn, (submitting || !stakeValid) && styles.disabled]}
           onPress={handleSubmit}
-          disabled={submitting}
+          disabled={submitting || !stakeValid}
         >
           <Text style={styles.submitText}>
             {submitting ? 'Kaydediliyor...' : 'Tahmini Kaydet'}

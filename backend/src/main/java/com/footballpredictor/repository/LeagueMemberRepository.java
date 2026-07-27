@@ -4,6 +4,7 @@ import com.footballpredictor.entity.League;
 import com.footballpredictor.entity.LeagueMember;
 import com.footballpredictor.entity.User;
 import com.footballpredictor.enums.LeagueMemberRole;
+import com.footballpredictor.enums.LeagueType;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -16,4 +17,8 @@ public interface LeagueMemberRepository extends JpaRepository<LeagueMember, Long
     boolean existsByLeagueAndUser(League league, User user);
     long countByLeague(League league);
     Optional<LeagueMember> findByLeagueAndRole(League league, LeagueMemberRole role);
+
+    boolean existsByUserAndLeague_LeagueType(User user, LeagueType leagueType);
+
+    Optional<LeagueMember> findFirstByUserAndLeague_LeagueType(User user, LeagueType leagueType);
 }

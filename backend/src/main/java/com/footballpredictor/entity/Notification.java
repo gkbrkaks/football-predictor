@@ -37,6 +37,12 @@ public class Notification {
     @Column(name = "data_json")
     private String dataJson;
 
+    @Column(name = "related_entity_id")
+    private Long relatedEntityId;
+
+    @Column(name = "read_at")
+    private Instant readAt;
+
     @Column(name = "is_read", nullable = false)
     private boolean read = false;
 

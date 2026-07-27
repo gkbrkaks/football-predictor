@@ -18,12 +18,19 @@ public class NotificationService {
 
     @Transactional
     public Notification notify(User user, NotificationType type, String title, String body, String dataJson) {
+        return notify(user, type, title, body, dataJson, null);
+    }
+
+    @Transactional
+    public Notification notify(User user, NotificationType type, String title, String body,
+                               String dataJson, Long relatedEntityId) {
         return notificationRepository.save(Notification.builder()
                 .user(user)
                 .type(type)
                 .title(title)
                 .body(body)
                 .dataJson(dataJson)
+                .relatedEntityId(relatedEntityId)
                 .read(false)
                 .build());
     }
@@ -47,12 +54,16 @@ public class NotificationService {
                     org.springframework.http.HttpStatus.NOT_FOUND);
         }
         notification.setRead(true);
+        notification.setReadAt(java.time.Instant.now());
         notificationRepository.save(notification);
     }
 
     @Transactional
     public void markAllRead(User user) {
         notificationRepository.findByUserAndReadFalseOrderByCreatedAtDesc(user)
-                .forEach(n -> n.setRead(true));
+                .forEach(n -> {
+                    n.setRead(true);
+                    n.setReadAt(java.time.Instant.now());
+                });
     }
 }

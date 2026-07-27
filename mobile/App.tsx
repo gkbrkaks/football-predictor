@@ -16,6 +16,12 @@ import { LeaguesScreen } from './src/screens/LeaguesScreen';
 import { LeagueDetailScreen } from './src/screens/LeagueDetailScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { NotificationsScreen } from './src/screens/NotificationsScreen';
+import { AddFriendScreen } from './src/screens/AddFriendScreen';
+import { FriendRequestsScreen } from './src/screens/FriendRequestsScreen';
+import { FriendsScreen } from './src/screens/FriendsScreen';
+import { FriendProfileScreen } from './src/screens/FriendProfileScreen';
+import { LeagueInviteFriendsScreen } from './src/screens/LeagueInviteFriendsScreen';
+import { IncomingLeagueInvitationsScreen } from './src/screens/IncomingLeagueInvitationsScreen';
 import { setOnUnauthorized } from './src/services/api';
 import { authService } from './src/services/authService';
 import { colors } from './src/theme/colors';
@@ -124,6 +130,43 @@ function AppNavigator({ onLogout }: { onLogout: () => void }) {
         name="LeagueDetail"
         component={LeagueDetailScreen}
         options={{ title: 'Lig Detayı' }}
+      />
+      <RootStack.Screen
+        name="CouponMatches"
+        component={MatchesScreen}
+        options={({ route }) => ({
+          title: route.params?.leagueName ?? 'Kupon',
+        })}
+      />
+      <RootStack.Screen
+        name="AddFriend"
+        component={AddFriendScreen}
+        options={{ title: 'Arkadaş Ekle' }}
+      />
+      <RootStack.Screen
+        name="FriendRequests"
+        component={FriendRequestsScreen}
+        options={{ title: 'Arkadaşlık İstekleri' }}
+      />
+      <RootStack.Screen
+        name="Friends"
+        component={FriendsScreen}
+        options={{ title: 'Arkadaşlarım' }}
+      />
+      <RootStack.Screen
+        name="FriendProfile"
+        component={FriendProfileScreen}
+        options={{ title: 'Profil' }}
+      />
+      <RootStack.Screen
+        name="LeagueInviteFriends"
+        component={LeagueInviteFriendsScreen}
+        options={{ title: 'Arkadaş Davet Et' }}
+      />
+      <RootStack.Screen
+        name="IncomingLeagueInvitations"
+        component={IncomingLeagueInvitationsScreen}
+        options={{ title: 'Lig Davetleri' }}
       />
     </RootStack.Navigator>
   );

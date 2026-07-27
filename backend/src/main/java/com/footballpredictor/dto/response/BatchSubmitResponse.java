@@ -9,5 +9,7 @@ import java.util.List;
 @Builder
 public class BatchSubmitResponse {
     private int submittedCount;
+    private int stakeAmount;
+    private int remainingCredits;
     private List<PredictionResponse> predictions;
 }

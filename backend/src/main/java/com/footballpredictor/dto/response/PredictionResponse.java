@@ -23,5 +23,6 @@ public class PredictionResponse {
     private boolean submitted;
     private boolean scored;
     private boolean locked;
+    private Integer stakeAmount;
     private Instant createdAt;
 }

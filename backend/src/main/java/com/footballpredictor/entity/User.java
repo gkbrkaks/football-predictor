@@ -42,6 +42,24 @@ public class User {
     @Column(name = "avatar_url", length = 500)
     private String avatarUrl;
 
+    @Column(name = "public_user_code", nullable = false, unique = true, length = 20)
+    private String publicUserCode;
+
+    @Column(name = "display_name", length = 100)
+    private String displayName;
+
+    @Column(name = "searchable_by_code", nullable = false)
+    private boolean searchableByCode = true;
+
+    @Column(nullable = false)
+    private int credits = 1000;
+
+    @Column(name = "max_credits", nullable = false)
+    private int maxCredits = 1000;
+
+    @Column(name = "credits_refreshed_at", nullable = false)
+    private Instant creditsRefreshedAt = Instant.now();
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

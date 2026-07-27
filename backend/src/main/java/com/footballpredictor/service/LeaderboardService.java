@@ -6,7 +6,6 @@ import com.footballpredictor.entity.League;
 import com.footballpredictor.entity.User;
 import com.footballpredictor.entity.UserScore;
 import com.footballpredictor.enums.PeriodType;
-import com.footballpredictor.repository.LeagueRepository;
 import com.footballpredictor.repository.UserScoreRepository;
 import com.footballpredictor.util.PeriodKeyUtil;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +21,7 @@ import java.util.List;
 public class LeaderboardService {
 
     private final UserScoreRepository userScoreRepository;
-    private final LeagueRepository leagueRepository;
+    private final GlobalLeagueService globalLeagueService;
 
     @Transactional(readOnly = true)
     public List<LeaderboardEntryResponse> getLeaderboard() {
@@ -31,8 +30,8 @@ public class LeaderboardService {
 
     @Transactional(readOnly = true)
     public List<LeaderboardEntryResponse> getLeaderboard(Long leagueId, PeriodType periodType, String periodKey) {
-        League league = resolveLeague(leagueId);
-        String key = periodKey != null ? periodKey : "";
+        League league = globalLeagueService.resolveLeague(leagueId);
+        String key = resolvePeriodKey(periodType, periodKey);
         List<UserScore> scores = userScoreRepository
                 .findByLeagueAndPeriodTypeAndPeriodKeyOrderByTotalPointsDesc(league, periodType, key);
 
@@ -56,8 +55,8 @@ public class LeaderboardService {
 
     @Transactional
     public void recalculateRanks(Long leagueId, PeriodType periodType, String periodKey) {
-        League league = resolveLeague(leagueId);
-        String key = periodKey != null ? periodKey : "";
+        League league = globalLeagueService.resolveLeague(leagueId);
+        String key = resolvePeriodKey(periodType, periodKey);
         List<UserScore> scores = userScoreRepository
                 .findByLeagueAndPeriodTypeAndPeriodKeyOrderByTotalPointsDesc(league, periodType, key);
 
@@ -68,16 +67,9 @@ public class LeaderboardService {
         userScoreRepository.saveAll(scores);
     }
 
-    private League resolveLeague(Long leagueId) {
-        if (leagueId != null) {
-            return leagueRepository.findById(leagueId).orElseThrow();
-        }
-        return leagueRepository.findFirstByActiveTrueOrderByIdAsc().orElseThrow();
-    }
-
     @Transactional(readOnly = true)
     public LeaderboardMeResponse getMyRank(User user, Long leagueId, PeriodType periodType, String periodKey) {
-        League league = resolveLeague(leagueId);
+        League league = globalLeagueService.resolveLeague(leagueId);
         String key = resolvePeriodKey(periodType, periodKey);
 
         return userScoreRepository

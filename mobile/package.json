@@ -7,7 +7,10 @@
     "ios": "expo run:ios",
     "ios:sim": "expo run:ios",
     "android": "expo run:android",
-    "android:sim": "expo run:android"
+    "android:sim": "expo run:android",
+    "prestart": "node -e \"const v=+process.versions.node.split('.')[0]; if(v<18){console.error('Node 18+ gerekli. mobile klasöründe: nvm use'); process.exit(1)}\"",
+    "preios": "node -e \"const v=+process.versions.node.split('.')[0]; if(v<18){console.error('Node 18+ gerekli. mobile klasöründe: nvm use'); process.exit(1)}\"",
+    "preandroid": "node -e \"const v=+process.versions.node.split('.')[0]; if(v<18){console.error('Node 18+ gerekli. mobile klasöründe: nvm use'); process.exit(1)}\""
   },
   "dependencies": {
     "@react-navigation/bottom-tabs": "^7.2.0",
@@ -27,5 +30,8 @@
     "babel-preset-expo": "~12.0.0",
     "typescript": "~5.3.3"
   },
-  "private": true
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  }
 }

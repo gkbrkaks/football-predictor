@@ -13,6 +13,8 @@ public class NotificationResponse {
     private String title;
     private String body;
     private String dataJson;
+    private Long relatedEntityId;
     private boolean read;
+    private Instant readAt;
     private Instant createdAt;
 }

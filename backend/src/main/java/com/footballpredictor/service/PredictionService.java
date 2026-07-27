@@ -27,6 +27,7 @@ public class PredictionService {
     private final MatchRepository matchRepository;
     private final DemoRoundService demoRoundService;
     private final GamificationService gamificationService;
+    private final CreditService creditService;
 
     @Transactional(readOnly = true)
     public List<PredictionResponse> getMyPredictions(User user) {
@@ -43,23 +44,33 @@ public class PredictionService {
 
         demoRoundService.assertCanSubmit();
 
+        int stake = request.getStakeAmount();
+        int remaining = creditService.deductStake(user, stake);
+
         List<PredictionResponse> saved = new ArrayList<>();
         for (PredictionRequest item : request.getPredictions()) {
-            saved.add(savePrediction(user, item));
+            saved.add(savePrediction(user, item, stake));
         }
 
         demoRoundService.onCouponSubmitted();
 
         return BatchSubmitResponse.builder()
                 .submittedCount(saved.size())
+                .stakeAmount(stake)
+                .remainingCredits(remaining)
                 .predictions(saved)
                 .build();
     }
 
     @Transactional
     public PredictionResponse createOrUpdate(User user, PredictionRequest request) {
+        if (request.getStakeAmount() == null) {
+            throw new ApiException("Kupon kredisi gerekli (min " + CreditService.MIN_STAKE + ")",
+                    HttpStatus.BAD_REQUEST);
+        }
         demoRoundService.assertCanSubmit();
-        PredictionResponse response = savePrediction(user, request);
+        creditService.deductStake(user, request.getStakeAmount());
+        PredictionResponse response = savePrediction(user, request, request.getStakeAmount());
         demoRoundService.onCouponSubmitted();
         return response;
     }
@@ -87,7 +98,7 @@ public class PredictionService {
         }
     }
 
-    private PredictionResponse savePrediction(User user, PredictionRequest request) {
+    private PredictionResponse savePrediction(User user, PredictionRequest request, int stakeAmount) {
         Match match = matchRepository.findById(request.getMatchId())
                 .orElseThrow(() -> new ApiException("Maç bulunamadı: " + request.getMatchId(), HttpStatus.NOT_FOUND));
 
@@ -115,6 +126,7 @@ public class PredictionService {
         prediction.setPick(request.getPick());
         prediction.setPredictedHomeScore(request.getPredictedHomeScore());
         prediction.setPredictedAwayScore(request.getPredictedAwayScore());
+        prediction.setStakeAmount(stakeAmount);
         prediction.setSubmitted(true);
         prediction.setLocked(false);
         prediction.setScored(false);
@@ -149,6 +161,7 @@ public class PredictionService {
                 .submitted(prediction.isSubmitted())
                 .scored(prediction.isScored())
                 .locked(locked)
+                .stakeAmount(prediction.getStakeAmount())
                 .createdAt(prediction.getCreatedAt())
                 .build();
     }

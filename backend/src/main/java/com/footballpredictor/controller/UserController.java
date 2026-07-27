@@ -1,9 +1,11 @@
 package com.footballpredictor.controller;
 
+import com.footballpredictor.dto.response.CreditStatusResponse;
 import com.footballpredictor.dto.response.PredictionResponse;
 import com.footballpredictor.dto.response.UserProfileResponse;
 import com.footballpredictor.dto.response.UserStatsResponse;
 import com.footballpredictor.security.CurrentUserService;
+import com.footballpredictor.service.CreditService;
 import com.footballpredictor.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -20,7 +22,13 @@ import java.util.List;
 public class UserController {
 
     private final UserService userService;
+    private final CreditService creditService;
     private final CurrentUserService currentUserService;
+
+    @GetMapping("/me/credits")
+    public CreditStatusResponse getCredits(@AuthenticationPrincipal UserDetails userDetails) {
+        return creditService.refreshAndGetStatus(currentUserService.requireUser(userDetails));
+    }
 
     @GetMapping("/me")
     public UserProfileResponse getProfile(@AuthenticationPrincipal UserDetails userDetails) {
