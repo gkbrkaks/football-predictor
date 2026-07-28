@@ -1,0 +1,3 @@
+ALTER TABLE matches
+    ADD COLUMN IF NOT EXISTS odds_json TEXT,
+    ADD COLUMN IF NOT EXISTS odds_fetched_at TIMESTAMPTZ;

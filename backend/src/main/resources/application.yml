@@ -1,6 +1,8 @@
 spring:
   application:
     name: football-predictor-api
+  config:
+    import: optional:file:.env[.properties]
   datasource:
     url: jdbc:postgresql://localhost:5432/football_predictor
     username: postgres
@@ -29,14 +31,36 @@ jwt:
 
 football:
   data:
-    provider: mock
+    provider: odds-api
+    odds-api:
+      base-url: https://api.odds-api.io/v3
+      api-key: ${ODDS_API_KEY:}
+      sport: football
+      events-rate-limit-per-minute: 1
+      results-rate-limit-per-minute: 1
+      odds-rate-limit-per-minute: 1
+      min-request-interval-ms: 120000
+      odds-min-request-interval-ms: 5000
+      odds-cache-ttl-seconds: 300
+      page-size: 5000
+      bookmakers: Bet365,Unibet
+    football-data:
+      base-url: https://api.football-data.org
+      token: ${FOOTBALL_DATA_TOKEN:}
+      competitions: ""
+      days-ahead: 10
+      rate-limit-per-minute: 10
+      min-request-interval-ms: 6500
     api-football:
       base-url: https://v3.football.api-sports.io
       api-key: ${API_FOOTBALL_KEY:}
   demo-cycle:
-    enabled: true
+    enabled: false
     wait-seconds: 60
     show-seconds: 60
+  sync:
+    interval-ms: 120000
+    matches-interval-ms: 120000
 
 logging:
   level:

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { radius, spacing, useTheme } from '../theme';
 import type { CreditStatus } from '../types';
 
 interface Props {
@@ -16,6 +17,8 @@ function formatCountdown(seconds: number) {
 }
 
 export function CreditStakePanel({ credits, stake, onStakeChange, compact }: Props) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [countdown, setCountdown] = useState(credits?.secondsUntilRefresh ?? 0);
 
   useEffect(() => {
@@ -80,6 +83,7 @@ export function CreditStakePanel({ credits, stake, onStakeChange, compact }: Pro
           value={stake}
           onChangeText={onStakeChange}
           placeholder={String(minStake)}
+          placeholderTextColor={colors.textLight}
         />
         <TouchableOpacity style={styles.stepBtn} onPress={() => adjustStake(100)}>
           <Text style={styles.stepText}>+100</Text>
@@ -117,64 +121,67 @@ export function CreditStakePanel({ credits, stake, onStakeChange, compact }: Pro
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    backgroundColor: '#f0f7f2',
-    borderRadius: 10,
-    padding: 14,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#c8e6c9',
-  },
-  compact: { marginBottom: 16 },
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  label: { fontWeight: '600', color: '#1a472a' },
-  credits: { fontWeight: '700', fontSize: 18, color: '#1a472a' },
-  barTrack: {
-    height: 8,
-    backgroundColor: '#dcedc8',
-    borderRadius: 4,
-    marginTop: 8,
-    overflow: 'hidden',
-  },
-  barFill: { height: '100%', backgroundColor: '#1a472a', borderRadius: 4 },
-  refresh: { marginTop: 6, fontSize: 12, color: '#666' },
-  stakeLabel: { marginTop: 12, fontWeight: '600', color: '#333' },
-  stakeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
-  stepBtn: {
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-  },
-  stepText: { fontWeight: '700', color: '#1a472a' },
-  stakeInput: {
-    flex: 1,
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    paddingVertical: 10,
-    textAlign: 'center',
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  stakeInvalid: { borderColor: '#c62828' },
-  quickRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
-  quickBtn: {
-    flex: 1,
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    paddingVertical: 8,
-    alignItems: 'center',
-  },
-  quickSelected: { backgroundColor: '#1a472a', borderColor: '#1a472a' },
-  quickText: { fontWeight: '600', color: '#333' },
-  quickTextSelected: { color: '#fff' },
-  error: { color: '#c62828', marginTop: 8, fontSize: 13 },
-  hint: { color: '#666', marginTop: 8, fontSize: 12 },
-});
+function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
+  return StyleSheet.create({
+    container: {
+      backgroundColor: colors.primaryMuted,
+      borderRadius: radius.lg,
+      padding: spacing.lg,
+      marginBottom: spacing.md,
+      borderWidth: 1,
+      borderColor: colors.primarySoft,
+    },
+    compact: { marginBottom: spacing.lg },
+    headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    label: { fontWeight: '600', color: colors.primary, fontSize: 14 },
+    credits: { fontWeight: '800', fontSize: 20, color: colors.primary },
+    barTrack: {
+      height: 8,
+      backgroundColor: colors.primarySoft,
+      borderRadius: radius.full,
+      marginTop: spacing.sm,
+      overflow: 'hidden',
+    },
+    barFill: { height: '100%', backgroundColor: colors.primary, borderRadius: radius.full },
+    refresh: { marginTop: spacing.sm, fontSize: 12, color: colors.textSecondary },
+    stakeLabel: { marginTop: spacing.md, fontWeight: '600', color: colors.text, fontSize: 14 },
+    stakeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm },
+    stepBtn: {
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.md,
+      paddingVertical: 10,
+      paddingHorizontal: 12,
+    },
+    stepText: { fontWeight: '700', color: colors.primary, fontSize: 13 },
+    stakeInput: {
+      flex: 1,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.md,
+      paddingVertical: 10,
+      textAlign: 'center',
+      fontSize: 18,
+      fontWeight: '700',
+      color: colors.text,
+    },
+    stakeInvalid: { borderColor: colors.danger },
+    quickRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
+    quickBtn: {
+      flex: 1,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.md,
+      paddingVertical: 8,
+      alignItems: 'center',
+    },
+    quickSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
+    quickText: { fontWeight: '600', color: colors.textSecondary, fontSize: 13 },
+    quickTextSelected: { color: colors.textInverse },
+    error: { color: colors.danger, marginTop: spacing.sm, fontSize: 13 },
+    hint: { color: colors.textSecondary, marginTop: spacing.sm, fontSize: 12 },
+  });
+}

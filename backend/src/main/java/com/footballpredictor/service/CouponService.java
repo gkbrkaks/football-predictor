@@ -20,7 +20,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
@@ -97,8 +99,12 @@ public class CouponService {
 
         coupon = couponRepository.save(coupon);
 
+        Set<Long> matchIds = new HashSet<>();
         List<CouponSelection> selections = new ArrayList<>();
         for (CouponSelectionRequest item : request.getSelections()) {
+            if (!matchIds.add(item.getMatchId())) {
+                throw new ApiException("Aynı maç kupona birden fazla eklenemez", HttpStatus.BAD_REQUEST);
+            }
             selections.add(buildSelection(user, coupon, context, league, item));
         }
         coupon.getSelections().addAll(selections);
@@ -136,6 +142,13 @@ public class CouponService {
                 .coupon(coupon)
                 .match(match)
                 .pick(item.getPick())
+                .bookmaker(item.getBookmaker())
+                .marketName(item.getMarketName())
+                .selectionKey(item.getSelectionKey())
+                .selectionLabel(item.getSelectionLabel())
+                .outcome(item.getOutcome())
+                .lineValue(item.getLineValue())
+                .odds(item.getOdds())
                 .predictedHomeScore(item.getPredictedHomeScore())
                 .predictedAwayScore(item.getPredictedAwayScore())
                 .build();
@@ -168,6 +181,13 @@ public class CouponService {
                         .homeTeam(s.getMatch().getHomeTeam())
                         .awayTeam(s.getMatch().getAwayTeam())
                         .pick(s.getPick())
+                        .bookmaker(s.getBookmaker())
+                        .marketName(s.getMarketName())
+                        .selectionKey(s.getSelectionKey())
+                        .selectionLabel(s.getSelectionLabel())
+                        .outcome(s.getOutcome())
+                        .lineValue(s.getLineValue())
+                        .odds(s.getOdds())
                         .predictedHomeScore(s.getPredictedHomeScore())
                         .predictedAwayScore(s.getPredictedAwayScore())
                         .points(s.getPoints())

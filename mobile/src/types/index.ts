@@ -91,6 +91,14 @@ export interface Match {
   userPick: PredictionPick | null;
   predictionLocked: boolean;
   submitted: boolean;
+  mlOdds?: MlOddsSummary | null;
+}
+
+export interface MlOddsSummary {
+  home?: OddsOption | null;
+  draw?: OddsOption | null;
+  away?: OddsOption | null;
+  marketCount: number;
 }
 
 export interface Prediction {
@@ -320,7 +328,14 @@ export interface HomeSummary {
 
 export interface CouponSelectionInput {
   matchId: number;
-  pick: PredictionPick;
+  pick?: PredictionPick;
+  selectionKey: string;
+  marketName: string;
+  bookmaker: string;
+  selectionLabel: string;
+  outcome: string;
+  lineValue?: string;
+  odds: number;
   predictedHomeScore?: number;
   predictedAwayScore?: number;
 }
@@ -330,12 +345,43 @@ export interface CouponSubmitRequest {
   selections: CouponSelectionInput[];
 }
 
+export interface OddsOption {
+  key: string;
+  bookmaker: string;
+  marketName: string;
+  label: string;
+  outcome: string;
+  lineValue?: string | null;
+  odds: number;
+  pick?: PredictionPick | null;
+}
+
+export interface OddsMarketGroup {
+  marketName: string;
+  options: OddsOption[];
+}
+
+export interface MatchOdds {
+  matchId: number;
+  eventId: string;
+  home: string;
+  away: string;
+  markets: OddsMarketGroup[];
+}
+
 export interface CouponSelection {
   id: number;
   matchId: number;
   homeTeam: string;
   awayTeam: string;
-  pick: PredictionPick;
+  pick?: PredictionPick | null;
+  bookmaker?: string | null;
+  marketName?: string | null;
+  selectionKey?: string | null;
+  selectionLabel?: string | null;
+  outcome?: string | null;
+  lineValue?: string | null;
+  odds?: number | null;
   predictedHomeScore: number | null;
   predictedAwayScore: number | null;
   points: number;

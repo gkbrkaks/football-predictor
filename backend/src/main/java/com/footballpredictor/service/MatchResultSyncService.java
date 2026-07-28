@@ -3,14 +3,17 @@ package com.footballpredictor.service;
 import com.footballpredictor.entity.Match;
 import com.footballpredictor.enums.MatchStatus;
 import com.footballpredictor.repository.MatchRepository;
+import com.footballpredictor.service.football.ExternalMatchResultDto;
 import com.footballpredictor.service.football.FootballDataProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
+import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -27,23 +30,26 @@ public class MatchResultSyncService {
     public int syncPendingResults() {
         predictionService.lockStartedMatches();
 
-        Instant now = Instant.now();
-        List<Match> pending = matchRepository.findByStatusNotAndKickoffAtBefore(MatchStatus.FINISHED, now);
+        LocalDate today = LocalDate.now();
+        List<ExternalMatchResultDto> finished = footballDataProvider.fetchFinishedMatches(
+                today.minusDays(3), today);
 
-        int synced = 0;
-        for (Match match : pending) {
-            if (match.getExternalId() == null) {
-                continue;
-            }
-            if (footballDataProvider.fetchMatchResult(match.getExternalId()).isPresent()) {
-                matchSyncService.syncMatchResult(match.getExternalId());
-                synced++;
-                log.info("Synced result for match {} ({})", match.getId(), match.getExternalId());
-            }
+        Set<String> syncedIds = new HashSet<>();
+        for (ExternalMatchResultDto result : finished) {
+            matchRepository.findByExternalId(result.getExternalId()).ifPresent(match -> {
+                boolean needsUpdate = match.getStatus() != MatchStatus.FINISHED
+                        || match.getResult() == null
+                        || match.getHomeScore() == null;
+                if (needsUpdate) {
+                    matchSyncService.applyResult(result);
+                    syncedIds.add(result.getExternalId());
+                    log.info("Synced result for match {} ({})", match.getId(), result.getExternalId());
+                }
+            });
         }
 
         scoreCatchUp();
-        return synced;
+        return syncedIds.size();
     }
 
     private void scoreCatchUp() {

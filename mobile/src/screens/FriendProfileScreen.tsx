@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   RefreshControl,
   ScrollView,
@@ -12,13 +11,17 @@ import {
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { colors } from '../theme/colors';
+import { Ionicons } from '@expo/vector-icons';
+import { Avatar, Badge, Button, LoadingScreen } from '../components/ui';
+import { colors, radius, spacing } from '../theme';
+import { useTranslation } from '../i18n';
 import { extractError } from '../utils/errors';
 import { friendService } from '../services/friendService';
 import type { FriendProfile } from '../types';
 import type { RootStackParamList } from '../navigation/types';
 
 export function FriendProfileScreen() {
+  const { t, dateLocale } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, 'FriendProfile'>>();
   const { userId } = route.params;
@@ -30,7 +33,7 @@ export function FriendProfileScreen() {
       const { data } = await friendService.getProfile(userId);
       setProfile(data);
     } catch (e) {
-      Alert.alert('Hata', extractError(e), [{ text: 'Tamam', onPress: () => navigation.goBack() }]);
+      Alert.alert(t('common.error'), extractError(e), [{ text: t('common.ok'), onPress: () => navigation.goBack() }]);
     } finally {
       setLoading(false);
     }
@@ -45,83 +48,74 @@ export function FriendProfileScreen() {
       await friendService.sendRequest({ userId });
       await load();
     } catch (e) {
-      Alert.alert('Hata', extractError(e));
+      Alert.alert(t('common.error'), extractError(e));
     }
   };
 
   const removeFriend = () => {
-    Alert.alert('Arkadaşlıktan çık', 'Emin misin?', [
-      { text: 'Vazgeç', style: 'cancel' },
+    Alert.alert(t('friends.removeFriend'), t('friends.removeSure'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Çıkar',
+        text: t('common.remove'),
         style: 'destructive',
         onPress: async () => {
           try {
             await friendService.removeFriend(userId);
             await load();
           } catch (e) {
-            Alert.alert('Hata', extractError(e));
+            Alert.alert(t('common.error'), extractError(e));
           }
         },
       },
     ]);
   };
 
-  if (loading || !profile) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
-    );
-  }
+  if (loading || !profile) return <LoadingScreen />;
 
   return (
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}
+      refreshControl={<RefreshControl refreshing={false} onRefresh={load} tintColor={colors.primary} />}
     >
-      <View style={styles.avatar}>
-        <Text style={styles.avatarText}>{profile.username.charAt(0).toUpperCase()}</Text>
-      </View>
+      <Avatar name={profile.username} size={80} />
       <Text style={styles.name}>{profile.displayName ?? profile.username}</Text>
       <Text style={styles.code}>{profile.publicUserCode}</Text>
       {profile.globalRank != null && (
-        <Text style={styles.rank}>Global sıra: #{profile.globalRank}</Text>
+        <View style={styles.rankRow}>
+          <Ionicons name="trophy" size={16} color={colors.gold} />
+          <Text style={styles.rank}>{t('friends.globalRank', { rank: profile.globalRank })}</Text>
+        </View>
       )}
-      <Text style={styles.points}>{profile.totalPoints} puan · {profile.friendCount} arkadaş</Text>
+      <Text style={styles.points}>
+        {t('friends.profileMeta', { points: profile.totalPoints, count: profile.friendCount })}
+      </Text>
 
       <View style={styles.actions}>
         {profile.friend ? (
           <>
-            <TouchableOpacity
-              style={styles.primaryBtn}
+            <Button
+              title={t('friends.inviteToLeagueBtn')}
               onPress={() =>
                 navigation.navigate('LeagueInviteFriends', { preselectedFriendId: userId })
               }
-            >
-              <Text style={styles.primaryText}>Lige davet et</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.secondaryBtn} onPress={removeFriend}>
-              <Text style={styles.dangerText}>Arkadaşlıktan çık</Text>
-            </TouchableOpacity>
+            />
+            <Button title={t('friends.removeFriend')} onPress={removeFriend} variant="outline" />
           </>
         ) : profile.pendingOutgoing ? (
-          <Text style={styles.status}>İstek gönderildi</Text>
+          <Text style={styles.status}>{t('friends.requestSentLabel')}</Text>
         ) : profile.pendingIncoming ? (
-          <Text style={styles.status}>Gelen istek var — İstekler ekranından yanıtla</Text>
+          <Text style={styles.status}>{t('friends.incomingHint')}</Text>
         ) : !profile.blocked ? (
-          <TouchableOpacity style={styles.primaryBtn} onPress={sendRequest}>
-            <Text style={styles.primaryText}>Arkadaş ekle</Text>
-          </TouchableOpacity>
+          <Button title={t('friends.addFriendBtn')} onPress={sendRequest} />
         ) : (
-          <Text style={styles.muted}>Engellenmiş kullanıcı</Text>
+          <Text style={styles.muted}>{t('friends.blockedUser')}</Text>
         )}
       </View>
 
       {profile.sharedLeagues.length > 0 && (
         <>
-          <Text style={styles.section}>Ortak ligler</Text>
+          <Text style={styles.section}>{t('friends.mutualLeagues')}</Text>
           {profile.sharedLeagues.map((l) => (
             <TouchableOpacity
               key={l.id}
@@ -129,9 +123,13 @@ export function FriendProfileScreen() {
               onPress={() => navigation.navigate('LeagueDetail', { leagueId: l.id })}
             >
               <Text style={styles.leagueName}>{l.name}</Text>
-              <Text style={styles.leagueMeta}>
-                {l.leagueType === 'PRIVATE' ? 'Özel' : 'Açık'} · {l.memberCount} üye
-              </Text>
+              <View style={styles.leagueMetaRow}>
+                <Badge
+                  label={l.leagueType === 'PRIVATE' ? t('common.private') : t('common.public')}
+                  variant={l.leagueType === 'PRIVATE' ? 'default' : 'accent'}
+                />
+                <Text style={styles.leagueMeta}>{l.memberCount} {t('common.members')}</Text>
+              </View>
             </TouchableOpacity>
           ))}
         </>
@@ -139,7 +137,9 @@ export function FriendProfileScreen() {
 
       {profile.friendsSince && (
         <Text style={styles.since}>
-          Arkadaş: {new Date(profile.friendsSince).toLocaleDateString('tr-TR')}
+          {t('friends.friendSince', {
+            date: new Date(profile.friendsSince).toLocaleDateString(dateLocale),
+          })}
         </Text>
       )}
     </ScrollView>
@@ -148,51 +148,27 @@ export function FriendProfileScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, paddingBottom: 40, alignItems: 'center' },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  avatar: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
-  avatarText: { color: '#fff', fontSize: 32, fontWeight: '700' },
-  name: { fontSize: 22, fontWeight: '700' },
-  code: { color: colors.textMuted, marginTop: 4 },
-  rank: { color: colors.gold, fontWeight: '600', marginTop: 8 },
-  points: { color: colors.textMuted, marginTop: 4 },
-  actions: { width: '100%', marginTop: 20, gap: 10 },
-  primaryBtn: {
-    backgroundColor: colors.primary,
-    borderRadius: 10,
-    padding: 14,
-    alignItems: 'center',
-  },
-  primaryText: { color: '#fff', fontWeight: '700' },
-  secondaryBtn: {
-    borderRadius: 10,
-    padding: 14,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  dangerText: { color: colors.danger, fontWeight: '600' },
+  content: { padding: spacing.lg, paddingBottom: spacing.xxxl, alignItems: 'center' },
+  name: { fontSize: 22, fontWeight: '700', color: colors.text, marginTop: spacing.md },
+  code: { color: colors.textMuted, marginTop: spacing.xs },
+  rankRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.sm },
+  rank: { color: colors.gold, fontWeight: '600' },
+  points: { color: colors.textMuted, marginTop: spacing.xs },
+  actions: { width: '100%', marginTop: spacing.xl, gap: spacing.sm },
   status: { textAlign: 'center', color: colors.textMuted },
   muted: { color: colors.textMuted },
-  section: { alignSelf: 'flex-start', fontSize: 17, fontWeight: '700', marginTop: 24, marginBottom: 10 },
+  section: { alignSelf: 'flex-start', fontSize: 17, fontWeight: '700', marginTop: spacing.xxl, marginBottom: spacing.md, color: colors.text },
   leagueCard: {
     width: '100%',
     backgroundColor: colors.card,
-    borderRadius: 10,
-    padding: 14,
-    marginBottom: 8,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginBottom: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderLight,
   },
-  leagueName: { fontWeight: '700' },
-  leagueMeta: { color: colors.textMuted, fontSize: 12, marginTop: 4 },
-  since: { marginTop: 20, color: colors.textLight, fontSize: 12 },
+  leagueName: { fontWeight: '700', color: colors.text },
+  leagueMetaRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm },
+  leagueMeta: { color: colors.textMuted, fontSize: 12 },
+  since: { marginTop: spacing.xl, color: colors.textLight, fontSize: 12 },
 });

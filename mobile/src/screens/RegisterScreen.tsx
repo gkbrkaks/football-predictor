@@ -1,7 +1,12 @@
 import { useState } from 'react';
-import { Button, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
+import { Button, Input } from '../components/ui';
+import { useTranslation } from '../i18n';
 import { authService } from '../services/authService';
+import { colors, radius, spacing } from '../theme';
 
 interface Props {
   onSuccess: () => void;
@@ -9,37 +14,77 @@ interface Props {
 }
 
 export function RegisterScreen({ onSuccess, onLogin }: Props) {
+  const { t } = useTranslation();
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const register = async () => {
+    setError('');
+    setLoading(true);
     try {
       const { data } = await authService.register(username, email, password);
       await SecureStore.setItemAsync('token', data.token);
       onSuccess();
     } catch {
-      setError('Kayıt başarısız');
+      setError(t('auth.registerError'));
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Kayıt Ol</Text>
-      <TextInput style={styles.input} placeholder="Kullanıcı adı" value={username} onChangeText={setUsername} />
-      <TextInput style={styles.input} placeholder="E-posta" value={email} onChangeText={setEmail} autoCapitalize="none" />
-      <TextInput style={styles.input} placeholder="Şifre" value={password} onChangeText={setPassword} secureTextEntry />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Button title="Kayıt ol" onPress={register} />
-      <Button title="Giriş yap" onPress={onLogin} />
-    </View>
+    <SafeAreaView style={styles.safe}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <View style={styles.hero}>
+            <View style={styles.logoCircle}>
+              <Ionicons name="person-add" size={32} color={colors.textInverse} />
+            </View>
+            <Text style={styles.brand}>{t('auth.registerTitle')}</Text>
+            <Text style={styles.tagline}>{t('auth.registerSubtitle')}</Text>
+          </View>
+
+          <View style={styles.form}>
+            <Input placeholder={t('auth.username')} value={username} onChangeText={setUsername} />
+            <Input placeholder={t('auth.email')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
+            <Input placeholder={t('auth.password')} value={password} onChangeText={setPassword} secureTextEntry />
+            {error ? <Text style={styles.error}>{error}</Text> : null}
+            <Button title={t('auth.registerBtn')} onPress={register} loading={loading} />
+            <Button title={t('auth.hasAccount')} onPress={onLogin} variant="ghost" style={{ marginTop: spacing.sm }} />
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', padding: 24, gap: 12 },
-  title: { fontSize: 24, fontWeight: '700', marginBottom: 8 },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12 },
-  error: { color: 'red' },
+  safe: { flex: 1, backgroundColor: colors.background },
+  flex: { flex: 1 },
+  scroll: { flexGrow: 1 },
+  hero: {
+    backgroundColor: colors.primary,
+    paddingTop: spacing.xxl,
+    paddingBottom: spacing.xxxl * 1.5,
+    paddingHorizontal: spacing.xxl,
+    borderBottomLeftRadius: radius.xl,
+    borderBottomRightRadius: radius.xl,
+    alignItems: 'center',
+  },
+  logoCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.lg,
+  },
+  brand: { fontSize: 24, fontWeight: '800', color: colors.textInverse },
+  tagline: { fontSize: 14, color: 'rgba(255,255,255,0.75)', marginTop: spacing.sm, textAlign: 'center' },
+  form: { padding: spacing.xxl, marginTop: -spacing.xxl },
+  error: { color: colors.danger, marginBottom: spacing.md, fontSize: 14 },
 });

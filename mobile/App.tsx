@@ -3,8 +3,9 @@ import * as SecureStore from 'expo-secure-store';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { Ionicons } from '@expo/vector-icons';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { RegisterScreen } from './src/screens/RegisterScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
@@ -22,9 +23,17 @@ import { FriendsScreen } from './src/screens/FriendsScreen';
 import { FriendProfileScreen } from './src/screens/FriendProfileScreen';
 import { LeagueInviteFriendsScreen } from './src/screens/LeagueInviteFriendsScreen';
 import { IncomingLeagueInvitationsScreen } from './src/screens/IncomingLeagueInvitationsScreen';
+import { SettingsScreen } from './src/screens/SettingsScreen';
 import { setOnUnauthorized } from './src/services/api';
 import { authService } from './src/services/authService';
-import { colors } from './src/theme/colors';
+import { LocaleProvider, useTranslation } from './src/i18n';
+import {
+  ThemeProvider,
+  useTheme,
+  getNavigationTheme,
+  getScreenOptions,
+  getTabBarOptions,
+} from './src/theme';
 import type { LeaguesStackParamList, MatchesStackParamList, RootStackParamList } from './src/navigation/types';
 
 const AuthStack = createNativeStackNavigator();
@@ -33,76 +42,107 @@ const Tab = createBottomTabNavigator();
 const MatchesStack = createNativeStackNavigator<MatchesStackParamList>();
 const LeaguesStack = createNativeStackNavigator<LeaguesStackParamList>();
 
+type TabIcon = keyof typeof Ionicons.glyphMap;
+
+function TabIcon({ name, focused, color }: { name: TabIcon; focused: boolean; color: string }) {
+  const outline = `${name}-outline` as TabIcon;
+  return <Ionicons name={focused ? name : outline} size={22} color={color} />;
+}
+
 function MatchesNavigator() {
+  const { colors } = useTheme();
+  const { t } = useTranslation();
   return (
-    <MatchesStack.Navigator>
-      <MatchesStack.Screen
-        name="MatchesList"
-        component={MatchesScreen}
-        options={{ title: 'Maçlar' }}
-      />
+    <MatchesStack.Navigator screenOptions={getScreenOptions(colors, t('common.back'))}>
+      <MatchesStack.Screen name="MatchesList" component={MatchesScreen} options={{ title: t('tabs.matches') }} />
       <MatchesStack.Screen
         name="MatchDetail"
         component={MatchDetailScreen}
-        options={{ title: 'Maç Detayı' }}
+        options={{ title: t('nav.matchDetail'), headerBackTitle: t('tabs.matches') }}
       />
     </MatchesStack.Navigator>
   );
 }
 
 function LeaguesNavigator() {
+  const { colors } = useTheme();
+  const { t } = useTranslation();
   return (
-    <LeaguesStack.Navigator>
-      <LeaguesStack.Screen
-        name="LeaguesList"
-        component={LeaguesScreen}
-        options={{ title: 'Ligler' }}
-      />
+    <LeaguesStack.Navigator screenOptions={getScreenOptions(colors, t('common.back'))}>
+      <LeaguesStack.Screen name="LeaguesList" component={LeaguesScreen} options={{ title: t('tabs.leagues') }} />
       <LeaguesStack.Screen
         name="LeagueDetail"
         component={LeagueDetailScreen}
-        options={{ title: 'Lig Detayı' }}
+        options={{ title: t('nav.leagueDetail'), headerBackTitle: t('tabs.leagues') }}
       />
     </LeaguesStack.Navigator>
   );
 }
 
 function MainTabs({ onLogout }: { onLogout: () => void }) {
+  const { colors } = useTheme();
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+
   return (
     <Tab.Navigator
-      screenOptions={{
-        tabBarActiveTintColor: colors.primary,
-        headerStyle: { backgroundColor: colors.background },
-      }}
+      safeAreaInsets={{ top: 0, bottom: 0, left: 0, right: 0 }}
+      screenOptions={getTabBarOptions(colors, insets.bottom)}
     >
       <Tab.Screen
         name="Home"
         component={HomeScreen}
-        options={{ title: 'Ana Sayfa', tabBarLabel: 'Ana Sayfa' }}
+        options={{
+          title: t('tabs.home'),
+          tabBarLabel: t('tabs.home'),
+          tabBarIcon: ({ focused, color }) => <TabIcon name="home" focused={focused} color={color} />,
+        }}
       />
       <Tab.Screen
-        name="MatchesTab"
+        name="Matches"
         component={MatchesNavigator}
-        options={{ title: 'Maçlar', headerShown: false, tabBarLabel: 'Maçlar' }}
+        options={{
+          headerShown: false,
+          title: t('tabs.matches'),
+          tabBarLabel: t('tabs.matches'),
+          tabBarIcon: ({ focused, color }) => <TabIcon name="football" focused={focused} color={color} />,
+        }}
       />
       <Tab.Screen
         name="MyPredictions"
         component={MyPredictionsScreen}
-        options={{ title: 'Kuponum', tabBarLabel: 'Kuponum' }}
+        options={{
+          title: t('tabs.predictions'),
+          tabBarLabel: t('tabs.predictions'),
+          tabBarIcon: ({ focused, color }) => <TabIcon name="receipt" focused={focused} color={color} />,
+        }}
       />
       <Tab.Screen
         name="Leaderboard"
         component={LeaderboardScreen}
-        options={{ title: 'Sıralama', tabBarLabel: 'Sıralama' }}
+        options={{
+          title: t('tabs.leaderboard'),
+          tabBarLabel: t('tabs.leaderboard'),
+          tabBarIcon: ({ focused, color }) => <TabIcon name="stats-chart" focused={focused} color={color} />,
+        }}
       />
       <Tab.Screen
-        name="LeaguesTab"
+        name="Leagues"
         component={LeaguesNavigator}
-        options={{ title: 'Ligler', headerShown: false, tabBarLabel: 'Ligler' }}
+        options={{
+          headerShown: false,
+          title: t('tabs.leagues'),
+          tabBarLabel: t('tabs.leagues'),
+          tabBarIcon: ({ focused, color }) => <TabIcon name="trophy" focused={focused} color={color} />,
+        }}
       />
       <Tab.Screen
         name="Profile"
-        options={{ title: 'Profil', tabBarLabel: 'Profil' }}
+        options={{
+          title: t('tabs.profile'),
+          tabBarLabel: t('tabs.profile'),
+          tabBarIcon: ({ focused, color }) => <TabIcon name="person" focused={focused} color={color} />,
+        }}
       >
         {() => <ProfileScreen onLogout={onLogout} />}
       </Tab.Screen>
@@ -111,64 +151,115 @@ function MainTabs({ onLogout }: { onLogout: () => void }) {
 }
 
 function AppNavigator({ onLogout }: { onLogout: () => void }) {
+  const { colors } = useTheme();
+  const { t } = useTranslation();
+  const rootOptions = getScreenOptions(colors, t('tabs.home'));
+
   return (
-    <RootStack.Navigator>
-      <RootStack.Screen name="MainTabs" options={{ headerShown: false }}>
+    <RootStack.Navigator screenOptions={rootOptions}>
+      <RootStack.Screen name="MainTabs" options={{ headerShown: false, title: t('tabs.home') }}>
         {() => <MainTabs onLogout={onLogout} />}
       </RootStack.Screen>
       <RootStack.Screen
         name="Notifications"
         component={NotificationsScreen}
-        options={{ title: 'Bildirimler' }}
+        options={{ title: t('nav.notifications'), headerBackTitle: t('tabs.home') }}
       />
       <RootStack.Screen
         name="MatchDetail"
         component={MatchDetailScreen}
-        options={{ title: 'Maç Detayı' }}
+        options={{ title: t('nav.matchDetail'), headerBackTitle: t('tabs.home') }}
       />
       <RootStack.Screen
         name="LeagueDetail"
         component={LeagueDetailScreen}
-        options={{ title: 'Lig Detayı' }}
+        options={{ title: t('nav.leagueDetail'), headerBackTitle: t('tabs.home') }}
       />
       <RootStack.Screen
         name="CouponMatches"
         component={MatchesScreen}
         options={({ route }) => ({
-          title: route.params?.leagueName ?? 'Kupon',
+          title: route.params?.leagueName ?? t('nav.coupon'),
+          headerBackTitle: t('tabs.home'),
         })}
       />
       <RootStack.Screen
         name="AddFriend"
         component={AddFriendScreen}
-        options={{ title: 'Arkadaş Ekle' }}
+        options={{ title: t('nav.addFriend'), headerBackTitle: t('tabs.profile') }}
       />
       <RootStack.Screen
         name="FriendRequests"
         component={FriendRequestsScreen}
-        options={{ title: 'Arkadaşlık İstekleri' }}
+        options={{ title: t('nav.friendRequests'), headerBackTitle: t('tabs.profile') }}
       />
       <RootStack.Screen
         name="Friends"
         component={FriendsScreen}
-        options={{ title: 'Arkadaşlarım' }}
+        options={{ title: t('nav.friends'), headerBackTitle: t('tabs.profile') }}
       />
       <RootStack.Screen
         name="FriendProfile"
         component={FriendProfileScreen}
-        options={{ title: 'Profil' }}
+        options={{ title: t('nav.friendProfile'), headerBackTitle: t('nav.friends') }}
       />
       <RootStack.Screen
         name="LeagueInviteFriends"
         component={LeagueInviteFriendsScreen}
-        options={{ title: 'Arkadaş Davet Et' }}
+        options={{ title: t('nav.leagueInvite'), headerBackTitle: t('common.back') }}
       />
       <RootStack.Screen
         name="IncomingLeagueInvitations"
         component={IncomingLeagueInvitationsScreen}
-        options={{ title: 'Lig Davetleri' }}
+        options={{ title: t('nav.leagueInvitations'), headerBackTitle: t('tabs.profile') }}
+      />
+      <RootStack.Screen
+        name="Settings"
+        component={SettingsScreen}
+        options={{ title: t('nav.settings'), headerBackTitle: t('tabs.profile') }}
       />
     </RootStack.Navigator>
+  );
+}
+
+function AppContent({
+  token,
+  authScreen,
+  onLogout,
+  refreshToken,
+  setAuthScreen,
+}: {
+  token: string | null;
+  authScreen: 'login' | 'register';
+  onLogout: () => void;
+  refreshToken: () => void;
+  setAuthScreen: (s: 'login' | 'register') => void;
+}) {
+  const { isDark } = useTheme();
+
+  return (
+    <>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      {token ? (
+        <AppNavigator onLogout={onLogout} />
+      ) : (
+        <AuthStack.Navigator screenOptions={{ headerShown: false }}>
+          {authScreen === 'login' ? (
+            <AuthStack.Screen name="Login">
+              {() => (
+                <LoginScreen onSuccess={refreshToken} onRegister={() => setAuthScreen('register')} />
+              )}
+            </AuthStack.Screen>
+          ) : (
+            <AuthStack.Screen name="Register">
+              {() => (
+                <RegisterScreen onSuccess={refreshToken} onLogin={() => setAuthScreen('login')} />
+              )}
+            </AuthStack.Screen>
+          )}
+        </AuthStack.Navigator>
+      )}
+    </>
   );
 }
 
@@ -210,34 +301,33 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <NavigationContainer>
-        <StatusBar style="auto" />
-        {token ? (
-          <AppNavigator onLogout={logout} />
-        ) : (
-          <AuthStack.Navigator screenOptions={{ headerShown: false }}>
-            {authScreen === 'login' ? (
-              <AuthStack.Screen name="Login">
-                {() => (
-                  <LoginScreen
-                    onSuccess={refreshToken}
-                    onRegister={() => setAuthScreen('register')}
-                  />
-                )}
-              </AuthStack.Screen>
-            ) : (
-              <AuthStack.Screen name="Register">
-                {() => (
-                  <RegisterScreen
-                    onSuccess={refreshToken}
-                    onLogin={() => setAuthScreen('login')}
-                  />
-                )}
-              </AuthStack.Screen>
-            )}
-          </AuthStack.Navigator>
-        )}
-      </NavigationContainer>
+      <LocaleProvider>
+        <ThemeProvider>
+          <ThemedNavigation
+            token={token}
+            authScreen={authScreen}
+            onLogout={logout}
+            refreshToken={refreshToken}
+            setAuthScreen={setAuthScreen}
+          />
+        </ThemeProvider>
+      </LocaleProvider>
     </SafeAreaProvider>
+  );
+}
+
+function ThemedNavigation(props: {
+  token: string | null;
+  authScreen: 'login' | 'register';
+  onLogout: () => void;
+  refreshToken: () => void;
+  setAuthScreen: (s: 'login' | 'register') => void;
+}) {
+  const { isDark } = useTheme();
+
+  return (
+    <NavigationContainer theme={getNavigationTheme(isDark)}>
+      <AppContent {...props} />
+    </NavigationContainer>
   );
 }

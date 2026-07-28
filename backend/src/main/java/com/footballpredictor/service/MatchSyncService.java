@@ -7,6 +7,7 @@ import com.footballpredictor.service.football.ExternalMatchDto;
 import com.footballpredictor.service.football.ExternalMatchResultDto;
 import com.footballpredictor.service.football.FootballDataProvider;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,6 +16,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class MatchSyncService {
 
     private final FootballDataProvider footballDataProvider;
@@ -24,37 +26,73 @@ public class MatchSyncService {
     @Transactional
     public List<Match> syncUpcomingMatches() {
         LocalDate today = LocalDate.now();
-        List<ExternalMatchDto> external = footballDataProvider.fetchUpcomingMatches(today, today.plusDays(14));
+        List<ExternalMatchDto> external = footballDataProvider.fetchUpcomingMatches(today, today.plusDays(30));
 
-        return external.stream().map(dto -> {
-            Match match = matchRepository.findByExternalId(dto.getExternalId())
-                    .orElse(Match.builder()
-                            .externalId(dto.getExternalId())
-                            .status(MatchStatus.SCHEDULED)
-                            .build());
-            match.setHomeTeam(dto.getHomeTeam());
-            match.setAwayTeam(dto.getAwayTeam());
-            match.setKickoffAt(dto.getKickoffAt());
-            return matchRepository.save(match);
-        }).toList();
+        List<Match> saved = external.stream().map(this::upsertMatch).toList();
+        log.info("Synced {} matches from odds provider", saved.size());
+        return saved;
     }
 
     @Transactional
     public void syncMatchResult(String externalId) {
-        footballDataProvider.fetchMatchResult(externalId).ifPresent(result -> {
-            matchRepository.findByExternalId(externalId).ifPresent(match -> {
-                match.setHomeScore(result.getHomeScore());
-                match.setAwayScore(result.getAwayScore());
-                match.setResult(result.getResult());
-                match.setStatus(MatchStatus.FINISHED);
-                matchRepository.save(match);
+        footballDataProvider.fetchMatchResult(externalId).ifPresent(this::applyResult);
+    }
+
+    @Transactional
+    public void applyResult(ExternalMatchResultDto result) {
+        matchRepository.findByExternalId(result.getExternalId()).ifPresent(match -> {
+            if (match.getStatus() == MatchStatus.FINISHED
+                    && match.getHomeScore() != null
+                    && match.getHomeScore().equals(result.getHomeScore())
+                    && match.getAwayScore() != null
+                    && match.getAwayScore().equals(result.getAwayScore())) {
                 scoringService.scoreFinishedMatch(match);
-            });
+                return;
+            }
+
+            match.setHomeScore(result.getHomeScore());
+            match.setAwayScore(result.getAwayScore());
+            match.setResult(result.getResult());
+            match.setStatus(MatchStatus.FINISHED);
+            matchRepository.save(match);
+            scoringService.scoreFinishedMatch(match);
         });
     }
 
     @Transactional
     public void scoreMatchIfNeeded(Match match) {
         scoringService.scoreFinishedMatch(match);
+    }
+
+    private Match upsertMatch(ExternalMatchDto dto) {
+        Match match = matchRepository.findByExternalId(dto.getExternalId())
+                .orElse(Match.builder()
+                        .externalId(dto.getExternalId())
+                        .status(MatchStatus.SCHEDULED)
+                        .build());
+
+        if (match.getStatus() == MatchStatus.FINISHED
+                && match.getHomeScore() != null
+                && match.getAwayScore() != null
+                && dto.getHomeScore() == null) {
+            return match;
+        }
+
+        match.setHomeTeam(dto.getHomeTeam());
+        match.setAwayTeam(dto.getAwayTeam());
+        match.setKickoffAt(dto.getKickoffAt());
+        if (dto.getStatus() != null) {
+            match.setStatus(dto.getStatus());
+        }
+        if (dto.getHomeScore() != null && dto.getAwayScore() != null) {
+            match.setHomeScore(dto.getHomeScore());
+            match.setAwayScore(dto.getAwayScore());
+            match.setResult(dto.getResult());
+        }
+        Match saved = matchRepository.save(match);
+        if (saved.getStatus() == MatchStatus.FINISHED && saved.getResult() != null) {
+            scoringService.scoreFinishedMatch(saved);
+        }
+        return saved;
     }
 }

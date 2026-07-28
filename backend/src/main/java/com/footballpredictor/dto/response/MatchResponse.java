@@ -21,4 +21,5 @@ public class MatchResponse {
     private PredictionPick userPick;
     private boolean predictionLocked;
     private boolean submitted;
+    private MlOddsSummaryResponse mlOdds;
 }

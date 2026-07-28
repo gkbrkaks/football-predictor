@@ -1,6 +1,6 @@
 export type RootStackParamList = {
   MainTabs: undefined;
-  MatchDetail: { matchId: number };
+  MatchDetail: { matchId: number; couponMode?: boolean };
   LeagueDetail: { leagueId: number };
   Notifications: undefined;
   AddFriend: undefined;
@@ -13,6 +13,7 @@ export type RootStackParamList = {
     preselectedFriendId?: number;
   };
   IncomingLeagueInvitations: undefined;
+  Settings: undefined;
   CouponMatches: {
     context: import('../types').CouponContext;
     leagueId?: number;
@@ -28,7 +29,7 @@ export type MatchesStackParamList = {
         leagueName?: string;
       }
     | undefined;
-  MatchDetail: { matchId: number };
+  MatchDetail: { matchId: number; couponMode?: boolean };
 };
 
 export type LeaguesStackParamList = {

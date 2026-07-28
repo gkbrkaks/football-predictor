@@ -1,10 +1,12 @@
 package com.footballpredictor.controller;
 
+import com.footballpredictor.dto.response.MatchOddsResponse;
 import com.footballpredictor.dto.response.MatchResponse;
 import com.footballpredictor.entity.User;
 import com.footballpredictor.enums.MatchStatus;
 import com.footballpredictor.exception.ApiException;
 import com.footballpredictor.repository.UserRepository;
+import com.footballpredictor.service.MatchOddsService;
 import com.footballpredictor.service.MatchService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -20,6 +22,7 @@ import java.util.List;
 public class MatchController {
 
     private final MatchService matchService;
+    private final MatchOddsService matchOddsService;
     private final UserRepository userRepository;
 
     @GetMapping
@@ -29,6 +32,11 @@ public class MatchController {
     ) {
         User user = resolveUser(userDetails);
         return matchService.listMatches(status, user);
+    }
+
+    @GetMapping("/{id}/odds")
+    public MatchOddsResponse getOdds(@PathVariable Long id) {
+        return matchOddsService.getMatchOdds(id);
     }
 
     @GetMapping("/{id}")

@@ -55,6 +55,15 @@ public class Match {
     @Column(name = "match_week")
     private Integer matchWeek;
 
+    @Column(name = "odds_json", columnDefinition = "TEXT")
+    private String oddsJson;
+
+    @Column(name = "odds_fetched_at")
+    private Instant oddsFetchedAt;
+
+    @Column(name = "ml_odds_json", columnDefinition = "TEXT")
+    private String mlOddsJson;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

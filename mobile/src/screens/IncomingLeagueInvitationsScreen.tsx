@@ -1,23 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   FlatList,
   RefreshControl,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { colors } from '../theme/colors';
+import { Badge, Button, EmptyState, LoadingScreen } from '../components/ui';
+import { colors, radius, spacing } from '../theme';
+import { useTranslation } from '../i18n';
 import { extractError } from '../utils/errors';
 import { leagueInvitationService } from '../services/leagueInvitationService';
 import type { LeagueInvitation } from '../types';
 import type { RootStackParamList } from '../navigation/types';
 
 export function IncomingLeagueInvitationsScreen() {
+  const { t, dateLocale } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [items, setItems] = useState<LeagueInvitation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -41,7 +42,7 @@ export function IncomingLeagueInvitationsScreen() {
       await load();
       navigation.navigate('LeagueDetail', { leagueId: data.leagueId });
     } catch (e) {
-      Alert.alert('Hata', extractError(e));
+      Alert.alert(t('common.error'), extractError(e));
     }
   };
 
@@ -50,47 +51,45 @@ export function IncomingLeagueInvitationsScreen() {
       await leagueInvitationService.reject(id);
       await load();
     } catch (e) {
-      Alert.alert('Hata', extractError(e));
+      Alert.alert(t('common.error'), extractError(e));
     }
   };
 
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
-    );
-  }
+  if (loading) return <LoadingScreen />;
 
   return (
     <FlatList
       style={styles.container}
       data={items}
       keyExtractor={(i) => String(i.id)}
-      refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}
-      ListEmptyComponent={<Text style={styles.empty}>Gelen lig daveti yok.</Text>}
+      refreshControl={<RefreshControl refreshing={false} onRefresh={load} tintColor={colors.primary} />}
+      ListEmptyComponent={<EmptyState title={t('leagueInvitations.empty')} />}
+      contentContainerStyle={items.length === 0 ? styles.emptyList : styles.list}
       renderItem={({ item }) => (
         <View style={styles.card}>
-          <Text style={styles.leagueName}>{item.leagueName}</Text>
+          <View style={styles.cardHeader}>
+            <Text style={styles.leagueName}>{item.leagueName}</Text>
+            {item.expired && <Badge label={t('leagueInvitations.expired')} variant="danger" />}
+          </View>
           <Text style={styles.inviter}>
-            {item.inviterDisplayName ?? item.inviterUsername} davet etti
+            {t('leagueInvitations.invitedBy', {
+              name: item.inviterDisplayName ?? item.inviterUsername,
+            })}
           </Text>
           {item.leagueDescription ? (
             <Text style={styles.desc}>{item.leagueDescription}</Text>
           ) : null}
-          <Text style={styles.expires}>
-            {item.expired
-              ? 'Süresi doldu'
-              : `Son: ${new Date(item.expiresAt).toLocaleDateString('tr-TR')}`}
-          </Text>
+          {!item.expired && (
+            <Text style={styles.expires}>
+              {t('leagueInvitations.expires', {
+                date: new Date(item.expiresAt).toLocaleDateString(dateLocale),
+              })}
+            </Text>
+          )}
           {!item.expired && (
             <View style={styles.actions}>
-              <TouchableOpacity style={styles.acceptBtn} onPress={() => accept(item)}>
-                <Text style={styles.acceptText}>Kabul</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.rejectBtn} onPress={() => reject(item.id)}>
-                <Text style={styles.rejectText}>Reddet</Text>
-              </TouchableOpacity>
+              <Button title={t('common.accept')} onPress={() => accept(item)} size="sm" style={styles.actionBtn} />
+              <Button title={t('common.reject')} onPress={() => reject(item.id)} variant="outline" size="sm" style={styles.actionBtn} />
             </View>
           )}
         </View>
@@ -101,37 +100,22 @@ export function IncomingLeagueInvitationsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  empty: { color: colors.textMuted, textAlign: 'center', marginTop: 40 },
+  list: { paddingBottom: spacing.xxl },
+  emptyList: { flexGrow: 1 },
   card: {
-    marginHorizontal: 16,
-    marginTop: 12,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.md,
     backgroundColor: colors.card,
-    borderRadius: 10,
-    padding: 14,
+    borderRadius: radius.md,
+    padding: spacing.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderLight,
   },
-  leagueName: { fontSize: 17, fontWeight: '700' },
-  inviter: { color: colors.textMuted, marginTop: 4 },
-  desc: { color: colors.textMuted, marginTop: 6, fontSize: 13 },
-  expires: { fontSize: 11, color: colors.textLight, marginTop: 8 },
-  actions: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  acceptBtn: {
-    flex: 1,
-    backgroundColor: colors.primary,
-    borderRadius: 8,
-    padding: 10,
-    alignItems: 'center',
-  },
-  acceptText: { color: '#fff', fontWeight: '700' },
-  rejectBtn: {
-    flex: 1,
-    borderRadius: 8,
-    padding: 10,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  rejectText: { color: colors.danger, fontWeight: '600' },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
+  leagueName: { fontSize: 17, fontWeight: '700', color: colors.text, flex: 1 },
+  inviter: { color: colors.textMuted, marginTop: spacing.xs },
+  desc: { color: colors.textMuted, marginTop: spacing.sm, fontSize: 13 },
+  expires: { fontSize: 11, color: colors.textLight, marginTop: spacing.sm },
+  actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
+  actionBtn: { flex: 1 },
 });

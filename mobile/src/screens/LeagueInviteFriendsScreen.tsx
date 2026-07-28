@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   FlatList,
   StyleSheet,
@@ -8,9 +7,12 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
-import { colors } from '../theme/colors';
+import { Avatar, Button, EmptyState, LoadingScreen } from '../components/ui';
+import { colors, radius, spacing } from '../theme';
+import { useTranslation } from '../i18n';
 import { extractError } from '../utils/errors';
 import { friendService } from '../services/friendService';
 import { leagueService } from '../services/leagueService';
@@ -19,6 +21,7 @@ import type { Friend, League } from '../types';
 import type { RootStackParamList } from '../navigation/types';
 
 export function LeagueInviteFriendsScreen() {
+  const { t } = useTranslation();
   const route = useRoute<RouteProp<RootStackParamList, 'LeagueInviteFriends'>>();
   const { leagueId: initialLeagueId, leagueName: initialLeagueName, preselectedFriendId } =
     route.params;
@@ -70,38 +73,32 @@ export function LeagueInviteFriendsScreen() {
 
   const send = async () => {
     if (!leagueId) {
-      Alert.alert('Hata', 'Lig seçin.');
+      Alert.alert(t('common.error'), t('leagueInvite.selectLeagueError'));
       return;
     }
     if (selected.size === 0) {
-      Alert.alert('Hata', 'En az bir arkadaş seçin.');
+      Alert.alert(t('common.error'), t('leagueInvite.selectFriendError'));
       return;
     }
     setSending(true);
     try {
       await leagueInvitationService.send(leagueId, Array.from(selected));
-      Alert.alert('Gönderildi', `${selected.size} davet gönderildi.`);
+      Alert.alert(t('common.sent'), t('leagueInvite.sentCount', { count: selected.size }));
       setSelected(new Set());
     } catch (e) {
-      Alert.alert('Hata', extractError(e));
+      Alert.alert(t('common.error'), extractError(e));
     } finally {
       setSending(false);
     }
   };
 
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
-    );
-  }
+  if (loading) return <LoadingScreen />;
 
   return (
     <View style={styles.container}>
       {!initialLeagueId && myLeagues.length > 1 && (
         <View style={styles.leaguePicker}>
-          <Text style={styles.label}>Lig seç</Text>
+          <Text style={styles.label}>{t('leagueInvite.selectLeague')}</Text>
           {myLeagues.map((l) => (
             <TouchableOpacity
               key={l.id}
@@ -111,17 +108,20 @@ export function LeagueInviteFriendsScreen() {
                 setLeagueName(l.name);
               }}
             >
-              <Text style={styles.leagueOptionText}>{l.name}</Text>
+              <Text style={[styles.leagueOptionText, leagueId === l.id && styles.leagueOptionTextActive]}>
+                {l.name}
+              </Text>
             </TouchableOpacity>
           ))}
         </View>
       )}
-      {leagueName ? <Text style={styles.title}>{leagueName} — arkadaş davet</Text> : null}
+      {leagueName ? <Text style={styles.title}>{t('leagueInvite.inviteTitle', { name: leagueName })}</Text> : null}
 
       <FlatList
         data={friends}
         keyExtractor={(f) => String(f.userId)}
-        ListEmptyComponent={<Text style={styles.empty}>Davet edilecek arkadaş yok.</Text>}
+        ListEmptyComponent={<EmptyState title={t('leagueInvite.noFriends')} />}
+        contentContainerStyle={friends.length === 0 ? styles.emptyList : undefined}
         renderItem={({ item }) => {
           const isSelected = selected.has(item.userId);
           return (
@@ -129,64 +129,62 @@ export function LeagueInviteFriendsScreen() {
               style={[styles.card, isSelected && styles.cardSelected]}
               onPress={() => toggle(item.userId)}
             >
-              <Text style={styles.name}>{item.displayName ?? item.username}</Text>
-              <Text style={styles.check}>{isSelected ? '✓' : '○'}</Text>
+              <View style={styles.cardRow}>
+                <Avatar name={item.username} size={40} />
+                <Text style={styles.name}>{item.displayName ?? item.username}</Text>
+              </View>
+              <Ionicons
+                name={isSelected ? 'checkmark-circle' : 'ellipse-outline'}
+                size={24}
+                color={isSelected ? colors.primary : colors.textLight}
+              />
             </TouchableOpacity>
           );
         }}
       />
 
-      <TouchableOpacity
-        style={[styles.sendBtn, (sending || selected.size === 0) && styles.sendDisabled]}
-        onPress={send}
-        disabled={sending || selected.size === 0}
-      >
-        <Text style={styles.sendText}>
-          {sending ? 'Gönderiliyor...' : `Davet gönder (${selected.size})`}
-        </Text>
-      </TouchableOpacity>
+      <View style={styles.footer}>
+        <Button
+          title={t('leagueInvite.sendInvites', { count: selected.size })}
+          onPress={send}
+          loading={sending}
+          disabled={selected.size === 0}
+        />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  leaguePicker: { padding: 16, gap: 8 },
-  label: { fontWeight: '700', marginBottom: 4 },
+  leaguePicker: { padding: spacing.lg, gap: spacing.sm },
+  label: { fontWeight: '700', marginBottom: spacing.xs, color: colors.text },
   leagueOption: {
-    padding: 12,
-    borderRadius: 8,
+    padding: spacing.md,
+    borderRadius: radius.sm,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  leagueSelected: { borderColor: colors.primary, backgroundColor: 'rgba(46,125,50,0.08)' },
-  leagueOptionText: { fontWeight: '600' },
-  title: { paddingHorizontal: 16, fontWeight: '700', marginBottom: 8 },
-  empty: { color: colors.textMuted, textAlign: 'center', marginTop: 40 },
+  leagueSelected: { borderColor: colors.primary, backgroundColor: colors.primaryMuted },
+  leagueOptionText: { fontWeight: '600', color: colors.text },
+  leagueOptionTextActive: { color: colors.primary },
+  title: { paddingHorizontal: spacing.lg, fontWeight: '700', marginBottom: spacing.sm, color: colors.text },
+  emptyList: { flexGrow: 1 },
   card: {
-    marginHorizontal: 16,
-    marginBottom: 8,
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.sm,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     backgroundColor: colors.card,
-    borderRadius: 10,
-    padding: 14,
+    borderRadius: radius.md,
+    padding: spacing.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderLight,
   },
   cardSelected: { borderColor: colors.primary },
-  name: { fontWeight: '600' },
-  check: { fontSize: 18, color: colors.primary, fontWeight: '700' },
-  sendBtn: {
-    margin: 16,
-    backgroundColor: colors.primary,
-    borderRadius: 10,
-    padding: 16,
-    alignItems: 'center',
-  },
-  sendDisabled: { opacity: 0.5 },
-  sendText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  cardRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flex: 1 },
+  name: { fontWeight: '600', color: colors.text },
+  footer: { padding: spacing.lg },
 });

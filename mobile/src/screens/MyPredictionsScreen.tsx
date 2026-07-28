@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   RefreshControl,
   StyleSheet,
@@ -8,10 +7,12 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { colors } from '../theme/colors';
+import { useTranslation } from '../i18n';
+import { radius, spacing, useTheme } from '../theme';
 import { couponService } from '../services/couponService';
 import { demoService, type DemoStatus } from '../services/demoService';
 import type { Coupon, CouponSelection, PredictionPick } from '../types';
+import { EmptyState, LoadingScreen, SegmentedControl } from '../components/ui';
 
 type TabKey = 'pending' | 'won' | 'lost';
 
@@ -19,14 +20,8 @@ function pickLabel(pick: PredictionPick) {
   return pick === 'H' ? '1' : pick === 'D' ? 'X' : '2';
 }
 
-function contextLabel(c: Coupon) {
-  if (c.context === 'GLOBAL') return 'Global Lig';
-  if (c.context === 'PRIVATE_LEAGUE') return 'Özel Lig';
-  return 'Açık Lig';
-}
-
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleString('tr-TR', {
+function formatDate(iso: string, dateLocale: string) {
+  return new Date(iso).toLocaleString(dateLocale, {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
@@ -46,12 +41,11 @@ function isLost(c: Coupon) {
   return c.status === 'SCORED' && !isWon(c);
 }
 
-function SelectionLine({ sel }: { sel: CouponSelection }) {
-  const pick = pickLabel(sel.pick);
-  const score =
-    sel.predictedHomeScore != null && sel.predictedAwayScore != null
-      ? ` (${sel.predictedHomeScore}-${sel.predictedAwayScore})`
-      : '';
+function SelectionLine({ sel, styles }: { sel: CouponSelection; styles: ReturnType<typeof createStyles> }) {
+  const { t } = useTranslation();
+  const label = sel.selectionLabel
+    ?? (sel.pick ? `${pickLabel(sel.pick)}` : t('matchDetail.selected'));
+  const oddsSuffix = sel.odds != null ? ` @ ${sel.odds.toFixed(2)}` : '';
 
   let resultSuffix = '';
   if (sel.scored) {
@@ -60,24 +54,33 @@ function SelectionLine({ sel }: { sel: CouponSelection }) {
 
   return (
     <Text style={[styles.selectionLine, sel.scored && sel.points === 0 && styles.selectionLost]}>
-      {sel.homeTeam} vs {sel.awayTeam} → {pick}
-      {score}
+      {sel.homeTeam} {t('common.vs')} {sel.awayTeam} → {label}
+      {oddsSuffix}
       {resultSuffix}
     </Text>
   );
 }
 
-function CouponCard({ item }: { item: Coupon }) {
+function CouponCard({ item, styles }: { item: Coupon; styles: ReturnType<typeof createStyles> }) {
+  const { t, dateLocale } = useTranslation();
+  const { colors } = useTheme();
   const pending = isPending(item);
   const won = isWon(item);
+
+  const context =
+    item.context === 'GLOBAL'
+      ? t('common.globalLeague')
+      : item.context === 'PRIVATE_LEAGUE'
+        ? t('common.privateLeague')
+        : t('common.publicLeague');
 
   return (
     <View style={styles.card}>
       <View style={styles.cardHeader}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.cardTitle}>{contextLabel(item)}</Text>
+          <Text style={styles.cardTitle}>{context}</Text>
           <Text style={styles.cardLeague}>{item.leagueName}</Text>
-          <Text style={styles.cardDate}>{formatDate(item.createdAt)}</Text>
+          <Text style={styles.cardDate}>{formatDate(item.createdAt, dateLocale)}</Text>
         </View>
         {pending ? (
           <View style={[styles.statusBadge, styles.pendingBadge]}>
@@ -87,29 +90,35 @@ function CouponCard({ item }: { item: Coupon }) {
           </View>
         ) : won ? (
           <View style={[styles.statusBadge, styles.wonBadge]}>
-            <Text style={[styles.statusText, { color: colors.success }]}>Kazandı</Text>
+            <Text style={[styles.statusText, { color: colors.success }]}>{t('predictions.wonBadge')}</Text>
           </View>
         ) : (
           <View style={[styles.statusBadge, styles.lostBadge]}>
-            <Text style={[styles.statusText, { color: colors.danger }]}>Kaybetti</Text>
+            <Text style={[styles.statusText, { color: colors.danger }]}>{t('predictions.lostBadge')}</Text>
           </View>
         )}
       </View>
 
       <View style={styles.metaRow}>
-        <Text style={styles.metaChip}>{item.stakeAmount} kredi</Text>
-        <Text style={styles.metaChip}>{item.selectionsCount} maç</Text>
-        {won && <Text style={[styles.metaChip, styles.pointsChip]}>+{item.totalPoints} puan</Text>}
+        <Text style={styles.metaChip}>
+          {item.stakeAmount} {t('common.credits')}
+        </Text>
+        <Text style={styles.metaChip}>{t('predictions.matchesCount', { count: item.selectionsCount })}</Text>
+        {won && (
+          <Text style={[styles.metaChip, styles.pointsChip]}>
+            {t('predictions.pointsGain', { points: item.totalPoints })}
+          </Text>
+        )}
       </View>
 
       {pending && item.scoredCount > 0 && (
-        <Text style={styles.hint}>Tüm maçlar tutmalı — bir maç yanlışsa kupon kaybeder</Text>
+        <Text style={styles.hint}>{t('predictions.allMustWin')}</Text>
       )}
 
       {item.selections?.length > 0 && (
         <View style={styles.selectionsBox}>
           {item.selections.map((sel) => (
-            <SelectionLine key={sel.id} sel={sel} />
+            <SelectionLine key={sel.id} sel={sel} styles={styles} />
           ))}
         </View>
       )}
@@ -117,19 +126,10 @@ function CouponCard({ item }: { item: Coupon }) {
   );
 }
 
-const TABS: { key: TabKey; label: string }[] = [
-  { key: 'pending', label: 'Bekleyen' },
-  { key: 'won', label: 'Kazanan' },
-  { key: 'lost', label: 'Kaybeden' },
-];
-
-const EMPTY_MESSAGES: Record<TabKey, string> = {
-  pending: 'Sonuç bekleyen kupon yok.',
-  won: 'Kazanan kupon yok.',
-  lost: 'Kaybeden kupon yok.',
-};
-
 export function MyPredictionsScreen() {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [demoStatus, setDemoStatus] = useState<DemoStatus | null>(null);
   const [loading, setLoading] = useState(true);
@@ -171,18 +171,32 @@ export function MyPredictionsScreen() {
     [coupons]
   );
 
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
-    );
-  }
+  const tabs = useMemo(
+    () =>
+      [
+        { key: 'pending' as const, label: t('predictions.pending') },
+        { key: 'won' as const, label: t('predictions.won') },
+        { key: 'lost' as const, label: t('predictions.lost') },
+      ],
+    [t]
+  );
+
+  const emptyMessages = useMemo(
+    () =>
+      ({
+        pending: t('predictions.emptyPending'),
+        won: t('predictions.emptyWon'),
+        lost: t('predictions.emptyLost'),
+      }) satisfies Record<TabKey, string>,
+    [t]
+  );
+
+  if (loading) return <LoadingScreen />;
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Oynadığım Kuponlar</Text>
-      <Text style={styles.subtitle}>Son 7 gün · Tüm maçlar tutmalı</Text>
+      <Text style={styles.title}>{t('predictions.title')}</Text>
+      <Text style={styles.subtitle}>{t('predictions.subtitle')}</Text>
 
       {demoStatus?.enabled && (
         <View style={styles.banner}>
@@ -190,46 +204,32 @@ export function MyPredictionsScreen() {
         </View>
       )}
 
-      <View style={styles.tabRow}>
-        {TABS.map((tab) => {
-          const count = counts[tab.key];
-          const active = activeTab === tab.key;
-          return (
-            <TouchableOpacity
-              key={tab.key}
-              style={[styles.tab, active && styles.tabActive]}
-              onPress={() => setActiveTab(tab.key)}
-            >
-              <Text style={[styles.tabText, active && styles.tabTextActive]}>
-                {tab.label}
-                {count > 0 ? ` (${count})` : ''}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+      <SegmentedControl
+        options={tabs.map((tab) => ({
+          key: tab.key,
+          label: counts[tab.key] > 0 ? `${tab.label} (${counts[tab.key]})` : tab.label,
+        }))}
+        value={activeTab}
+        onChange={setActiveTab}
+      />
 
       <FlatList
+        style={{ marginTop: spacing.md }}
         data={filtered}
         keyExtractor={(c) => String(c.id)}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => {
-              setRefreshing(true);
-              load();
-            }}
-          />
+          <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.primary} />
         }
-        ListEmptyComponent={<Text style={styles.empty}>{EMPTY_MESSAGES[activeTab]}</Text>}
+        ListEmptyComponent={<EmptyState title={emptyMessages[activeTab]} />}
         contentContainerStyle={filtered.length === 0 ? styles.emptyList : styles.listContent}
-        renderItem={({ item }) => <CouponCard item={item} />}
+        renderItem={({ item }) => <CouponCard item={item} styles={styles} />}
       />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
+  StyleSheet.create({
   container: { flex: 1, padding: 16, backgroundColor: colors.background },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   title: { fontSize: 22, fontWeight: '700', color: colors.text },
@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
   statusBadge: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
   pendingBadge: { backgroundColor: colors.background },
   wonBadge: { backgroundColor: colors.successBg },
-  lostBadge: { backgroundColor: '#ffebee' },
+  lostBadge: { backgroundColor: colors.dangerSoft },
   statusText: { fontWeight: '700', fontSize: 12 },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   metaChip: {
@@ -303,4 +303,4 @@ const styles = StyleSheet.create({
   },
   selectionLine: { fontSize: 13, color: colors.text, lineHeight: 18 },
   selectionLost: { color: colors.danger },
-});
+  });

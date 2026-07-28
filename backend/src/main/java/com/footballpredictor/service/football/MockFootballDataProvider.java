@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 
 @Service
-@ConditionalOnProperty(name = "football.data.provider", havingValue = "mock", matchIfMissing = true)
+@ConditionalOnProperty(name = "football.data.provider", havingValue = "mock")
 public class MockFootballDataProvider implements FootballDataProvider {
 
     private static final Map<String, ExternalMatchResultDto> RESULTS = Map.of(
@@ -39,6 +39,11 @@ public class MockFootballDataProvider implements FootballDataProvider {
                         .kickoffAt(from.plusDays(2).atTime(18, 45).toInstant(ZoneOffset.UTC))
                         .build()
         );
+    }
+
+    @Override
+    public List<ExternalMatchResultDto> fetchFinishedMatches(LocalDate from, LocalDate to) {
+        return RESULTS.values().stream().toList();
     }
 
     @Override

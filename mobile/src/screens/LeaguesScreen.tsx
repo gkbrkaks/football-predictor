@@ -1,26 +1,36 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   FlatList,
-  Modal,
   RefreshControl,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { colors } from '../theme/colors';
+import { Ionicons } from '@expo/vector-icons';
+import { Badge, Button, EmptyState, Input, LoadingScreen, ModalSheet, SegmentedControl } from '../components/ui';
+import { radius, spacing, useTheme } from '../theme';
+import { useTranslation } from '../i18n';
 import { extractError } from '../utils/errors';
 import { leagueService } from '../services/leagueService';
 import type { League, LeagueType } from '../types';
 import type { LeaguesStackParamList } from '../navigation/types';
 
 export function LeaguesScreen() {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const navigation = useNavigation<NativeStackNavigationProp<LeaguesStackParamList>>();
+  const leagueTypeOptions = useMemo(
+    () => [
+      { key: 'PRIVATE' as const, label: t('common.private') },
+      { key: 'PUBLIC' as const, label: t('common.public') },
+    ],
+    [t]
+  );
   const [myLeagues, setMyLeagues] = useState<League[]>([]);
   const [publicLeagues, setPublicLeagues] = useState<League[]>([]);
   const [loading, setLoading] = useState(true);
@@ -50,7 +60,7 @@ export function LeaguesScreen() {
 
   const handleCreate = async () => {
     if (!newName.trim()) {
-      Alert.alert('Hata', 'Lig adı gerekli.');
+      Alert.alert(t('common.error'), t('leagues.nameRequired'));
       return;
     }
     setSaving(true);
@@ -67,12 +77,12 @@ export function LeaguesScreen() {
         });
       } else {
         Alert.alert(
-          'Lig oluşturuldu ✓',
-          'Açık ligin diğer kullanıcılar tarafından keşfedilebilir.'
+          t('leagues.created'),
+          t('leagues.createdPublic')
         );
       }
     } catch (e) {
-      Alert.alert('Hata', extractError(e));
+      Alert.alert(t('common.error'), extractError(e));
     } finally {
       setSaving(false);
     }
@@ -80,7 +90,7 @@ export function LeaguesScreen() {
 
   const handleJoinByCode = async () => {
     if (!inviteCode.trim()) {
-      Alert.alert('Hata', 'Davet kodu gerekli.');
+      Alert.alert(t('common.error'), t('leagues.codeRequired'));
       return;
     }
     setSaving(true);
@@ -91,7 +101,7 @@ export function LeaguesScreen() {
       await load();
       navigation.navigate('LeagueDetail', { leagueId: data.id });
     } catch (e) {
-      Alert.alert('Hata', extractError(e));
+      Alert.alert(t('common.error'), extractError(e));
     } finally {
       setSaving(false);
     }
@@ -104,76 +114,97 @@ export function LeaguesScreen() {
       await load();
       navigation.navigate('LeagueDetail', { leagueId: data.id });
     } catch (e) {
-      Alert.alert('Hata', extractError(e));
+      Alert.alert(t('common.error'), extractError(e));
     } finally {
       setSaving(false);
     }
   };
 
-  const renderLeagueCard = (item: League, showJoin?: boolean) => (
-    <View key={item.id} style={styles.card}>
-      <TouchableOpacity
-        onPress={() => navigation.navigate('LeagueDetail', { leagueId: item.id })}
-        disabled={showJoin}
-      >
-        <View style={styles.cardHeader}>
-          <Text style={styles.cardTitle}>{item.name}</Text>
-          <View style={[styles.typeBadge, item.leagueType === 'GLOBAL' && styles.globalBadge]}>
-            <Text style={styles.typeText}>
-              {item.leagueType === 'GLOBAL' ? 'Global' : item.leagueType === 'PUBLIC' ? 'Açık' : 'Özel'}
-            </Text>
-          </View>
-        </View>
-        <Text style={styles.cardMeta}>
-          {item.memberCount}/{item.maxMembers} üye · {item.season}
-        </Text>
-        {item.description ? <Text style={styles.desc}>{item.description}</Text> : null}
-        {item.myRole === 'OWNER' && item.inviteCode && (
-          <Text style={styles.inviteHint}>Davet kodu: {item.inviteCode}</Text>
-        )}
-      </TouchableOpacity>
-      {showJoin && (
+  const leagueTypeBadge = (type: League['leagueType']) => {
+    if (type === 'GLOBAL') return { label: t('common.global'), variant: 'success' as const };
+    if (type === 'PUBLIC') return { label: t('common.public'), variant: 'accent' as const };
+    return { label: t('common.private'), variant: 'default' as const };
+  };
+
+  const renderLeagueCard = (item: League, showJoin?: boolean) => {
+    const badge = leagueTypeBadge(item.leagueType);
+    return (
+      <View key={item.id} style={styles.card}>
         <TouchableOpacity
-          style={styles.joinPublicBtn}
-          onPress={() => handleJoinPublic(item.id)}
-          disabled={saving}
+          onPress={() => navigation.navigate('LeagueDetail', { leagueId: item.id })}
+          disabled={showJoin}
         >
-          <Text style={styles.joinPublicText}>{saving ? '...' : 'Katıl'}</Text>
+          <View style={styles.cardHeader}>
+            <Text style={styles.cardTitle}>{item.name}</Text>
+            <Badge label={badge.label} variant={badge.variant} />
+          </View>
+          <Text style={styles.cardMeta}>
+            {t('leagues.membersSeason', {
+              current: item.memberCount,
+              max: item.maxMembers,
+              season: item.season,
+            })}
+          </Text>
+          {item.description ? <Text style={styles.desc}>{item.description}</Text> : null}
+          {item.myRole === 'OWNER' && item.inviteCode && (
+            <View style={styles.inviteHintRow}>
+              <Ionicons name="key" size={14} color={colors.primary} />
+              <Text style={styles.inviteHint}>
+                {t('leagues.inviteCodeLabel', { code: item.inviteCode })}
+              </Text>
+            </View>
+          )}
         </TouchableOpacity>
-      )}
-    </View>
-  );
+        {showJoin && (
+          <Button
+            title={t('common.join')}
+            onPress={() => handleJoinPublic(item.id)}
+            loading={saving}
+            size="sm"
+            style={styles.joinPublicBtn}
+          />
+        )}
+      </View>
+    );
+  };
 
   return (
     <View style={styles.container}>
       <View style={styles.actions}>
-        <TouchableOpacity style={styles.actionBtn} onPress={() => setShowCreate(true)}>
-          <Text style={styles.actionText}>+ Lig Oluştur</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={[styles.actionBtn, styles.joinBtn]} onPress={() => setShowJoin(true)}>
-          <Text style={[styles.actionText, styles.joinText]}>Koda Katıl</Text>
-        </TouchableOpacity>
+        <Button
+          title={t('leagues.create')}
+          onPress={() => setShowCreate(true)}
+          size="sm"
+          style={styles.actionBtn}
+        />
+        <Button
+          title={t('leagues.joinWithCode')}
+          onPress={() => setShowJoin(true)}
+          variant="outline"
+          size="sm"
+          style={styles.actionBtn}
+        />
       </View>
 
       {loading ? (
-        <ActivityIndicator style={{ marginTop: 24 }} color={colors.primary} />
+        <LoadingScreen />
       ) : (
         <FlatList
           data={[]}
           renderItem={() => null}
-          refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}
+          refreshControl={<RefreshControl refreshing={false} onRefresh={load} tintColor={colors.primary} />}
           ListHeaderComponent={
             <>
-              <Text style={styles.sectionTitle}>Liglerim</Text>
+              <Text style={styles.sectionTitle}>{t('leagues.myLeagues')}</Text>
               {myLeagues.length === 0 ? (
-                <Text style={styles.empty}>Henüz bir lige üye değilsin.</Text>
+                <EmptyState title={t('leagues.emptyMy')} />
               ) : (
                 myLeagues.map((l) => renderLeagueCard(l))
               )}
 
-              <Text style={styles.sectionTitle}>Açık Ligler</Text>
+              <Text style={styles.sectionTitle}>{t('leagues.publicLeagues')}</Text>
               {publicLeagues.length === 0 ? (
-                <Text style={styles.empty}>Keşfedilecek açık lig yok.</Text>
+                <EmptyState title={t('leagues.emptyPublic')} />
               ) : (
                 publicLeagues.map((l) => renderLeagueCard(l, true))
               )}
@@ -182,143 +213,54 @@ export function LeaguesScreen() {
         />
       )}
 
-      <Modal visible={showCreate} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modal}>
-            <Text style={styles.modalTitle}>Yeni Lig</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Lig adı"
-              value={newName}
-              onChangeText={setNewName}
-            />
-            <View style={styles.typeRow}>
-              {(['PRIVATE', 'PUBLIC'] as LeagueType[]).map((t) => (
-                <TouchableOpacity
-                  key={t}
-                  style={[styles.typeBtn, newType === t && styles.typeBtnActive]}
-                  onPress={() => setNewType(t)}
-                >
-                  <Text style={newType === t ? styles.typeBtnTextActive : undefined}>
-                    {t === 'PRIVATE' ? 'Özel' : 'Açık'}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-            <Text style={styles.typeHint}>
-              {newType === 'PUBLIC'
-                ? 'Açık ligler herkes tarafından görülür ve katılım kodu gerekmez.'
-                : 'Özel liglere sadece davet kodu ile katılılır.'}
-            </Text>
-            <View style={styles.modalActions}>
-              <TouchableOpacity onPress={() => setShowCreate(false)}>
-                <Text style={styles.cancel}>İptal</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={handleCreate} disabled={saving}>
-                <Text style={styles.confirm}>{saving ? '...' : 'Oluştur'}</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <ModalSheet visible={showCreate} title={t('leagues.newLeague')} onClose={() => setShowCreate(false)}>
+        <Input placeholder={t('leagues.leagueName')} value={newName} onChangeText={setNewName} />
+        <SegmentedControl options={leagueTypeOptions} value={newType} onChange={setNewType} />
+        <Text style={styles.typeHint}>
+          {newType === 'PUBLIC'
+            ? t('leagues.publicHint')
+            : t('leagues.privateHint')}
+        </Text>
+        <Button title={t('common.create')} onPress={handleCreate} loading={saving} />
+        <Button title={t('common.cancel')} onPress={() => setShowCreate(false)} variant="ghost" />
+      </ModalSheet>
 
-      <Modal visible={showJoin} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modal}>
-            <Text style={styles.modalTitle}>Davet Kodu ile Katıl</Text>
-            <Text style={styles.modalHint}>Özel ligler için 8 haneli kodu gir.</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="DAVETKOD"
-              value={inviteCode}
-              onChangeText={setInviteCode}
-              autoCapitalize="characters"
-              maxLength={8}
-            />
-            <View style={styles.modalActions}>
-              <TouchableOpacity onPress={() => setShowJoin(false)}>
-                <Text style={styles.cancel}>İptal</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={handleJoinByCode} disabled={saving}>
-                <Text style={styles.confirm}>{saving ? '...' : 'Katıl'}</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <ModalSheet visible={showJoin} title={t('leagues.joinModal')} onClose={() => setShowJoin(false)}>
+        <Text style={styles.modalHint}>{t('leagues.codeHint')}</Text>
+        <Input
+          placeholder={t('leagues.inviteCodePlaceholder')}
+          value={inviteCode}
+          onChangeText={setInviteCode}
+          autoCapitalize="characters"
+        />
+        <Button title={t('common.join')} onPress={handleJoinByCode} loading={saving} />
+        <Button title={t('common.cancel')} onPress={() => setShowJoin(false)} variant="ghost" />
+      </ModalSheet>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background, padding: 16 },
-  actions: { flexDirection: 'row', gap: 8, marginBottom: 12 },
-  actionBtn: {
-    flex: 1,
-    backgroundColor: colors.primary,
-    borderRadius: 10,
-    padding: 12,
-    alignItems: 'center',
-  },
-  joinBtn: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.primary },
-  actionText: { color: '#fff', fontWeight: '700' },
-  joinText: { color: colors.primary },
-  sectionTitle: { fontSize: 17, fontWeight: '700', marginTop: 8, marginBottom: 10 },
-  empty: { color: colors.textMuted, marginBottom: 16 },
+const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
+  StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background, padding: spacing.lg },
+  actions: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
+  actionBtn: { flex: 1 },
+  sectionTitle: { fontSize: 17, fontWeight: '700', marginTop: spacing.sm, marginBottom: spacing.md, color: colors.text },
   card: {
     backgroundColor: colors.card,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 10,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderLight,
   },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  cardTitle: { fontSize: 16, fontWeight: '700', flex: 1 },
-  typeBadge: {
-    backgroundColor: '#e3f2fd',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-  },
-  globalBadge: { backgroundColor: colors.successBg },
-  typeText: { fontSize: 11, fontWeight: '600' },
-  cardMeta: { color: colors.textMuted, marginTop: 6, fontSize: 13 },
-  desc: { color: colors.textMuted, marginTop: 4, fontSize: 13 },
-  inviteHint: { color: colors.primary, marginTop: 6, fontWeight: '600', fontSize: 13 },
-  joinPublicBtn: {
-    marginTop: 12,
-    backgroundColor: colors.primary,
-    borderRadius: 8,
-    padding: 10,
-    alignItems: 'center',
-  },
-  joinPublicText: { color: '#fff', fontWeight: '700' },
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
-  modal: { backgroundColor: '#fff', borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 24 },
-  modalTitle: { fontSize: 18, fontWeight: '700', marginBottom: 12 },
-  modalHint: { color: colors.textMuted, marginBottom: 12 },
-  typeHint: { color: colors.textMuted, fontSize: 13, marginBottom: 16, lineHeight: 18 },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    padding: 14,
-    marginBottom: 12,
-    fontSize: 16,
-  },
-  typeRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
-  typeBtn: {
-    flex: 1,
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-  },
-  typeBtnActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  typeBtnTextActive: { color: '#fff', fontWeight: '700' },
-  modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 20 },
-  cancel: { color: colors.textMuted, fontSize: 16 },
-  confirm: { color: colors.primary, fontWeight: '700', fontSize: 16 },
-});
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
+  cardTitle: { fontSize: 16, fontWeight: '700', flex: 1, color: colors.text },
+  cardMeta: { color: colors.textMuted, marginTop: spacing.sm, fontSize: 13 },
+  desc: { color: colors.textMuted, marginTop: spacing.xs, fontSize: 13 },
+  inviteHintRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.sm },
+  inviteHint: { color: colors.primary, fontWeight: '600', fontSize: 13 },
+  joinPublicBtn: { marginTop: spacing.md },
+  typeHint: { color: colors.textMuted, fontSize: 13, marginBottom: spacing.lg, lineHeight: 18 },
+  modalHint: { color: colors.textMuted, marginBottom: spacing.md },
+  });

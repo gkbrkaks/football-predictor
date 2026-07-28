@@ -19,8 +19,7 @@ spring:
 
 football:
   demo-cycle:
-    enabled: true
-    wait-seconds: 60
-    show-seconds: 60
+    enabled: false
   sync:
-    interval-ms: 15000
+    interval-ms: 360000
+    matches-interval-ms: 600000

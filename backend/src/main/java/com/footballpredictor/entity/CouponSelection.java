@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 @Entity
@@ -31,8 +32,29 @@ public class CouponSelection {
     private Match match;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 1, columnDefinition = "varchar(1)")
+    @Column(length = 1, columnDefinition = "varchar(1)")
     private PredictionPick pick;
+
+    @Column(length = 100)
+    private String bookmaker;
+
+    @Column(name = "market_name", length = 100)
+    private String marketName;
+
+    @Column(name = "selection_key", length = 200)
+    private String selectionKey;
+
+    @Column(name = "selection_label", length = 300)
+    private String selectionLabel;
+
+    @Column(length = 50)
+    private String outcome;
+
+    @Column(name = "line_value", length = 50)
+    private String lineValue;
+
+    @Column(precision = 12, scale = 4)
+    private BigDecimal odds;
 
     @Column(name = "predicted_home_score")
     private Integer predictedHomeScore;

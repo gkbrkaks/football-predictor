@@ -1,18 +1,19 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   FlatList,
   RefreshControl,
   Share,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { colors } from '../theme/colors';
+import { Ionicons } from '@expo/vector-icons';
+import { Badge, Button, EmptyState, LoadingScreen } from '../components/ui';
+import { radius, spacing, useTheme } from '../theme';
+import { useTranslation } from '../i18n';
 import { extractError } from '../utils/errors';
 import { creditService } from '../services/creditService';
 import { rankingService } from '../services/rankingService';
@@ -24,6 +25,9 @@ type Route = RouteProp<LeaguesStackParamList & RootStackParamList, 'LeagueDetail
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
 export function LeagueDetailScreen() {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const route = useRoute<Route>();
   const navigation = useNavigation<Nav>();
   const { leagueId } = route.params;
@@ -74,7 +78,10 @@ export function LeagueDetailScreen() {
   const shareInvite = async () => {
     if (!league?.inviteCode) return;
     await Share.share({
-      message: `"${league.name}" ligine katıl! Davet kodu: ${league.inviteCode}\n\nKodu uygulamada "Koda Katıl" bölümüne gir.`,
+      message: t('leagueDetail.shareMessage', {
+        name: league.name,
+        code: league.inviteCode,
+      }),
     });
   };
 
@@ -84,7 +91,7 @@ export function LeagueDetailScreen() {
       await leagueService.joinPublic(leagueId);
       await load();
     } catch (e) {
-      Alert.alert('Hata', extractError(e));
+      Alert.alert(t('common.error'), extractError(e));
     } finally {
       setJoining(false);
     }
@@ -109,78 +116,91 @@ export function LeagueDetailScreen() {
     });
   };
 
-  if (loading || !league) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
-    );
-  }
+  const leagueTypeLabel =
+    league?.leagueType === 'GLOBAL'
+      ? t('common.global')
+      : league?.leagueType === 'PUBLIC'
+        ? t('common.public')
+        : t('common.private');
+
+  if (loading || !league) return <LoadingScreen />;
 
   return (
     <FlatList
       style={styles.container}
       contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}
+      refreshControl={<RefreshControl refreshing={false} onRefresh={load} tintColor={colors.primary} />}
       ListHeaderComponent={
         <>
-          <Text style={styles.title}>{league.name}</Text>
+          <View style={styles.titleRow}>
+            <Text style={styles.title}>{league.name}</Text>
+            <Badge
+              label={leagueTypeLabel}
+              variant={league.leagueType === 'GLOBAL' ? 'success' : league.leagueType === 'PUBLIC' ? 'accent' : 'default'}
+            />
+          </View>
           {league.description ? (
             <Text style={styles.desc}>{league.description}</Text>
           ) : null}
           <Text style={styles.meta}>
-            {league.memberCount} üye · {league.season} ·{' '}
-            {league.leagueType === 'GLOBAL' ? 'Global' : league.leagueType === 'PUBLIC' ? 'Açık' : 'Özel'}
+            {league.memberCount} {t('common.members')} · {league.season}
           </Text>
 
           {isMember && credits && (
             <View style={styles.creditBox}>
-              <Text style={styles.creditLabel}>Kredi Bakiyen</Text>
+              <Text style={styles.creditLabel}>{t('leagueDetail.yourCredits')}</Text>
               <Text style={styles.creditValue}>{credits.credits}</Text>
-              {myRank != null && <Text style={styles.creditMeta}>Sıralaman: #{myRank}</Text>}
+              {myRank != null && (
+                <Text style={styles.creditMeta}>{t('leagueDetail.yourRank', { rank: myRank })}</Text>
+              )}
             </View>
           )}
 
           {isMember && (
-            <TouchableOpacity style={styles.couponBtn} onPress={openCoupon}>
-              <Text style={styles.couponBtnText}>Kupon Yap</Text>
-            </TouchableOpacity>
+            <Button title={t('leagueDetail.makeCoupon')} onPress={openCoupon} style={styles.actionSpacing} />
           )}
 
           {canJoin && (
-            <TouchableOpacity style={styles.joinBtn} onPress={handleJoin} disabled={joining}>
-              <Text style={styles.joinBtnText}>{joining ? 'Katılıyor...' : 'Bu Lige Katıl'}</Text>
-            </TouchableOpacity>
+            <Button
+              title={t('leagueDetail.joinLeague')}
+              onPress={handleJoin}
+              loading={joining}
+              style={styles.actionSpacing}
+            />
           )}
 
           {(league.myRole === 'OWNER' || league.myRole === 'ADMIN') &&
             league.leagueType !== 'GLOBAL' && (
-            <TouchableOpacity
-              style={styles.friendInviteBtn}
+            <Button
+              title={t('leagueDetail.inviteFriends')}
               onPress={() =>
                 navigation.navigate('LeagueInviteFriends', {
                   leagueId: league.id,
                   leagueName: league.name,
                 })
               }
-            >
-              <Text style={styles.friendInviteText}>Arkadaşları Davet Et</Text>
-            </TouchableOpacity>
+              variant="outline"
+              style={styles.actionSpacing}
+            />
           )}
 
           {league.inviteCode && league.myRole === 'OWNER' && (
             <View style={styles.inviteBox}>
-              <Text style={styles.inviteLabel}>Davet Kodu (QR için paylaş)</Text>
+              <Text style={styles.inviteLabel}>{t('leagueDetail.inviteQr')}</Text>
               <Text style={styles.inviteCode}>{league.inviteCode}</Text>
-              <TouchableOpacity style={styles.shareBtn} onPress={shareInvite}>
-                <Text style={styles.shareText}>Kodu Paylaş</Text>
-              </TouchableOpacity>
+              <Button
+                title={t('leagueDetail.shareCode')}
+                onPress={shareInvite}
+                variant="secondary"
+                size="sm"
+                style={styles.shareBtn}
+              />
             </View>
           )}
 
-          <Text style={styles.section}>Lig Sıralaması</Text>
+          <Text style={styles.section}>{t('leagueDetail.ranking')}</Text>
           {ranking.length === 0 ? (
-            <Text style={styles.muted}>Henüz puan yok.</Text>
+            <EmptyState title={t('leagueDetail.emptyRanking')} />
           ) : (
             ranking.slice(0, 10).map((e) => (
               <View key={e.userId} style={styles.rankRow}>
@@ -191,7 +211,7 @@ export function LeagueDetailScreen() {
             ))
           )}
 
-          <Text style={styles.section}>Üyeler</Text>
+          <Text style={styles.section}>{t('leagueDetail.members')}</Text>
         </>
       }
       data={members}
@@ -199,12 +219,14 @@ export function LeagueDetailScreen() {
       renderItem={({ item }) => (
         <View style={styles.memberRow}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.memberName}>
-              {item.username}
-              {item.role === 'OWNER' ? ' 👑' : ''}
-            </Text>
+            <View style={styles.memberNameRow}>
+              <Text style={styles.memberName}>{item.username}</Text>
+              {item.role === 'OWNER' && (
+                <Ionicons name="ribbon" size={16} color={colors.gold} />
+              )}
+            </View>
             <Text style={styles.memberMeta}>
-              {item.totalPoints} puan
+              {item.totalPoints} {t('common.points')}
               {item.rank != null ? ` · #${item.rank}` : ''}
             </Text>
           </View>
@@ -214,92 +236,61 @@ export function LeagueDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
+  StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, paddingBottom: 32 },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  title: { fontSize: 22, fontWeight: '700' },
-  desc: { color: colors.textMuted, marginTop: 6, lineHeight: 20 },
-  meta: { color: colors.textLight, marginTop: 4, marginBottom: 16 },
+  content: { padding: spacing.lg, paddingBottom: spacing.xxxl },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  title: { fontSize: 22, fontWeight: '700', color: colors.text, flex: 1 },
+  desc: { color: colors.textMuted, marginTop: spacing.sm, lineHeight: 20 },
+  meta: { color: colors.textLight, marginTop: spacing.xs, marginBottom: spacing.lg },
   creditBox: {
     backgroundColor: colors.successBg,
-    borderRadius: 10,
-    padding: 14,
-    marginBottom: 12,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginBottom: spacing.md,
     alignItems: 'center',
   },
   creditLabel: { color: colors.success, fontWeight: '600' },
-  creditValue: { fontSize: 28, fontWeight: '700', color: colors.primary, marginTop: 4 },
-  creditMeta: { color: colors.textMuted, marginTop: 4 },
-  couponBtn: {
-    backgroundColor: colors.primary,
-    borderRadius: 10,
-    padding: 14,
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  couponBtnText: { color: '#fff', fontWeight: '700', fontSize: 16 },
-  joinBtn: {
-    backgroundColor: colors.primary,
-    borderRadius: 10,
-    padding: 14,
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  joinBtnText: { color: '#fff', fontWeight: '700', fontSize: 16 },
-  friendInviteBtn: {
-    backgroundColor: colors.card,
-    borderRadius: 10,
-    padding: 14,
-    alignItems: 'center',
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: colors.primary,
-  },
-  friendInviteText: { color: colors.primary, fontWeight: '700', fontSize: 15 },
+  creditValue: { fontSize: 28, fontWeight: '700', color: colors.primary, marginTop: spacing.xs },
+  creditMeta: { color: colors.textMuted, marginTop: spacing.xs },
+  actionSpacing: { marginBottom: spacing.md },
   inviteBox: {
     backgroundColor: colors.primary,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 20,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    marginBottom: spacing.xl,
     alignItems: 'center',
   },
   inviteLabel: { color: 'rgba(255,255,255,0.8)', fontSize: 13 },
   inviteCode: {
-    color: '#fff',
+    color: colors.textInverse,
     fontSize: 28,
     fontWeight: '700',
     letterSpacing: 4,
-    marginVertical: 8,
+    marginVertical: spacing.sm,
   },
-  shareBtn: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    borderRadius: 8,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    marginTop: 4,
-  },
-  shareText: { color: '#fff', fontWeight: '600' },
-  section: { fontSize: 17, fontWeight: '700', marginTop: 16, marginBottom: 10 },
-  muted: { color: colors.textMuted, marginBottom: 8 },
+  shareBtn: { marginTop: spacing.xs },
+  section: { fontSize: 17, fontWeight: '700', marginTop: spacing.lg, marginBottom: spacing.md, color: colors.text },
   rankRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
+    paddingVertical: spacing.md,
     borderBottomWidth: 1,
     borderColor: colors.border,
   },
   rankNum: { width: 36, fontWeight: '700', color: colors.primary },
-  rankName: { flex: 1 },
-  rankPts: { fontWeight: '600' },
+  rankName: { flex: 1, color: colors.text },
+  rankPts: { fontWeight: '600', color: colors.text },
   memberRow: {
-    padding: 12,
+    padding: spacing.md,
     backgroundColor: colors.card,
-    borderRadius: 8,
-    marginBottom: 6,
+    borderRadius: radius.sm,
+    marginBottom: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderLight,
   },
-  memberName: { fontWeight: '600' },
+  memberNameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  memberName: { fontWeight: '600', color: colors.text },
   memberMeta: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
-});
+  });

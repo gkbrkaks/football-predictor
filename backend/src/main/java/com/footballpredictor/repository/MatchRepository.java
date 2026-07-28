@@ -11,7 +11,9 @@ import java.util.List;
 import java.util.Optional;
 
 public interface MatchRepository extends JpaRepository<Match, Long> {
+    List<Match> findAllByOrderByKickoffAtAsc();
     List<Match> findByStatusOrderByKickoffAtAsc(MatchStatus status);
+    List<Match> findByStatusIn(List<MatchStatus> statuses);
     List<Match> findByStatus(MatchStatus status);
     Optional<Match> findByExternalId(String externalId);
     List<Match> findByStatusNotAndKickoffAtBefore(MatchStatus status, Instant kickoffAt);

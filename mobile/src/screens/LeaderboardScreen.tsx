@@ -1,26 +1,39 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { colors } from '../theme/colors';
+import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
+import { useTranslation } from '../i18n';
+import { useTheme } from '../theme';
 import { authService } from '../services/authService';
 import { leaderboardService } from '../services/leaderboardService';
 import { leagueService } from '../services/leagueService';
 import type { LeaderboardEntry, LeaderboardMe, League, PeriodType } from '../types';
+import { EmptyState, LoadingScreen, SegmentedControl } from '../components/ui';
+import { Ionicons } from '@expo/vector-icons';
+import { radius, spacing } from '../theme';
 
-const PERIODS: { key: PeriodType; label: string }[] = [
-  { key: 'WEEKLY', label: 'Haftalık' },
-  { key: 'MONTHLY', label: 'Aylık' },
-  { key: 'ALL_TIME', label: 'Tüm Zamanlar' },
-];
+function leagueLabel(
+  league: League,
+  t: (key: string, params?: Record<string, string | number>) => string,
+) {
+  if (league.leagueType === 'GLOBAL') return t('common.global');
+  if (league.leagueType === 'PRIVATE') return t('leaderboard.privateLeague', { name: league.name });
+  return league.name;
+}
 
 export function LeaderboardScreen() {
+  const { t, locale } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const tabBarHeight = useBottomTabBarHeight();
+
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [myRank, setMyRank] = useState<LeaderboardMe | null>(null);
   const [leagues, setLeagues] = useState<League[]>([]);
@@ -28,6 +41,15 @@ export function LeaderboardScreen() {
   const [period, setPeriod] = useState<PeriodType>('ALL_TIME');
   const [myUserId, setMyUserId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const PERIODS = useMemo(
+    () => [
+      { key: 'WEEKLY' as PeriodType, label: t('leaderboard.weekly') },
+      { key: 'MONTHLY' as PeriodType, label: t('leaderboard.monthly') },
+      { key: 'ALL_TIME' as PeriodType, label: t('leaderboard.allTime') },
+    ],
+    [t, locale],
+  );
 
   const load = useCallback(async () => {
     const params = { leagueId: selectedLeagueId, period };
@@ -55,73 +77,75 @@ export function LeaderboardScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.periodRow}>
-        {PERIODS.map((p) => (
-          <TouchableOpacity
-            key={p.key}
-            style={[styles.periodBtn, period === p.key && styles.periodActive]}
-            onPress={() => setPeriod(p.key)}
-          >
-            <Text style={[styles.periodText, period === p.key && styles.periodTextActive]}>
-              {p.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
+      <View style={styles.periodSection}>
+        <SegmentedControl options={PERIODS} value={period} onChange={setPeriod} />
       </View>
 
-      <FlatList
-        horizontal
-        data={leagues}
-        keyExtractor={(l) => String(l.id)}
-        showsHorizontalScrollIndicator={false}
-        style={styles.leagueScroll}
-        contentContainerStyle={{ gap: 8, paddingBottom: 8 }}
-        renderItem={({ item }) => (
-          <TouchableOpacity
-            style={[
-              styles.leagueChip,
-              activeLeagueId === item.id && styles.leagueChipActive,
-            ]}
-            onPress={() => setSelectedLeagueId(item.id === globalLeague?.id ? undefined : item.id)}
-          >
-            <Text
-              style={[
-                styles.leagueChipText,
-                activeLeagueId === item.id && styles.leagueChipTextActive,
-              ]}
+      <Text style={styles.filterLabel}>{t('leaderboard.selectLeague')}</Text>
+      <View style={styles.leagueRow}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.leagueScrollContent}
+        >
+        {leagues.map((item) => {
+          const active = activeLeagueId === item.id;
+          return (
+            <TouchableOpacity
+              key={item.id}
+              style={[styles.leagueChip, active && styles.leagueChipActive]}
+              onPress={() => setSelectedLeagueId(item.id === globalLeague?.id ? undefined : item.id)}
             >
-              {item.leagueType === 'GLOBAL' ? '🌍 Global' : item.name}
-            </Text>
-          </TouchableOpacity>
-        )}
-      />
+              <Ionicons
+                name={item.leagueType === 'GLOBAL' ? 'earth' : item.leagueType === 'PRIVATE' ? 'lock-closed' : 'people'}
+                size={14}
+                color={active ? colors.primary : colors.textSecondary}
+              />
+              <Text
+                style={[styles.leagueChipText, active && styles.leagueChipTextActive]}
+                numberOfLines={1}
+              >
+                {leagueLabel(item, t)}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+        </ScrollView>
+      </View>
 
       {myRank && (
         <View style={styles.myRankBox}>
-          <Text style={styles.myRankLabel}>Senin sıran</Text>
+          <Text style={styles.myRankLabel}>{t('leaderboard.yourRank')}</Text>
           <Text style={styles.myRankValue}>
-            {myRank.rank != null ? `#${myRank.rank}` : '—'} · {myRank.totalPoints} puan
+            {t('leaderboard.rankPoints', {
+              rank: myRank.rank != null ? `#${myRank.rank}` : t('common.noRank'),
+              points: myRank.totalPoints,
+            })}
           </Text>
         </View>
       )}
 
       {loading ? (
-        <ActivityIndicator style={{ marginTop: 24 }} color={colors.primary} />
+        <LoadingScreen />
       ) : (
         <FlatList
           data={entries}
           keyExtractor={(e) => `${e.userId}-${e.rank}`}
-          refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}
-          ListEmptyComponent={<Text style={styles.empty}>Henüz sıralama yok.</Text>}
+          refreshControl={<RefreshControl refreshing={false} onRefresh={load} tintColor={colors.primary} />}
+          ListEmptyComponent={<EmptyState title={t('leaderboard.empty')} />}
+          contentContainerStyle={{ paddingBottom: tabBarHeight + spacing.lg }}
           renderItem={({ item }) => {
             const isMe = item.userId === myUserId;
+            const isTop = item.rank <= 3;
             return (
               <View style={[styles.row, isMe && styles.rowMe]}>
-                <Text style={[styles.rank, item.rank <= 3 && styles.rankTop]}>#{item.rank}</Text>
-                <Text style={[styles.name, isMe && styles.nameMe]}>
-                  {item.username}{isMe ? ' (sen)' : ''}
+                <View style={[styles.rankCircle, isTop && styles.rankTopCircle]}>
+                  <Text style={[styles.rank, isTop && styles.rankTop]}>{item.rank}</Text>
+                </View>
+                <Text style={[styles.name, isMe && styles.nameMe]} numberOfLines={1}>
+                  {item.username}{isMe ? ` · ${t('common.you')}` : ''}
                 </Text>
-                <Text style={styles.points}>{item.totalPoints} puan</Text>
+                <Text style={styles.points}>{item.totalPoints}</Text>
               </View>
             );
           }}
@@ -131,59 +155,84 @@ export function LeaderboardScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16, backgroundColor: colors.background },
-  periodRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
-  periodBtn: {
-    flex: 1,
-    paddingVertical: 8,
-    borderRadius: 8,
-    backgroundColor: colors.card,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  periodActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  periodText: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
-  periodTextActive: { color: '#fff' },
-  leagueScroll: { maxHeight: 44, marginBottom: 8 },
-  leagueChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  leagueChipActive: { backgroundColor: colors.successBg, borderColor: colors.primary },
-  leagueChipText: { fontSize: 13, fontWeight: '600' },
-  leagueChipTextActive: { color: colors.primary },
-  myRankBox: {
-    backgroundColor: colors.primary,
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 12,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  myRankLabel: { color: 'rgba(255,255,255,0.8)' },
-  myRankValue: { color: '#fff', fontWeight: '700', fontSize: 16 },
-  empty: { color: colors.textMuted, textAlign: 'center', marginTop: 24 },
-  row: {
-    flexDirection: 'row',
-    padding: 14,
-    marginBottom: 6,
-    backgroundColor: colors.card,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-  },
-  rowMe: { borderColor: colors.primary, backgroundColor: colors.successBg },
-  rank: { width: 40, fontWeight: '700', color: colors.textMuted },
-  rankTop: { color: colors.gold },
-  name: { flex: 1, fontWeight: '500' },
-  nameMe: { fontWeight: '700', color: colors.primary },
-  points: { fontWeight: '700' },
-});
+function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
+  return StyleSheet.create({
+    container: { flex: 1, padding: spacing.lg, backgroundColor: colors.background },
+    periodSection: { marginBottom: spacing.sm },
+    filterLabel: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.textLight,
+      textTransform: 'uppercase',
+      letterSpacing: 0.6,
+      marginTop: spacing.sm,
+      marginBottom: spacing.sm,
+    },
+    leagueRow: {
+      minHeight: 44,
+      marginBottom: spacing.md,
+      marginHorizontal: -spacing.lg,
+    },
+    leagueScrollContent: {
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.xs,
+      paddingRight: spacing.xxl,
+      gap: spacing.sm,
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    leagueChip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      borderRadius: radius.full,
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      maxWidth: 180,
+      minHeight: 38,
+    },
+    leagueChipActive: { backgroundColor: colors.primaryMuted, borderColor: colors.primary },
+    leagueChipText: { fontSize: 13, fontWeight: '600', color: colors.textSecondary, flexShrink: 1 },
+    leagueChipTextActive: { color: colors.primary },
+    myRankBox: {
+      backgroundColor: colors.primary,
+      borderRadius: radius.lg,
+      padding: spacing.lg,
+      marginBottom: spacing.md,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    myRankLabel: { color: 'rgba(255,255,255,0.8)', fontSize: 14 },
+    myRankValue: { color: colors.textInverse, fontWeight: '700', fontSize: 16 },
+    row: {
+      flexDirection: 'row',
+      padding: spacing.md,
+      marginBottom: spacing.sm,
+      backgroundColor: colors.card,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.borderLight,
+      alignItems: 'center',
+      gap: spacing.md,
+    },
+    rowMe: { borderColor: colors.primary, backgroundColor: colors.primaryMuted },
+    rankCircle: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      backgroundColor: colors.background,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    rankTopCircle: { backgroundColor: colors.accentSoft },
+    rank: { fontWeight: '700', color: colors.textSecondary, fontSize: 13 },
+    rankTop: { color: colors.accent },
+    name: { flex: 1, fontWeight: '500', color: colors.text },
+    nameMe: { fontWeight: '700', color: colors.primary },
+    points: { fontWeight: '700', color: colors.text },
+  });
+}

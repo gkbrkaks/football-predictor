@@ -1,20 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
-import { colors } from '../theme/colors';
+import { Avatar, Button, EmptyState, LoadingScreen, SegmentedControl } from '../components/ui';
+import { colors, radius, spacing } from '../theme';
+import { useTranslation } from '../i18n';
 import { extractError } from '../utils/errors';
 import { friendService } from '../services/friendService';
 import type { FriendRequest } from '../types';
 
 export function FriendRequestsScreen() {
+  const { t, dateLocale } = useTranslation();
   const [incoming, setIncoming] = useState<FriendRequest[]>([]);
   const [outgoing, setOutgoing] = useState<FriendRequest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -42,7 +43,7 @@ export function FriendRequestsScreen() {
       await friendService.acceptRequest(id);
       await load();
     } catch (e) {
-      Alert.alert('Hata', extractError(e));
+      Alert.alert(t('common.error'), extractError(e));
     }
   };
 
@@ -51,7 +52,7 @@ export function FriendRequestsScreen() {
       await friendService.rejectRequest(id);
       await load();
     } catch (e) {
-      Alert.alert('Hata', extractError(e));
+      Alert.alert(t('common.error'), extractError(e));
     }
   };
 
@@ -60,62 +61,53 @@ export function FriendRequestsScreen() {
       await friendService.cancelRequest(id);
       await load();
     } catch (e) {
-      Alert.alert('Hata', extractError(e));
+      Alert.alert(t('common.error'), extractError(e));
     }
   };
 
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
-    );
-  }
+  if (loading) return <LoadingScreen />;
 
   const items = tab === 'incoming' ? incoming : outgoing;
 
   return (
     <View style={styles.container}>
       <View style={styles.tabs}>
-        <TabButton
-          label={`Gelen (${incoming.length})`}
-          active={tab === 'incoming'}
-          onPress={() => setTab('incoming')}
-        />
-        <TabButton
-          label={`Gönderilen (${outgoing.length})`}
-          active={tab === 'outgoing'}
-          onPress={() => setTab('outgoing')}
+        <SegmentedControl
+          options={[
+            { key: 'incoming' as const, label: t('friends.incomingTab', { count: incoming.length }) },
+            { key: 'outgoing' as const, label: t('friends.outgoingTab', { count: outgoing.length }) },
+          ]}
+          value={tab}
+          onChange={setTab}
         />
       </View>
       <ScrollView
         contentContainerStyle={styles.list}
-        refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}
+        refreshControl={<RefreshControl refreshing={false} onRefresh={load} tintColor={colors.primary} />}
       >
         {items.length === 0 ? (
-          <Text style={styles.empty}>İstek yok.</Text>
+          <EmptyState title={t('friends.noRequests')} />
         ) : (
           items.map((req) => (
             <View key={req.id} style={styles.card}>
-              <Text style={styles.name}>{req.displayName ?? req.username}</Text>
-              <Text style={styles.code}>{req.publicUserCode}</Text>
-              <Text style={styles.date}>
-                {new Date(req.createdAt).toLocaleString('tr-TR')}
-              </Text>
+              <View style={styles.cardHeader}>
+                <Avatar name={req.username} size={44} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.name}>{req.displayName ?? req.username}</Text>
+                  <Text style={styles.code}>{req.publicUserCode}</Text>
+                  <Text style={styles.date}>
+                    {new Date(req.createdAt).toLocaleString(dateLocale)}
+                  </Text>
+                </View>
+              </View>
               <View style={styles.actions}>
                 {tab === 'incoming' ? (
                   <>
-                    <TouchableOpacity style={styles.acceptBtn} onPress={() => accept(req.id)}>
-                      <Text style={styles.acceptText}>Kabul</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={styles.rejectBtn} onPress={() => reject(req.id)}>
-                      <Text style={styles.rejectText}>Reddet</Text>
-                    </TouchableOpacity>
+                    <Button title={t('common.accept')} onPress={() => accept(req.id)} size="sm" style={styles.actionBtn} />
+                    <Button title={t('common.reject')} onPress={() => reject(req.id)} variant="outline" size="sm" style={styles.actionBtn} />
                   </>
                 ) : (
-                  <TouchableOpacity style={styles.rejectBtn} onPress={() => cancel(req.id)}>
-                    <Text style={styles.rejectText}>İptal</Text>
-                  </TouchableOpacity>
+                  <Button title={t('common.cancel')} onPress={() => cancel(req.id)} variant="danger" size="sm" />
                 )}
               </View>
             </View>
@@ -126,71 +118,22 @@ export function FriendRequestsScreen() {
   );
 }
 
-function TabButton({
-  label,
-  active,
-  onPress,
-}: {
-  label: string;
-  active: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <TouchableOpacity
-      style={[styles.tab, active && styles.tabActive]}
-      onPress={onPress}
-    >
-      <Text style={[styles.tabText, active && styles.tabTextActive]}>{label}</Text>
-    </TouchableOpacity>
-  );
-}
-
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  tabs: { flexDirection: 'row', padding: 16, gap: 8 },
-  tab: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 10,
-    backgroundColor: colors.card,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  tabActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  tabText: { fontWeight: '600', color: colors.textMuted },
-  tabTextActive: { color: '#fff' },
-  list: { padding: 16, paddingTop: 0 },
-  empty: { color: colors.textMuted, textAlign: 'center', marginTop: 40 },
+  tabs: { padding: spacing.lg, paddingBottom: spacing.sm },
+  list: { padding: spacing.lg, paddingTop: 0 },
   card: {
     backgroundColor: colors.card,
-    borderRadius: 10,
-    padding: 14,
-    marginBottom: 8,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginBottom: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderLight,
   },
-  name: { fontWeight: '700', fontSize: 16 },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  name: { fontWeight: '700', fontSize: 16, color: colors.text },
   code: { color: colors.textMuted, marginTop: 2 },
-  date: { fontSize: 11, color: colors.textLight, marginTop: 6 },
-  actions: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  acceptBtn: {
-    flex: 1,
-    backgroundColor: colors.primary,
-    borderRadius: 8,
-    padding: 10,
-    alignItems: 'center',
-  },
-  acceptText: { color: '#fff', fontWeight: '700' },
-  rejectBtn: {
-    flex: 1,
-    backgroundColor: colors.card,
-    borderRadius: 8,
-    padding: 10,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  rejectText: { color: colors.danger, fontWeight: '600' },
+  date: { fontSize: 11, color: colors.textLight, marginTop: spacing.xs },
+  actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
+  actionBtn: { flex: 1 },
 });

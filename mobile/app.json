@@ -1,21 +1,26 @@
 {
   "expo": {
-    "name": "Football Predictor",
+    "name": "Futbol Tahmin",
     "slug": "football-predictor",
     "version": "0.0.1",
     "orientation": "portrait",
     "scheme": "footballpredictor",
-    "platforms": [
-      "ios",
-      "android"
-    ],
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0F3D2E"
+    },
+    "platforms": ["ios", "android"],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.anonymous.football-predictor"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#1a472a"
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#0F3D2E"
       }
     }
   }

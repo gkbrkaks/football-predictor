@@ -1,7 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
-  Alert,
   RefreshControl,
   ScrollView,
   Share,
@@ -14,11 +12,14 @@ import { useNavigation } from '@react-navigation/native';
 import type { CompositeNavigationProp } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { colors } from '../theme/colors';
+import { radius, spacing, useTheme } from '../theme';
+import { useTranslation } from '../i18n';
 import { userService } from '../services/userService';
 import { profileService } from '../services/profileService';
 import type { ProfileMe, UserProfile } from '../types';
 import type { RootStackParamList } from '../navigation/types';
+import { Avatar, IconButton, LoadingScreen } from '../components/ui';
+import { Ionicons } from '@expo/vector-icons';
 
 interface Props {
   onLogout: () => void;
@@ -31,6 +32,9 @@ type ProfileNavigation = CompositeNavigationProp<
 
 export function ProfileScreen({ onLogout }: Props) {
   const navigation = useNavigation<ProfileNavigation>();
+  const { colors } = useTheme();
+  const { t, dateLocale } = useTranslation();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [social, setSocial] = useState<ProfileMe | null>(null);
   const [loading, setLoading] = useState(true);
@@ -52,13 +56,21 @@ export function ProfileScreen({ onLogout }: Props) {
     load();
   }, [load]);
 
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
-    );
-  }
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: () => (
+        <View style={{ marginRight: spacing.sm }}>
+          <IconButton
+            name="settings-outline"
+            onPress={() => navigation.navigate('Settings')}
+            color={colors.primary}
+          />
+        </View>
+      ),
+    });
+  }, [navigation, colors.primary]);
+
+  if (loading) return <LoadingScreen />;
 
   if (!profile) return null;
 
@@ -67,7 +79,7 @@ export function ProfileScreen({ onLogout }: Props) {
   const shareCode = async () => {
     if (!social?.publicUserCode) return;
     await Share.share({
-      message: `Futbol Tahmin kullanıcı kodum: ${social.publicUserCode}`,
+      message: t('profile.shareCode', { code: social.publicUserCode }),
     });
   };
 
@@ -77,40 +89,47 @@ export function ProfileScreen({ onLogout }: Props) {
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}
     >
-      <View style={styles.avatarBox}>
-        <Text style={styles.avatar}>{profile.username.charAt(0).toUpperCase()}</Text>
+      <View style={styles.profileHeader}>
+        <Avatar name={profile.username} size={80} />
+        <Text style={styles.username}>{social?.displayName ?? profile.username}</Text>
+        <Text style={styles.email}>{profile.email}</Text>
+        <Text style={styles.memberSince}>
+          {t('profile.memberSince', {
+            date: new Date(profile.memberSince).toLocaleDateString(dateLocale),
+          })}
+        </Text>
       </View>
-      <Text style={styles.username}>{social?.displayName ?? profile.username}</Text>
-      <Text style={styles.email}>{profile.email}</Text>
-      <Text style={styles.memberSince}>
-        Üye: {new Date(profile.memberSince).toLocaleDateString('tr-TR')}
-      </Text>
 
       {social && (
         <View style={styles.codeCard}>
-          <Text style={styles.codeLabel}>Kullanıcı kodun</Text>
+          <Text style={styles.codeLabel}>{t('profile.userCode')}</Text>
           <Text style={styles.codeValue}>{social.publicUserCode}</Text>
           <TouchableOpacity style={styles.copyBtn} onPress={shareCode}>
-            <Text style={styles.copyText}>Paylaş</Text>
+            <Text style={styles.copyText}>{t('common.share')}</Text>
           </TouchableOpacity>
-          <Text style={styles.friendCount}>{social.friendCount} arkadaş</Text>
+          <Text style={styles.friendCount}>
+            {t('profile.friendsCount', { count: social.friendCount })}
+          </Text>
         </View>
       )}
 
       <View style={styles.socialRow}>
         <SocialButton
-          label="Arkadaş ekle"
+          label={t('profile.addFriend')}
+          styles={styles}
           onPress={() => navigation.navigate('AddFriend')}
         />
         <SocialButton
-          label="Arkadaşlarım"
+          label={t('profile.myFriends')}
+          styles={styles}
           badge={social?.friendCount}
           onPress={() => navigation.navigate('Friends')}
         />
       </View>
       <View style={styles.socialRow}>
         <SocialButton
-          label="İstekler"
+          label={t('profile.requests')}
+          styles={styles}
           badge={
             social
               ? social.incomingFriendRequestCount + social.outgoingFriendRequestCount
@@ -119,35 +138,40 @@ export function ProfileScreen({ onLogout }: Props) {
           onPress={() => navigation.navigate('FriendRequests')}
         />
         <SocialButton
-          label="Lig davetleri"
+          label={t('profile.leagueInvites')}
+          styles={styles}
           badge={social?.incomingLeagueInvitationCount}
           onPress={() => navigation.navigate('IncomingLeagueInvitations')}
         />
       </View>
 
       <View style={styles.levelCard}>
-        <Text style={styles.levelTitle}>Seviye {profile.level}</Text>
-        <Text style={styles.xp}>{profile.xp} XP · {profile.totalPoints} puan</Text>
+        <Text style={styles.levelTitle}>{t('profile.level', { level: profile.level })}</Text>
+        <Text style={styles.xp}>
+          {t('profile.xpPoints', { xp: profile.xp, points: profile.totalPoints })}
+        </Text>
         {profile.rank != null && (
-          <Text style={styles.rank}>Global sıra: #{profile.rank}</Text>
+          <Text style={styles.rank}>{t('profile.globalRank', { rank: profile.rank })}</Text>
         )}
       </View>
 
-      <Text style={styles.section}>İstatistikler</Text>
+      <Text style={styles.section}>{t('profile.stats')}</Text>
       <View style={styles.grid}>
-        <StatBox label="Tahmin" value={profile.stats.totalPredictions} />
-        <StatBox label="Doğru" value={profile.stats.correctPredictions} />
-        <StatBox label="Tam Skor" value={profile.stats.exactScorePredictions} />
-        <StatBox label="İsabet %" value={profile.stats.accuracyRate} />
-        <StatBox label="Seri" value={profile.stats.currentStreak} />
-        <StatBox label="En İyi Seri" value={profile.stats.bestStreak} />
+        <StatBox label={t('profile.statPredictions')} value={profile.stats.totalPredictions} styles={styles} />
+        <StatBox label={t('profile.statCorrect')} value={profile.stats.correctPredictions} styles={styles} />
+        <StatBox label={t('profile.statExact')} value={profile.stats.exactScorePredictions} styles={styles} />
+        <StatBox label={t('profile.statAccuracy')} value={profile.stats.accuracyRate} styles={styles} />
+        <StatBox label={t('profile.statStreak')} value={profile.stats.currentStreak} styles={styles} />
+        <StatBox label={t('profile.statBestStreak')} value={profile.stats.bestStreak} styles={styles} />
       </View>
 
       <View style={styles.rowBetween}>
-        <Text style={styles.section}>Rozetler ({profile.badges.length})</Text>
+        <Text style={styles.section}>
+          {t('profile.badges', { count: profile.badges.length })}
+        </Text>
         <TouchableOpacity onPress={() => navigation.navigate('Notifications')}>
           <Text style={styles.link}>
-            Bildirimler
+            {t('profile.notifications')}
             {social && social.unreadNotificationCount > 0
               ? ` (${social.unreadNotificationCount})`
               : ''}{' '}
@@ -156,7 +180,7 @@ export function ProfileScreen({ onLogout }: Props) {
         </TouchableOpacity>
       </View>
       {profile.badges.length === 0 ? (
-        <Text style={styles.muted}>Henüz rozet kazanılmadı.</Text>
+        <Text style={styles.muted}>{t('profile.noBadges')}</Text>
       ) : (
         <View style={styles.badgeRow}>
           {profile.badges.map((b) => (
@@ -169,7 +193,10 @@ export function ProfileScreen({ onLogout }: Props) {
       )}
 
       <Text style={styles.section}>
-        Başarımlar ({earnedAchievements.length}/{profile.achievements.length})
+        {t('profile.achievements', {
+          earned: earnedAchievements.length,
+          total: profile.achievements.length,
+        })}
       </Text>
       {profile.achievements.map((a) => (
         <View key={a.id} style={[styles.achievement, !a.earned && styles.achievementLocked]}>
@@ -179,7 +206,7 @@ export function ProfileScreen({ onLogout }: Props) {
             <Text style={styles.achievementDesc}>{a.description}</Text>
             {a.earned && a.earnedAt && (
               <Text style={styles.earnedAt}>
-                {new Date(a.earnedAt).toLocaleDateString('tr-TR')}
+                {new Date(a.earnedAt).toLocaleDateString(dateLocale)}
               </Text>
             )}
           </View>
@@ -188,13 +215,14 @@ export function ProfileScreen({ onLogout }: Props) {
       ))}
 
       <TouchableOpacity style={styles.logoutBtn} onPress={onLogout}>
-        <Text style={styles.logoutText}>Çıkış Yap</Text>
+        <Ionicons name="log-out-outline" size={18} color={colors.danger} />
+        <Text style={styles.logoutText}>{t('profile.logout')}</Text>
       </TouchableOpacity>
     </ScrollView>
   );
 }
 
-function StatBox({ label, value }: { label: string; value: number }) {
+function StatBox({ label, value, styles }: { label: string; value: number; styles: ReturnType<typeof createStyles> }) {
   return (
     <View style={styles.statBox}>
       <Text style={styles.statValue}>{value}</Text>
@@ -207,148 +235,93 @@ function SocialButton({
   label,
   badge,
   onPress,
+  styles,
 }: {
   label: string;
   badge?: number;
   onPress: () => void;
+  styles: ReturnType<typeof createStyles>;
 }) {
   return (
     <TouchableOpacity style={styles.socialBtn} onPress={onPress}>
       <Text style={styles.socialBtnText}>{label}</Text>
       {badge != null && badge > 0 && (
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>{badge > 99 ? '99+' : badge}</Text>
+        <View style={styles.notifBadge}>
+          <Text style={styles.notifBadgeText}>{badge > 99 ? '99+' : badge}</Text>
         </View>
       )}
     </TouchableOpacity>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
+  StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, paddingBottom: 40 },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  avatarBox: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: colors.primary,
-    alignSelf: 'center',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
-  avatar: { color: '#fff', fontSize: 28, fontWeight: '700' },
-  username: { fontSize: 22, fontWeight: '700', textAlign: 'center' },
-  email: { color: colors.textMuted, textAlign: 'center', marginTop: 4 },
+  content: { padding: spacing.lg, paddingBottom: 40 },
+  profileHeader: { alignItems: 'center', marginBottom: spacing.md },
+  username: { fontSize: 22, fontWeight: '800', textAlign: 'center', marginTop: spacing.md, color: colors.text },
+  email: { color: colors.textSecondary, textAlign: 'center', marginTop: 4, fontSize: 14 },
   memberSince: { color: colors.textLight, textAlign: 'center', fontSize: 12, marginTop: 4 },
   codeCard: {
-    marginTop: 16,
+    marginTop: spacing.lg,
     backgroundColor: colors.card,
-    borderRadius: 12,
-    padding: 16,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderLight,
     alignItems: 'center',
   },
-  codeLabel: { fontSize: 12, color: colors.textMuted, fontWeight: '600' },
-  codeValue: { fontSize: 22, fontWeight: '800', letterSpacing: 1, marginTop: 6, color: colors.primary },
-  copyBtn: {
-    marginTop: 10,
-    paddingHorizontal: 20,
-    paddingVertical: 8,
-    backgroundColor: colors.primary,
-    borderRadius: 8,
-  },
-  copyText: { color: '#fff', fontWeight: '700' },
-  friendCount: { marginTop: 8, color: colors.textMuted, fontSize: 13 },
-  socialRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  codeLabel: { fontSize: 11, color: colors.textLight, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6 },
+  codeValue: { fontSize: 24, fontWeight: '800', letterSpacing: 2, marginTop: spacing.sm, color: colors.primary },
+  copyBtn: { marginTop: spacing.md, paddingHorizontal: spacing.xl, paddingVertical: spacing.sm, backgroundColor: colors.primary, borderRadius: radius.md },
+  copyText: { color: colors.textInverse, fontWeight: '700' },
+  friendCount: { marginTop: spacing.sm, color: colors.textSecondary, fontSize: 13 },
+  socialRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
   socialBtn: {
-    flex: 1,
-    backgroundColor: colors.card,
-    borderRadius: 10,
-    padding: 14,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-    position: 'relative',
+    flex: 1, backgroundColor: colors.card, borderRadius: radius.md, padding: spacing.md,
+    alignItems: 'center', borderWidth: 1, borderColor: colors.borderLight, position: 'relative',
   },
-  socialBtnText: { fontWeight: '700', color: colors.primary },
-  badge: {
-    position: 'absolute',
-    top: -6,
-    right: -6,
-    backgroundColor: colors.danger,
-    borderRadius: 10,
-    minWidth: 20,
-    height: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
+  socialBtnText: { fontWeight: '700', color: colors.primary, fontSize: 13 },
+  notifBadge: {
+    position: 'absolute', top: -6, right: -6, backgroundColor: colors.danger,
+    borderRadius: 10, minWidth: 20, height: 20, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4,
   },
-  badgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
-  levelCard: {
-    backgroundColor: colors.primary,
-    borderRadius: 12,
-    padding: 16,
-    marginTop: 16,
-    marginBottom: 8,
-  },
-  levelTitle: { color: '#fff', fontSize: 18, fontWeight: '700' },
+  notifBadgeText: { color: colors.textInverse, fontSize: 11, fontWeight: '700' },
+  levelCard: { backgroundColor: colors.primary, borderRadius: radius.lg, padding: spacing.lg, marginTop: spacing.lg, marginBottom: spacing.sm },
+  levelTitle: { color: colors.textInverse, fontSize: 18, fontWeight: '700' },
   xp: { color: 'rgba(255,255,255,0.85)', marginTop: 4 },
-  rank: { color: colors.gold, marginTop: 6, fontWeight: '600' },
-  section: { fontSize: 17, fontWeight: '700', marginTop: 20, marginBottom: 10 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  rank: { color: colors.accent, marginTop: 6, fontWeight: '600' },
+  section: { fontSize: 17, fontWeight: '700', marginTop: spacing.xl, marginBottom: spacing.md, color: colors.text },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   statBox: {
-    width: '30%',
-    flexGrow: 1,
-    backgroundColor: colors.card,
-    borderRadius: 10,
-    padding: 12,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
+    width: '30%', flexGrow: 1, backgroundColor: colors.card, borderRadius: radius.md,
+    padding: spacing.md, alignItems: 'center', borderWidth: 1, borderColor: colors.borderLight,
   },
-  statValue: { fontSize: 18, fontWeight: '700', color: colors.primary },
-  statLabel: { fontSize: 11, color: colors.textMuted, marginTop: 4 },
+  statValue: { fontSize: 18, fontWeight: '800', color: colors.primary },
+  statLabel: { fontSize: 11, color: colors.textSecondary, marginTop: 4, fontWeight: '600' },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   link: { color: colors.primary, fontWeight: '600' },
   muted: { color: colors.textMuted },
-  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   badge: {
-    backgroundColor: colors.card,
-    borderRadius: 10,
-    padding: 12,
-    alignItems: 'center',
-    minWidth: 80,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: colors.card, borderRadius: radius.md, padding: spacing.md,
+    alignItems: 'center', minWidth: 80, borderWidth: 1, borderColor: colors.borderLight,
   },
   badgeIcon: { fontSize: 24 },
-  badgeName: { fontSize: 11, marginTop: 4, textAlign: 'center', fontWeight: '600' },
+  badgeName: { fontSize: 11, marginTop: 4, textAlign: 'center', fontWeight: '600', color: colors.text },
   achievement: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.card,
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-    gap: 10,
+    flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: radius.md,
+    padding: spacing.md, marginBottom: spacing.sm, borderWidth: 1, borderColor: colors.borderLight, gap: spacing.md,
   },
-  achievementLocked: { opacity: 0.55 },
+  achievementLocked: { opacity: 0.5 },
   achievementIcon: { fontSize: 18, fontWeight: '700', color: colors.primary, width: 24 },
-  achievementName: { fontWeight: '600' },
-  achievementDesc: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  achievementName: { fontWeight: '600', color: colors.text },
+  achievementDesc: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
   earnedAt: { fontSize: 11, color: colors.success, marginTop: 4 },
-  xpReward: { fontSize: 12, fontWeight: '700', color: colors.gold },
+  xpReward: { fontSize: 12, fontWeight: '700', color: colors.accent },
   logoutBtn: {
-    marginTop: 28,
-    backgroundColor: colors.danger,
-    borderRadius: 10,
-    padding: 16,
-    alignItems: 'center',
+    marginTop: spacing.xxl, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm,
+    backgroundColor: colors.dangerSoft, borderRadius: radius.md, padding: spacing.lg,
   },
-  logoutText: { color: '#fff', fontWeight: '700', fontSize: 16 },
-});
+  logoutText: { color: colors.danger, fontWeight: '700', fontSize: 16 },
+  });

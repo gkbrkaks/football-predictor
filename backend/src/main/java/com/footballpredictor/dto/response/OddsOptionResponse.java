@@ -1,0 +1,20 @@
+package com.footballpredictor.dto.response;
+
+import com.footballpredictor.enums.PredictionPick;
+import lombok.Builder;
+import lombok.Data;
+
+import java.math.BigDecimal;
+
+@Data
+@Builder
+public class OddsOptionResponse {
+    private String key;
+    private String bookmaker;
+    private String marketName;
+    private String label;
+    private String outcome;
+    private String lineValue;
+    private BigDecimal odds;
+    private PredictionPick pick;
+}

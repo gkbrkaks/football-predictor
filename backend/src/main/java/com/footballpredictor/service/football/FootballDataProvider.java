@@ -6,5 +6,8 @@ import java.util.Optional;
 
 public interface FootballDataProvider {
     List<ExternalMatchDto> fetchUpcomingMatches(LocalDate from, LocalDate to);
+
+    List<ExternalMatchResultDto> fetchFinishedMatches(LocalDate from, LocalDate to);
+
     Optional<ExternalMatchResultDto> fetchMatchResult(String externalId);
 }
