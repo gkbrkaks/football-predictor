@@ -24,6 +24,7 @@ import { FriendProfileScreen } from './src/screens/FriendProfileScreen';
 import { LeagueInviteFriendsScreen } from './src/screens/LeagueInviteFriendsScreen';
 import { IncomingLeagueInvitationsScreen } from './src/screens/IncomingLeagueInvitationsScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
+import { DeleteAccountScreen } from './src/screens/DeleteAccountScreen';
 import { PremiumScreen } from './src/screens/PremiumScreen';
 import { PremiumProvider } from './src/premium/PremiumContext';
 import { setOnUnauthorized } from './src/services/api';
@@ -227,6 +228,12 @@ function AppNavigator({ onLogout }: { onLogout: () => void }) {
         component={PremiumScreen}
         options={{ title: t('premium.title'), headerBackTitle: t('common.back') }}
       />
+      <RootStack.Screen
+        name="DeleteAccount"
+        options={{ title: t('nav.deleteAccount'), headerBackTitle: t('common.back') }}
+      >
+        {() => <DeleteAccountScreen onDeleted={onLogout} />}
+      </RootStack.Screen>
     </RootStack.Navigator>
   );
 }

@@ -165,6 +165,15 @@ Deneme süresince kullanıcı tam premium'dur; deneme ücretli döneme geçmezse
 
 Test: iOS'ta Sandbox hesabı / TestFlight, Android'de Play Console "License testing" hesapları ve internal testing kanalı. Kullanıcının üyelik durumu: Profil → Ayarlar → Üyelik.
 
+## Hesap silme
+
+Profil → Ayarlar → Hesap → **Hesabı sil** (App Store 5.1.1(v) ve Google Play veri silme şartı). Şifre onayıyla `POST /api/account/delete` çağrılır; işlem hemen ve kalıcıdır:
+
+- Kuponlar, tahminler, krediler, rozetler, bildirimler, arkadaşlıklar, davetler ve lig üyelikleri silinir.
+- Kullanıcı satırı anonimleştirilir ("Silinmiş kullanıcı #id", e-posta serbest kalır, şifre geçersiz olur); geçmiş sıralamalar bozulmaz.
+- Sahibi olunan ligler en eski üyeye devredilir (bildirim gider), kimse yoksa lig kapatılır.
+- Mağaza aboneliği **iptal edilmez**; uygulama silmeden önce bunu belirtip "Aboneliği yönet" bağlantısını gösterir.
+
 ## Kupon kuralları
 
 - Oranlar **sunucuda** saklanan değerlerden alınır; istemcinin gönderdiği oran sadece "oran değişti mi" kontrolü içindir. Fark varsa 409 döner.

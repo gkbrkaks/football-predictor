@@ -30,6 +30,10 @@ public class User {
     @Column(name = "store_account_token", unique = true)
     private java.util.UUID storeAccountToken;
 
+    /** Set when the account was deleted (personal data removed, row kept anonymised for history). */
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
     @Column(nullable = false, unique = true)
     private String email;
 

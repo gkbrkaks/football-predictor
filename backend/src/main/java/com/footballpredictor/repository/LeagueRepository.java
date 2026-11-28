@@ -12,6 +12,8 @@ public interface LeagueRepository extends JpaRepository<League, Long> {
     Optional<League> findFirstByActiveTrueOrderByIdAsc();
     Optional<League> findByInviteCode(String inviteCode);
     List<League> findByLeagueTypeAndActiveTrue(LeagueType leagueType);
+
+    List<League> findByOwner(User owner);
     Optional<League> findFirstByLeagueTypeAndActiveTrue(LeagueType leagueType);
 
     boolean existsByOwnerAndLeagueType(User owner, LeagueType leagueType);
