@@ -142,6 +142,9 @@ premium:
   free-limits:
     private-leagues: 1               # private leagues a free user may create or join
     public-leagues: 1                # public leagues a free user may create or join
+  # When premium ends, leagues above the free limit become read-only (oldest stays active).
+  # The user may choose another active league at most this often:
+  active-league-change-days: 7
   apple:
     bundle-id: ${APPLE_BUNDLE_ID:}
     app-apple-id: ${APPLE_APP_APPLE_ID:}           # numeric App Store Connect app id (needed in production)

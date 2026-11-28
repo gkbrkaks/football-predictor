@@ -40,5 +40,9 @@ public class PremiumStatusResponse {
         /** null = unlimited (premium) */
         private Integer limit;
         private boolean canAdd;
+        /** Leagues of this type that are read-only (free plan over the limit). */
+        private int readOnly;
+        /** When the user may pick another active league again (null = now). */
+        private Instant activeChangeAvailableAt;
     }
 }

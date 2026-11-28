@@ -22,4 +22,6 @@ public class LeagueResponse {
     private Long ownerId;
     private String ownerUsername;
     private Instant createdAt;
+    /** Over the free limit after premium ended: visible, but no new coupons. */
+    private boolean readOnly;
 }

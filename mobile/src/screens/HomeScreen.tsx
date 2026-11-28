@@ -7,6 +7,7 @@ import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from '../i18n';
 import { usePremiumGate } from '../premium/usePremiumGate';
+import { useActivateLeague } from '../premium/useActivateLeague';
 import { LeagueArenaCard } from '../components/LeagueArenaCard';
 import { Button, IconButton, Input, LoadingScreen, ModalSheet } from '../components/ui';
 import { spacing, useTheme } from '../theme';
@@ -26,6 +27,7 @@ type Nav = CompositeNavigationProp<
 export function HomeScreen() {
   const { t } = useTranslation();
   const premiumGate = usePremiumGate();
+  const activateLeague = useActivateLeague(() => load());
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { isTablet, contentMaxWidth } = useResponsive();
@@ -145,6 +147,8 @@ export function HomeScreen() {
               onCreate={() => setCreateModal(true)}
               onJoin={() => setJoinModal(true)}
               onCoupon={card.joined ? () => openCoupon('PRIVATE_LEAGUE', card.leagueId, card.leagueName) : undefined}
+              onActivate={card.leagueId ? () => activateLeague(card.leagueId!, card.leagueName ?? '') : undefined}
+              onPremium={() => navigation.navigate('Premium')}
             />
           </View>
         ))}
@@ -161,6 +165,8 @@ export function HomeScreen() {
                 : navigation.getParent()?.navigate('Leagues')}
               onJoin={() => navigation.getParent()?.navigate('Leagues')}
               onCoupon={card.joined ? () => openCoupon('PUBLIC_LEAGUE', card.leagueId, card.leagueName) : undefined}
+              onActivate={card.leagueId ? () => activateLeague(card.leagueId!, card.leagueName ?? '') : undefined}
+              onPremium={() => navigation.navigate('Premium')}
             />
           </View>
         ))}

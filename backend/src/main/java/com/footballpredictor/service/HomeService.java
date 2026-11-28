@@ -29,6 +29,7 @@ public class HomeService {
     private final CouponRepository couponRepository;
     private final LeagueRepository leagueRepository;
     private final com.footballpredictor.service.premium.PremiumService premiumService;
+    private final com.footballpredictor.service.premium.LeagueAccessService leagueAccessService;
 
     @Transactional
     public HomeSummaryResponse getSummary(User user) {
@@ -75,6 +76,7 @@ public class HomeService {
     /** Every active league of the type the user is in, oldest membership first. */
     private List<LeagueCardSummary> cards(User user, LeagueType type) {
         CouponContext context = type == LeagueType.PRIVATE ? CouponContext.PRIVATE_LEAGUE : CouponContext.PUBLIC_LEAGUE;
+        java.util.Set<Long> active = leagueAccessService.activeLeagueIds(user, type);
         return leagueMemberRepository.findByUserAndLeague_LeagueTypeOrderByJoinedAtAsc(user, type).stream()
                 .map(LeagueMember::getLeague)
                 .filter(League::isActive)
@@ -91,6 +93,7 @@ public class HomeService {
                         .lastCoupon(getLastCoupon(user, context, league.getId()))
                         .canCreate(false)
                         .canJoin(false)
+                        .readOnly(!active.contains(league.getId()))
                         .build())
                 .toList();
     }

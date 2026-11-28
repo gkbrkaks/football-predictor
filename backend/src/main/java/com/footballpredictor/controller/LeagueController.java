@@ -75,6 +75,12 @@ public class LeagueController {
         return leagueService.joinPublicLeague(currentUserService.requireUser(userDetails), id);
     }
 
+    /** Free plan over the limit: keep this league active (others of its type become read-only). */
+    @PostMapping("/{id}/activate")
+    public LeagueResponse activate(@PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
+        return leagueService.activateLeague(currentUserService.requireUser(userDetails), id);
+    }
+
     @PostMapping("/private/create")
     public LeagueResponse createPrivate(
             @Valid @RequestBody CreateLeagueRequest request,

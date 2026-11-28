@@ -37,4 +37,9 @@ public class LeagueMember {
     @CreationTimestamp
     @Column(name = "joined_at", nullable = false, updatable = false)
     private Instant joinedAt;
+
+    /** Free plan: the league the user chose to keep active when over the limit. */
+    @Column(name = "preferred_active", nullable = false)
+    @Builder.Default
+    private boolean preferredActive = false;
 }

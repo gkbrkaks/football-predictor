@@ -19,6 +19,7 @@ public class PremiumController {
 
     private final PremiumService premiumService;
     private final CurrentUserService currentUserService;
+    private final com.footballpredictor.service.premium.LeagueAccessService leagueAccessService;
 
     public record AppleVerifyRequest(@NotBlank String transactionId) {}
 
@@ -26,7 +27,8 @@ public class PremiumController {
 
     @GetMapping("/status")
     public PremiumStatusResponse status(@AuthenticationPrincipal UserDetails principal) {
-        return premiumService.status(user(principal));
+        User user = user(principal);
+        return leagueAccessService.enrich(user, premiumService.status(user));
     }
 
     @GetMapping("/products")
@@ -38,14 +40,17 @@ public class PremiumController {
     @PostMapping("/apple/verify")
     public PremiumStatusResponse verifyApple(@AuthenticationPrincipal UserDetails principal,
                                              @Valid @RequestBody AppleVerifyRequest request) {
-        return premiumService.verifyApple(user(principal), request.transactionId());
+        User user = user(principal);
+        return leagueAccessService.enrich(user, premiumService.verifyApple(user, request.transactionId()));
     }
 
     /** Called by the Android app after a purchase / restore with the Play purchase token. */
     @PostMapping("/google/verify")
     public PremiumStatusResponse verifyGoogle(@AuthenticationPrincipal UserDetails principal,
                                               @Valid @RequestBody GoogleVerifyRequest request) {
-        return premiumService.verifyGoogle(user(principal), request.productId(), request.purchaseToken());
+        User user = user(principal);
+        return leagueAccessService.enrich(user,
+                premiumService.verifyGoogle(user, request.productId(), request.purchaseToken()));
     }
 
     private User user(UserDetails principal) {

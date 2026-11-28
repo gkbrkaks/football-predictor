@@ -15,6 +15,7 @@ import { Badge, Button, EmptyState, LoadingScreen } from '../components/ui';
 import { radius, spacing, useTheme } from '../theme';
 import { useTranslation } from '../i18n';
 import { usePremiumGate } from '../premium/usePremiumGate';
+import { useActivateLeague } from '../premium/useActivateLeague';
 import { extractError } from '../utils/errors';
 import { creditService } from '../services/creditService';
 import { rankingService } from '../services/rankingService';
@@ -28,6 +29,7 @@ type Nav = NativeStackNavigationProp<RootStackParamList>;
 export function LeagueDetailScreen() {
   const { t } = useTranslation();
   const premiumGate = usePremiumGate();
+  const activateLeague = useActivateLeague(() => load());
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const route = useRoute<Route>();
@@ -57,12 +59,13 @@ export function LeagueDetailScreen() {
     } else if (leagueData.leagueType === 'PRIVATE') {
       rankRes = await rankingService.private(leagueId, 'ALL_TIME');
       meRes = await rankingService.privateMe(leagueId, 'ALL_TIME').catch(() => null);
-      const creditRes = await creditService.getPrivate().catch(() => null);
+      // this league's wallet (a user can be in several private leagues)
+      const creditRes = leagueData.myRole ? await creditService.getLeague(leagueId).catch(() => null) : null;
       if (creditRes) setCredits(creditRes.data);
     } else {
       rankRes = await rankingService.public(leagueId, 'ALL_TIME');
       meRes = await rankingService.publicMe(leagueId, 'ALL_TIME').catch(() => null);
-      const creditRes = await creditService.getPublic().catch(() => null);
+      const creditRes = leagueData.myRole ? await creditService.getLeague(leagueId).catch(() => null) : null;
       if (creditRes) setCredits(creditRes.data);
     }
 
@@ -159,7 +162,25 @@ export function LeagueDetailScreen() {
           )}
 
           {isMember && (
-            <Button title={t('leagueDetail.makeCoupon')} onPress={openCoupon} style={styles.actionSpacing} />
+            league.readOnly ? (
+              <View style={styles.readOnlyBox}>
+                <Text style={styles.readOnlyTitle}>{t('premium.readOnly')}</Text>
+                <Text style={styles.readOnlyText}>{t('premium.readOnlyHint')}</Text>
+                <Button
+                  title={t('premium.makeActive')}
+                  variant="outline"
+                  onPress={() => activateLeague(league.id, league.name)}
+                  style={styles.actionSpacing}
+                />
+                <Button
+                  title={t('premium.subscribe')}
+                  onPress={() => navigation.navigate('Premium')}
+                  style={styles.actionSpacing}
+                />
+              </View>
+            ) : (
+              <Button title={t('leagueDetail.makeCoupon')} onPress={openCoupon} style={styles.actionSpacing} />
+            )
           )}
 
           {canJoin && (
@@ -257,6 +278,16 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
   creditValue: { fontSize: 28, fontWeight: '700', color: colors.primary, marginTop: spacing.xs },
   creditMeta: { color: colors.textMuted, marginTop: spacing.xs },
   actionSpacing: { marginBottom: spacing.md },
+  readOnlyBox: {
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
+  },
+  readOnlyTitle: { fontSize: 15, fontWeight: '800', color: colors.text, marginBottom: 4 },
+  readOnlyText: { fontSize: 13, color: colors.textSecondary, lineHeight: 18, marginBottom: spacing.md },
   inviteBox: {
     backgroundColor: colors.primary,
     borderRadius: radius.lg,

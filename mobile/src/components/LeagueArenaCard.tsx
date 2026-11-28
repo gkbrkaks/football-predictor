@@ -16,9 +16,24 @@ interface Props {
   onCoupon?: () => void;
   /** Dark featured card (used for the global league). */
   hero?: boolean;
+  /** Read-only league (premium ended): keep this one active instead. */
+  onActivate?: () => void;
+  onPremium?: () => void;
 }
 
-export function LeagueArenaCard({ card, title, accent, icon, onPress, onCreate, onJoin, onCoupon, hero = false }: Props) {
+export function LeagueArenaCard({
+  card,
+  title,
+  accent,
+  icon,
+  onPress,
+  onCreate,
+  onJoin,
+  onCoupon,
+  hero = false,
+  onActivate,
+  onPremium,
+}: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors, hero), [colors, hero]);
@@ -34,6 +49,12 @@ export function LeagueArenaCard({ card, title, accent, icon, onPress, onCreate, 
           <Text style={styles.title}>{title}</Text>
           {card.joined && card.leagueName ? <Text style={styles.subtitle}>{card.leagueName}</Text> : null}
         </View>
+        {card.readOnly && (
+          <View style={styles.readOnlyBadge}>
+            <Ionicons name="lock-closed" size={11} color={colors.textSecondary} />
+            <Text style={styles.readOnlyBadgeText}>{t('premium.readOnly')}</Text>
+          </View>
+        )}
         {card.joined && card.rank != null && (
           <View style={[styles.rankBadge, { backgroundColor: hero ? colors.selection : accent }]}>
             <Text style={styles.rankText}>#{card.rank}</Text>
@@ -59,7 +80,23 @@ export function LeagueArenaCard({ card, title, accent, icon, onPress, onCreate, 
               ? `${card.lastCoupon.stakeAmount} ${t('common.credits')} · ${card.lastCoupon.totalPoints} ${t('common.points')}`
               : t('home.noCoupon')}
           </Text>
-          {onCoupon && (
+          {card.readOnly ? (
+            <View style={styles.readOnlyBox}>
+              <Text style={styles.readOnlyText}>{t('premium.readOnlyHint')}</Text>
+              <View style={styles.actionRow}>
+                {onActivate && (
+                  <TouchableOpacity style={[styles.outlineBtn, { borderColor: accent }]} onPress={onActivate}>
+                    <Text style={[styles.outlineText, { color: accent }]}>{t('premium.makeActive')}</Text>
+                  </TouchableOpacity>
+                )}
+                {onPremium && (
+                  <TouchableOpacity style={[styles.solidBtn, { backgroundColor: colors.selection }]} onPress={onPremium}>
+                    <Text style={[styles.solidText, { color: colors.onSelection }]}>{t('premium.subscribe')}</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            </View>
+          ) : onCoupon && (
             <TouchableOpacity style={[styles.couponBtn, { backgroundColor: hero ? colors.selection : accent }]} onPress={onCoupon}>
               <Ionicons name="add-circle-outline" size={18} color={hero ? colors.onSelection : '#fff'} />
               <Text style={styles.couponBtnText}>{t('leagueDetail.makeCoupon')}</Text>
@@ -139,6 +176,18 @@ function createStyles(colors: ReturnType<typeof useTheme>['colors'], hero: boole
     outlineText: { fontWeight: '700' },
     solidBtn: { flex: 1, borderRadius: radius.md, paddingVertical: 11, alignItems: 'center' },
     solidText: { color: '#fff', fontWeight: '700' },
+    readOnlyBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      backgroundColor: colors.background,
+      borderRadius: radius.full,
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+    },
+    readOnlyBadgeText: { fontSize: 11, fontWeight: '800', color: colors.textSecondary },
+    readOnlyBox: { marginTop: spacing.md, gap: spacing.sm },
+    readOnlyText: { fontSize: 13, color: sub, lineHeight: 18 },
     footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', marginTop: 'auto', paddingTop: spacing.md, gap: 2 },
     goLink: { fontWeight: '600', fontSize: 13 },
   });

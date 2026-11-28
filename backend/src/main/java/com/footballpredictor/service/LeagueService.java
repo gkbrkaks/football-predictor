@@ -33,6 +33,15 @@ public class LeagueService {
     private final NotificationService notificationService;
     private final LeagueMembershipService leagueMembershipService;
     private final CreditWalletService creditWalletService;
+    private final com.footballpredictor.service.premium.LeagueAccessService leagueAccessService;
+
+    /** Free plan over the limit: make this league the active one (see LeagueAccessService). */
+    @Transactional
+    public LeagueResponse activateLeague(User user, Long leagueId) {
+        League league = getLeagueOrThrow(leagueId);
+        leagueAccessService.activate(user, league);
+        return toResponse(league, user);
+    }
 
     @Transactional(readOnly = true)
     public List<LeagueResponse> getMyLeagues(User user) {
@@ -237,6 +246,7 @@ public class LeagueService {
                 .ownerId(league.getOwner() != null ? league.getOwner().getId() : null)
                 .ownerUsername(league.getOwner() != null ? league.getOwner().getUsername() : null)
                 .createdAt(league.getCreatedAt())
+                .readOnly(myRole != null && leagueAccessService.isReadOnly(user, league))
                 .build();
     }
 

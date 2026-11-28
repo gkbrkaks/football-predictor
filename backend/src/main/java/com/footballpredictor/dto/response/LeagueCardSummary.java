@@ -17,4 +17,6 @@ public class LeagueCardSummary {
     private LastCouponSummary lastCoupon;
     private boolean canCreate;
     private boolean canJoin;
+    /** Over the free limit after premium ended: visible, but no new coupons. */
+    private boolean readOnly;
 }

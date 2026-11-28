@@ -15,4 +15,6 @@ export const leagueService = {
   joinPrivate: (inviteCode: string) =>
     api.post<League>('/leagues/private/join', { inviteCode }),
   getMyPrivate: () => api.get<League>('/leagues/private/my'),
+  /** Free plan over the limit: keep this league active (others become read-only). */
+  activate: (leagueId: number) => api.post<League>(`/leagues/${leagueId}/activate`),
 };

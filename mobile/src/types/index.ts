@@ -158,6 +158,8 @@ export interface League {
   ownerId: number | null;
   ownerUsername: string | null;
   createdAt: string;
+  /** Free plan over the limit after premium ended: visible, no new coupons. */
+  readOnly?: boolean;
 }
 
 export interface LeagueMember {
@@ -328,6 +330,7 @@ export interface LeagueCardSummary {
   lastCoupon?: LastCouponSummary | null;
   canCreate: boolean;
   canJoin: boolean;
+  readOnly?: boolean;
 }
 
 export interface HomeSummary {
@@ -347,6 +350,10 @@ export interface PremiumLimit {
   /** null = unlimited */
   limit: number | null;
   canAdd: boolean;
+  /** Read-only leagues of this type (premium ended). */
+  readOnly?: number;
+  /** When the active league may be changed again (null = now). */
+  activeChangeAvailableAt?: string | null;
 }
 
 export interface PremiumStatus {

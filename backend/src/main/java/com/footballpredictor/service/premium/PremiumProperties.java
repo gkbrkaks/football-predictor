@@ -15,6 +15,8 @@ import java.util.List;
 public class PremiumProperties {
 
     private FreeLimits freeLimits = new FreeLimits();
+    /** Free users over the limit can pick another active league at most this often. */
+    private int activeLeagueChangeDays = 7;
     private Apple apple = new Apple();
     private Google google = new Google();
 

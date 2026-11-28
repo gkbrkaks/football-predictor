@@ -44,6 +44,7 @@ public class CouponService {
     private final LeagueMemberRepository leagueMemberRepository;
     private final GamificationService gamificationService;
     private final OddsQuoteValidator oddsQuoteValidator;
+    private final com.footballpredictor.service.premium.LeagueAccessService leagueAccessService;
 
     @Transactional(readOnly = true)
     public List<CouponResponse> getHistory(User user) {
@@ -70,6 +71,7 @@ public class CouponService {
     public CouponResponse submitPrivate(User user, Long leagueId, CouponSubmitRequest request) {
         League league = resolveLeague(leagueId, LeagueType.PRIVATE);
         assertMember(user, league);
+        leagueAccessService.assertCanPlay(user, league);
         CreditWallet wallet = creditWalletService.ensureLeagueWallet(user, league);
         return submit(user, request, CouponContext.PRIVATE_LEAGUE, league, wallet);
     }
@@ -78,6 +80,7 @@ public class CouponService {
     public CouponResponse submitPublic(User user, Long leagueId, CouponSubmitRequest request) {
         League league = resolveLeague(leagueId, LeagueType.PUBLIC);
         assertMember(user, league);
+        leagueAccessService.assertCanPlay(user, league);
         CreditWallet wallet = creditWalletService.ensureLeagueWallet(user, league);
         return submit(user, request, CouponContext.PUBLIC_LEAGUE, league, wallet);
     }

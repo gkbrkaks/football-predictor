@@ -19,8 +19,15 @@ export function MembershipCard({ onOpenPremium }: { onOpenPremium: () => void })
     ? new Date(status.expiresAt).toLocaleDateString(dateLocale, { day: 'numeric', month: 'long', year: 'numeric' })
     : null;
 
-  const limitText = (l?: PremiumLimit) =>
-    !l ? '—' : l.limit == null ? `${l.used} · ${t('premium.unlimited')}` : `${l.used} / ${l.limit}`;
+  const limitText = (l?: PremiumLimit) => {
+    if (!l) return '—';
+    const base = l.limit == null ? `${l.used} · ${t('premium.unlimited')}` : `${l.used} / ${l.limit}`;
+    return l.readOnly ? `${base} · ${t('premium.readOnlyCount', { count: l.readOnly })}` : base;
+  };
+  const nextChange = [status?.privateLeagues, status?.publicLeagues]
+    .map((l) => l?.activeChangeAvailableAt)
+    .filter((d): d is string => !!d)
+    .sort()[0];
 
   return (
     <View style={styles.card}>
@@ -65,6 +72,13 @@ export function MembershipCard({ onOpenPremium }: { onOpenPremium: () => void })
           <Text style={styles.limitLabel}>{t('premium.publicLeagues')}</Text>
           <Text style={styles.limitValue}>{limitText(status?.publicLeagues)}</Text>
         </View>
+        {!!nextChange && (
+          <Text style={styles.detailMuted}>
+            {t('premium.nextChange', {
+              date: new Date(nextChange).toLocaleDateString(dateLocale, { day: 'numeric', month: 'long' }),
+            })}
+          </Text>
+        )}
       </View>
 
       {premium && status?.manageUrl ? (
