@@ -14,6 +14,7 @@ export type RootStackParamList = {
   };
   IncomingLeagueInvitations: undefined;
   Settings: undefined;
+  Premium: undefined;
   CouponMatches: {
     context: import('../types').CouponContext;
     leagueId?: number;

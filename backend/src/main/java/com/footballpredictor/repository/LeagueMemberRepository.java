@@ -20,5 +20,9 @@ public interface LeagueMemberRepository extends JpaRepository<LeagueMember, Long
 
     boolean existsByUserAndLeague_LeagueType(User user, LeagueType leagueType);
 
+    long countByUserAndLeague_LeagueTypeAndLeague_ActiveTrue(User user, LeagueType leagueType);
+
+    List<LeagueMember> findByUserAndLeague_LeagueTypeOrderByJoinedAtAsc(User user, LeagueType leagueType);
+
     Optional<LeagueMember> findFirstByUserAndLeague_LeagueType(User user, LeagueType leagueType);
 }

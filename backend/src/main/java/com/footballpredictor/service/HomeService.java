@@ -3,6 +3,9 @@ package com.footballpredictor.service;
 import com.footballpredictor.dto.response.HomeSummaryResponse;
 import com.footballpredictor.dto.response.LastCouponSummary;
 import com.footballpredictor.dto.response.LeagueCardSummary;
+import com.footballpredictor.dto.response.PremiumStatusResponse;
+import com.footballpredictor.entity.LeagueMember;
+import java.util.List;
 import com.footballpredictor.entity.*;
 import com.footballpredictor.enums.CouponContext;
 import com.footballpredictor.enums.LeagueType;
@@ -25,13 +28,28 @@ public class HomeService {
     private final UserScoreRepository userScoreRepository;
     private final CouponRepository couponRepository;
     private final LeagueRepository leagueRepository;
+    private final com.footballpredictor.service.premium.PremiumService premiumService;
 
-    @Transactional(readOnly = true)
+    @Transactional
     public HomeSummaryResponse getSummary(User user) {
+        PremiumStatusResponse premium = premiumService.status(user);
+        List<LeagueCardSummary> privateLeagues = cards(user, LeagueType.PRIVATE);
+        List<LeagueCardSummary> publicLeagues = cards(user, LeagueType.PUBLIC);
+        boolean canAddPrivate = premium.getPrivateLeagues().isCanAdd();
+        boolean canAddPublic = premium.getPublicLeagues().isCanAdd();
         return HomeSummaryResponse.builder()
                 .global(buildGlobalCard(user))
-                .privateLeague(buildPrivateCard(user))
-                .publicLeague(buildPublicCard(user))
+                .privateLeague(privateLeagues.isEmpty()
+                        ? emptyCard(LeagueType.PRIVATE, canAddPrivate, canAddPrivate)
+                        : privateLeagues.get(0))
+                .publicLeague(publicLeagues.isEmpty()
+                        ? emptyCard(LeagueType.PUBLIC, canAddPublic, canAddPublic)
+                        : publicLeagues.get(0))
+                .privateLeagues(privateLeagues)
+                .publicLeagues(publicLeagues)
+                .premium(premium.isPremium())
+                .canAddPrivate(canAddPrivate)
+                .canAddPublic(canAddPublic)
                 .build();
     }
 
@@ -54,68 +72,35 @@ public class HomeService {
                 .build();
     }
 
-    private LeagueCardSummary buildPrivateCard(User user) {
-        Optional<League> leagueOpt = leagueMembershipService.getPrivateLeague(user);
-        boolean joined = leagueOpt.isPresent();
-        boolean canCreate = !joined
-                && !leagueRepository.existsByOwnerAndLeagueType(user, LeagueType.PRIVATE);
-        boolean canJoin = !joined && !canCreate;
-
-        if (!joined) {
-            return LeagueCardSummary.builder()
-                    .leagueType(LeagueType.PRIVATE)
-                    .joined(false)
-                    .canCreate(canCreate)
-                    .canJoin(canJoin)
-                    .build();
-        }
-
-        League league = leagueOpt.get();
-        int balance = creditWalletRepository.findByUserAndLeague(user, league)
-                .map(CreditWallet::getBalance)
-                .orElse(CreditWalletService.INITIAL_BALANCE);
-        return LeagueCardSummary.builder()
-                .leagueType(LeagueType.PRIVATE)
-                .leagueId(league.getId())
-                .leagueName(league.getName())
-                .joined(true)
-                .rank(getRank(user, league))
-                .creditBalance(balance)
-                .memberCount((int) leagueMemberRepository.countByLeague(league))
-                .lastCoupon(getLastCoupon(user, CouponContext.PRIVATE_LEAGUE, league.getId()))
-                .canCreate(false)
-                .canJoin(false)
-                .build();
+    /** Every active league of the type the user is in, oldest membership first. */
+    private List<LeagueCardSummary> cards(User user, LeagueType type) {
+        CouponContext context = type == LeagueType.PRIVATE ? CouponContext.PRIVATE_LEAGUE : CouponContext.PUBLIC_LEAGUE;
+        return leagueMemberRepository.findByUserAndLeague_LeagueTypeOrderByJoinedAtAsc(user, type).stream()
+                .map(LeagueMember::getLeague)
+                .filter(League::isActive)
+                .map(league -> LeagueCardSummary.builder()
+                        .leagueType(type)
+                        .leagueId(league.getId())
+                        .leagueName(league.getName())
+                        .joined(true)
+                        .rank(getRank(user, league))
+                        .creditBalance(creditWalletRepository.findByUserAndLeague(user, league)
+                                .map(CreditWallet::getBalance)
+                                .orElse(CreditWalletService.INITIAL_BALANCE))
+                        .memberCount((int) leagueMemberRepository.countByLeague(league))
+                        .lastCoupon(getLastCoupon(user, context, league.getId()))
+                        .canCreate(false)
+                        .canJoin(false)
+                        .build())
+                .toList();
     }
 
-    private LeagueCardSummary buildPublicCard(User user) {
-        Optional<League> leagueOpt = leagueMembershipService.getPublicLeague(user);
-        boolean joined = leagueOpt.isPresent();
-
-        if (!joined) {
-            return LeagueCardSummary.builder()
-                    .leagueType(LeagueType.PUBLIC)
-                    .joined(false)
-                    .canCreate(false)
-                    .canJoin(true)
-                    .build();
-        }
-
-        League league = leagueOpt.get();
-        int balance = creditWalletRepository.findByUserAndLeague(user, league)
-                .map(CreditWallet::getBalance)
-                .orElse(CreditWalletService.INITIAL_BALANCE);
+    private static LeagueCardSummary emptyCard(LeagueType type, boolean canCreate, boolean canJoin) {
         return LeagueCardSummary.builder()
-                .leagueType(LeagueType.PUBLIC)
-                .leagueId(league.getId())
-                .leagueName(league.getName())
-                .joined(true)
-                .rank(getRank(user, league))
-                .creditBalance(balance)
-                .memberCount((int) leagueMemberRepository.countByLeague(league))
-                .lastCoupon(getLastCoupon(user, CouponContext.PUBLIC_LEAGUE, league.getId()))
-                .canCreate(false)
-                .canJoin(false)
+                .leagueType(type)
+                .joined(false)
+                .canCreate(canCreate)
+                .canJoin(canJoin)
                 .build();
     }
 

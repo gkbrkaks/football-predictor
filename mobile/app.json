@@ -12,7 +12,10 @@
       "resizeMode": "contain",
       "backgroundColor": "#0F3D2E"
     },
-    "platforms": ["ios", "android"],
+    "platforms": [
+      "ios",
+      "android"
+    ],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.anonymous.football-predictor"
@@ -22,6 +25,14 @@
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#0F3D2E"
       }
-    }
+    },
+    "plugins": [
+      [
+        "react-native-iap",
+        {
+          "paymentProvider": "Play Store"
+        }
+      ]
+    ]
   }
 }

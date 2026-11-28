@@ -137,6 +137,28 @@ football:
     odds-interval-ms: 1800000        # 30m: only picks matches whose odds are missing or older than refresh age
     results-interval-ms: 900000      # 15m, only calls the API when a match is past kickoff + 105m
 
+# Premium membership (auto-renewable subscriptions via App Store / Google Play)
+premium:
+  free-limits:
+    private-leagues: 1               # private leagues a free user may create or join
+    public-leagues: 1                # public leagues a free user may create or join
+  apple:
+    bundle-id: ${APPLE_BUNDLE_ID:}
+    app-apple-id: ${APPLE_APP_APPLE_ID:}           # numeric App Store Connect app id (needed in production)
+    issuer-id: ${APPLE_IAP_ISSUER_ID:}
+    key-id: ${APPLE_IAP_KEY_ID:}
+    private-key: ${APPLE_IAP_PRIVATE_KEY:}         # .p8 content, or use private-key-path
+    private-key-path: ${APPLE_IAP_PRIVATE_KEY_PATH:}
+    root-certificates-dir: ${APPLE_ROOT_CERTS_DIR:}  # AppleRootCA-G3.cer etc.
+    environment: ${APPLE_IAP_ENVIRONMENT:AUTO}     # AUTO = production, falls back to sandbox
+    product-ids: ${APPLE_PREMIUM_PRODUCTS:premium.monthly,premium.yearly}
+  google:
+    package-name: ${GOOGLE_PACKAGE_NAME:}
+    service-account-json: ${GOOGLE_SERVICE_ACCOUNT_JSON:}
+    service-account-path: ${GOOGLE_SERVICE_ACCOUNT_PATH:}
+    rtdn-token: ${GOOGLE_RTDN_TOKEN:}               # Pub/Sub push URL: /api/store/google/notifications?token=...
+    product-ids: ${GOOGLE_PREMIUM_PRODUCTS:premium_monthly,premium_yearly}
+
 logging:
   level:
     com.footballpredictor: INFO

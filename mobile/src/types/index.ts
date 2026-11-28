@@ -334,6 +334,39 @@ export interface HomeSummary {
   global: LeagueCardSummary;
   privateLeague: LeagueCardSummary;
   publicLeague: LeagueCardSummary;
+  /** All private / public leagues (premium users can have several). */
+  privateLeagues?: LeagueCardSummary[];
+  publicLeagues?: LeagueCardSummary[];
+  premium?: boolean;
+  canAddPrivate?: boolean;
+  canAddPublic?: boolean;
+}
+
+export interface PremiumLimit {
+  used: number;
+  /** null = unlimited */
+  limit: number | null;
+  canAdd: boolean;
+}
+
+export interface PremiumStatus {
+  premium: boolean;
+  status: 'ACTIVE' | 'GRACE_PERIOD' | 'BILLING_RETRY' | 'PAUSED' | 'PENDING' | 'EXPIRED' | 'REVOKED' | null;
+  platform: 'APPLE' | 'GOOGLE' | null;
+  productId: string | null;
+  plan: 'MONTHLY' | 'YEARLY' | null;
+  expiresAt: string | null;
+  autoRenew: boolean;
+  billingIssue: boolean;
+  accountToken: string;
+  manageUrl: string | null;
+  privateLeagues: PremiumLimit;
+  publicLeagues: PremiumLimit;
+}
+
+export interface PremiumProducts {
+  apple: string[];
+  google: string[];
 }
 
 export interface CouponSelectionInput {

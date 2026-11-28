@@ -9,3 +9,7 @@ const DEV_API =
     : 'http://localhost:8080/api';
 
 export const API_BASE = process.env.EXPO_PUBLIC_API_URL ?? DEV_API;
+
+/** Required by App Review for subscriptions: shown on the paywall. */
+export const TERMS_URL = process.env.EXPO_PUBLIC_TERMS_URL ?? 'https://example.com/terms';
+export const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL ?? 'https://example.com/privacy';

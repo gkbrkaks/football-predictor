@@ -64,6 +64,8 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers("/actuator/**").hasRole(InternalApiKeyFilter.ROLE)
                         .requestMatchers("/api/internal/**").hasRole(InternalApiKeyFilter.ROLE)
+                        // store server-to-server notifications (verified inside the handlers)
+                        .requestMatchers(HttpMethod.POST, "/api/store/apple/notifications", "/api/store/google/notifications").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/demo/status").permitAll()
                         .requestMatchers("/api/demo/**").hasRole(InternalApiKeyFilter.ROLE)
                         .requestMatchers(HttpMethod.GET, "/api/matches/**").permitAll()

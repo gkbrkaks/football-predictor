@@ -24,6 +24,8 @@ import { FriendProfileScreen } from './src/screens/FriendProfileScreen';
 import { LeagueInviteFriendsScreen } from './src/screens/LeagueInviteFriendsScreen';
 import { IncomingLeagueInvitationsScreen } from './src/screens/IncomingLeagueInvitationsScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
+import { PremiumScreen } from './src/screens/PremiumScreen';
+import { PremiumProvider } from './src/premium/PremiumContext';
 import { setOnUnauthorized } from './src/services/api';
 import { authService } from './src/services/authService';
 import { LocaleProvider, useTranslation } from './src/i18n';
@@ -220,6 +222,11 @@ function AppNavigator({ onLogout }: { onLogout: () => void }) {
         component={SettingsScreen}
         options={{ title: t('nav.settings'), headerBackTitle: t('tabs.profile') }}
       />
+      <RootStack.Screen
+        name="Premium"
+        component={PremiumScreen}
+        options={{ title: t('premium.title'), headerBackTitle: t('common.back') }}
+      />
     </RootStack.Navigator>
   );
 }
@@ -243,7 +250,10 @@ function AppContent({
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       {token ? (
-        <AppNavigator onLogout={onLogout} />
+        // store connection + premium state only for logged-in users
+        <PremiumProvider>
+          <AppNavigator onLogout={onLogout} />
+        </PremiumProvider>
       ) : (
         <AuthStack.Navigator screenOptions={{ headerShown: false }}>
           {authScreen === 'login' ? (

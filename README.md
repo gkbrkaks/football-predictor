@@ -120,6 +120,44 @@ curl -X POST -H "X-Internal-Key: $INTERNAL_API_KEY" http://localhost:8080/api/in
 
 Kalan günlük kota: `GET /actuator/health` (header `X-Internal-Key`) → `footballData.remainingDailyRequests`. Kota `daily-request-reserve` (500) seviyesine inince oran çağrıları durur, sonuç çağrıları devam eder.
 
+## Premium üyelik (App Store / Google Play abonelikleri)
+
+Uygulamada gerçek parayla oyun yoktur; premium yalnızca lig özelliklerini açar.
+
+| | Ücretsiz | Premium |
+|---|---|---|
+| Özel lig (oluşturma veya katılma) | 1 | Sınırsız |
+| Açık lig (oluşturma veya katılma) | 1 | Sınırsız |
+
+Limitler `premium.free-limits.*` ile değiştirilebilir. Limit aşılınca API `403 {"code": "PREMIUM_REQUIRED"}` döner; uygulama satın alma ekranını açar.
+
+**Nasıl çalışır:** Satın alma mağazada yapılır (`react-native-iap`, iOS'ta StoreKit 2). Uygulama işlemi backend'e gönderir (`POST /api/premium/apple/verify` veya `/google/verify`); backend Apple App Store Server API / Google Play Developer API'den doğrular, aboneliği `subscriptions` tablosuna yazar, Google satın almasını onaylar (acknowledge). Yenileme, iptal, iade ve ödeme sorunları mağaza bildirimleriyle gelir; her bildirimde güncel durum mağazadan yeniden okunur. Saatlik bir iş, bitmek üzere olan abonelikleri ayrıca kontrol eder. Satın almalar kullanıcıya özel bir hesap anahtarıyla bağlanır (`appAccountToken` / `obfuscatedAccountId`), başka hesaba aktarılamaz.
+
+### App Store Connect
+
+1. **Abonelikler:** Uygulama → Subscriptions → bir abonelik grubu, içinde iki ürün: `premium.monthly` (1 ay) ve `premium.yearly` (1 yıl). Farklı id kullanırsan `APPLE_PREMIUM_PRODUCTS` ile ver.
+2. **API anahtarı:** Users and Access → Integrations → In-App Purchase → anahtar oluştur. `.p8` dosyası, Key ID ve Issuer ID → `APPLE_IAP_PRIVATE_KEY_PATH`, `APPLE_IAP_KEY_ID`, `APPLE_IAP_ISSUER_ID`.
+3. **Kök sertifikalar:** https://www.apple.com/certificateauthority/ adresinden `AppleRootCA-G3.cer`, `AppleRootCA-G2.cer`, `AppleIncRootCertificate.cer` indir, bir klasöre koy → `APPLE_ROOT_CERTS_DIR`.
+4. **Bildirimler:** App Information → App Store Server Notifications → **Version 2**, Production ve Sandbox URL: `https://SUNUCU/api/store/apple/notifications`.
+5. `APPLE_BUNDLE_ID` ve `APPLE_APP_APPLE_ID` (App Information → Apple ID, sayısal) değerlerini gir.
+6. Abonelik açıklaması, Kullanım Koşulları ve Gizlilik Politikası linkleri zorunlu (uygulamada `EXPO_PUBLIC_TERMS_URL`, `EXPO_PUBLIC_PRIVACY_URL`).
+
+### Google Play Console
+
+1. **Abonelikler:** Monetize → Subscriptions → `premium_monthly` ve `premium_yearly` (her birinde bir base plan). Farklı id → `GOOGLE_PREMIUM_PRODUCTS`.
+2. **Servis hesabı:** Google Cloud'da servis hesabı + JSON anahtar oluştur; Play Console → Users and permissions → bu hesaba "View financial data" ve "Manage orders and subscriptions" yetkisi ver → `GOOGLE_SERVICE_ACCOUNT_PATH`. `GOOGLE_PACKAGE_NAME` = uygulamanın paket adı.
+3. **Gerçek zamanlı bildirimler (RTDN):** Google Cloud Pub/Sub'da bir topic oluştur, `google-play-developer-notifications@system.gserviceaccount.com` hesabına Publisher yetkisi ver; Play Console → Monetization setup → Real-time developer notifications → topic adı. Topic için **push** subscription: `https://SUNUCU/api/store/google/notifications?token=GIZLI_DEGER` → `GOOGLE_RTDN_TOKEN=GIZLI_DEGER`.
+
+### Mobil derleme
+
+`react-native-iap` native kod içerir: Expo Go'da satın alma çalışmaz, development build gerekir.
+
+```bash
+cd mobile && npx expo prebuild && npx expo run:ios
+```
+
+Test: iOS'ta Sandbox hesabı / TestFlight, Android'de Play Console "License testing" hesapları ve internal testing kanalı. Kullanıcının üyelik durumu: Profil → Ayarlar → Üyelik.
+
 ## Kupon kuralları
 
 - Oranlar **sunucuda** saklanan değerlerden alınır; istemcinin gönderdiği oran sadece "oran değişti mi" kontrolü içindir. Fark varsa 409 döner.

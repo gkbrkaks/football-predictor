@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Badge, Button, EmptyState, LoadingScreen } from '../components/ui';
 import { radius, spacing, useTheme } from '../theme';
 import { useTranslation } from '../i18n';
+import { usePremiumGate } from '../premium/usePremiumGate';
 import { extractError } from '../utils/errors';
 import { creditService } from '../services/creditService';
 import { rankingService } from '../services/rankingService';
@@ -26,6 +27,7 @@ type Nav = NativeStackNavigationProp<RootStackParamList>;
 
 export function LeagueDetailScreen() {
   const { t } = useTranslation();
+  const premiumGate = usePremiumGate();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const route = useRoute<Route>();
@@ -91,7 +93,7 @@ export function LeagueDetailScreen() {
       await leagueService.joinPublic(leagueId);
       await load();
     } catch (e) {
-      Alert.alert(t('common.error'), extractError(e));
+      if (!premiumGate(e)) Alert.alert(t('common.error'), extractError(e));
     } finally {
       setJoining(false);
     }

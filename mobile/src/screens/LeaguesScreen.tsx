@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Badge, Button, EmptyState, Input, LoadingScreen, ModalSheet, SegmentedControl } from '../components/ui';
 import { radius, spacing, useTheme } from '../theme';
 import { useTranslation } from '../i18n';
+import { usePremiumGate } from '../premium/usePremiumGate';
 import { extractError } from '../utils/errors';
 import { leagueService } from '../services/leagueService';
 import type { League, LeagueType } from '../types';
@@ -21,6 +22,7 @@ import type { LeaguesStackParamList } from '../navigation/types';
 
 export function LeaguesScreen() {
   const { t } = useTranslation();
+  const premiumGate = usePremiumGate();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const navigation = useNavigation<NativeStackNavigationProp<LeaguesStackParamList>>();
@@ -82,7 +84,7 @@ export function LeaguesScreen() {
         );
       }
     } catch (e) {
-      Alert.alert(t('common.error'), extractError(e));
+      if (!premiumGate(e)) Alert.alert(t('common.error'), extractError(e));
     } finally {
       setSaving(false);
     }
@@ -101,7 +103,7 @@ export function LeaguesScreen() {
       await load();
       navigation.navigate('LeagueDetail', { leagueId: data.id });
     } catch (e) {
-      Alert.alert(t('common.error'), extractError(e));
+      if (!premiumGate(e)) Alert.alert(t('common.error'), extractError(e));
     } finally {
       setSaving(false);
     }
@@ -114,7 +116,7 @@ export function LeaguesScreen() {
       await load();
       navigation.navigate('LeagueDetail', { leagueId: data.id });
     } catch (e) {
-      Alert.alert(t('common.error'), extractError(e));
+      if (!premiumGate(e)) Alert.alert(t('common.error'), extractError(e));
     } finally {
       setSaving(false);
     }

@@ -64,6 +64,18 @@ class EndpointSecurityTest {
     }
 
     @Test
+    void storeWebhooksArePublicButGoogleNeedsToken() throws Exception {
+        // Apple: reachable without login, invalid payload is rejected by verification (not configured here)
+        mockMvc.perform(post("/api/store/apple/notifications").contentType("application/json").content("{}"))
+                .andExpect(status().isBadRequest());
+        // Google: shared token required
+        mockMvc.perform(post("/api/store/google/notifications").contentType("application/json").content("{}"))
+                .andExpect(status().isForbidden());
+        // premium endpoints need a user
+        mockMvc.perform(get("/api/premium/status")).andExpect(status().isForbidden());
+    }
+
+    @Test
     void h2ConsoleClosedOutsideDev() throws Exception {
         mockMvc.perform(get("/h2-console/")).andExpect(status().isForbidden());
     }

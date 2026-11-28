@@ -23,6 +23,13 @@ public class User {
     @Column(nullable = false, unique = true, length = 50)
     private String username;
 
+    /**
+     * Opaque id sent to the stores with every purchase (iOS appAccountToken, Android
+     * obfuscatedAccountId) so a receipt can only ever unlock premium for this account.
+     */
+    @Column(name = "store_account_token", unique = true)
+    private java.util.UUID storeAccountToken;
+
     @Column(nullable = false, unique = true)
     private String email;
 

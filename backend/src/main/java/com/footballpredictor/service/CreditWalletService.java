@@ -52,16 +52,25 @@ public class CreditWalletService {
 
     @Transactional
     public CreditStatusResponse getPrivateStatus(User user) {
-        CreditWallet wallet = walletRepository.findByUserAndLeagueType(user, LeagueType.PRIVATE)
+        CreditWallet wallet = walletRepository.findFirstByUserAndLeagueTypeOrderByIdAsc(user, LeagueType.PRIVATE)
                 .orElseThrow(() -> new ApiException("Özel lig cüzdanı bulunamadı", HttpStatus.NOT_FOUND));
         return toStatus(wallet);
     }
 
     @Transactional
     public CreditStatusResponse getPublicStatus(User user) {
-        CreditWallet wallet = walletRepository.findByUserAndLeagueType(user, LeagueType.PUBLIC)
+        CreditWallet wallet = walletRepository.findFirstByUserAndLeagueTypeOrderByIdAsc(user, LeagueType.PUBLIC)
                 .orElseThrow(() -> new ApiException("Açık lig cüzdanı bulunamadı", HttpStatus.NOT_FOUND));
         return toStatus(wallet);
+    }
+
+    /** Wallet of one specific league (users can be in several private/public leagues). */
+    @Transactional
+    public CreditStatusResponse getLeagueStatus(User user, League league) {
+        if (league.getLeagueType() == LeagueType.GLOBAL) {
+            return getGlobalStatus(user);
+        }
+        return toStatus(ensureLeagueWallet(user, league));
     }
 
     @Transactional(readOnly = true)

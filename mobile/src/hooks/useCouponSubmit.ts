@@ -18,13 +18,15 @@ export function useCouponSubmit() {
     try {
       let res;
       if (context === 'GLOBAL') res = await creditService.getGlobal();
+      // a user can be in several private/public leagues: always ask for this league's wallet
+      else if (leagueId) res = await creditService.getLeague(leagueId);
       else if (context === 'PRIVATE_LEAGUE') res = await creditService.getPrivate();
       else res = await creditService.getPublic();
       setCredits(res.data);
     } catch {
       setCredits(null);
     }
-  }, [context]);
+  }, [context, leagueId]);
 
   const parsedStake = parseInt(stake, 10);
   const minStake = credits?.minStake ?? 100;

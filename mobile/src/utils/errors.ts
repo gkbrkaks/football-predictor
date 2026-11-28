@@ -10,3 +10,9 @@ export function extractError(e: unknown): string {
   if (err.message === 'Network Error') return "Backend'e bağlanılamıyor.";
   return err.message ?? 'Bilinmeyen hata';
 }
+
+/** Backend refused because the free plan limit was reached (show the premium paywall). */
+export function isPremiumRequired(e: unknown): boolean {
+  const err = e as { response?: { data?: { code?: string } } };
+  return err.response?.data?.code === 'PREMIUM_REQUIRED';
+}

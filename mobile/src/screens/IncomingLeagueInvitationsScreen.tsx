@@ -12,6 +12,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Badge, Button, EmptyState, LoadingScreen } from '../components/ui';
 import { colors, radius, spacing } from '../theme';
 import { useTranslation } from '../i18n';
+import { usePremiumGate } from '../premium/usePremiumGate';
 import { extractError } from '../utils/errors';
 import { leagueInvitationService } from '../services/leagueInvitationService';
 import type { LeagueInvitation } from '../types';
@@ -19,6 +20,7 @@ import type { RootStackParamList } from '../navigation/types';
 
 export function IncomingLeagueInvitationsScreen() {
   const { t, dateLocale } = useTranslation();
+  const premiumGate = usePremiumGate();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [items, setItems] = useState<LeagueInvitation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -42,7 +44,7 @@ export function IncomingLeagueInvitationsScreen() {
       await load();
       navigation.navigate('LeagueDetail', { leagueId: data.leagueId });
     } catch (e) {
-      Alert.alert(t('common.error'), extractError(e));
+      if (!premiumGate(e)) Alert.alert(t('common.error'), extractError(e));
     }
   };
 
@@ -51,7 +53,7 @@ export function IncomingLeagueInvitationsScreen() {
       await leagueInvitationService.reject(id);
       await load();
     } catch (e) {
-      Alert.alert(t('common.error'), extractError(e));
+      if (!premiumGate(e)) Alert.alert(t('common.error'), extractError(e));
     }
   };
 

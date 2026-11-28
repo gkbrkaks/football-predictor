@@ -12,6 +12,11 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import com.footballpredictor.entity.League;
+import com.footballpredictor.enums.LeagueType;
+import com.footballpredictor.exception.ApiException;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -22,6 +27,8 @@ public class CreditController {
 
     private final CreditWalletService creditWalletService;
     private final CurrentUserService currentUserService;
+    private final com.footballpredictor.service.GlobalLeagueService globalLeagueService;
+    private final com.footballpredictor.repository.LeagueMemberRepository leagueMemberRepository;
 
     @GetMapping("/global")
     public CreditStatusResponse getGlobal(@AuthenticationPrincipal UserDetails userDetails) {
@@ -39,6 +46,18 @@ public class CreditController {
     public CreditStatusResponse getPublic(@AuthenticationPrincipal UserDetails userDetails) {
         User user = currentUserService.requireUser(userDetails);
         return creditWalletService.getPublicStatus(user);
+    }
+
+    /** Credits of one league; the caller must be a member. */
+    @GetMapping("/league/{leagueId}")
+    public CreditStatusResponse getLeague(@AuthenticationPrincipal UserDetails userDetails,
+                                          @PathVariable Long leagueId) {
+        User user = currentUserService.requireUser(userDetails);
+        League league = globalLeagueService.resolveLeague(leagueId);
+        if (league.getLeagueType() != LeagueType.GLOBAL && !leagueMemberRepository.existsByLeagueAndUser(league, user)) {
+            throw new ApiException("Bu ligin üyesi değilsin", HttpStatus.FORBIDDEN);
+        }
+        return creditWalletService.getLeagueStatus(user, league);
     }
 
     @GetMapping("/transactions")

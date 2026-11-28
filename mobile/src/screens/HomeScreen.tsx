@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { CompositeNavigationProp } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from '../i18n';
+import { usePremiumGate } from '../premium/usePremiumGate';
 import { LeagueArenaCard } from '../components/LeagueArenaCard';
 import { Button, IconButton, Input, LoadingScreen, ModalSheet } from '../components/ui';
 import { spacing, useTheme } from '../theme';
@@ -23,6 +25,7 @@ type Nav = CompositeNavigationProp<
 
 export function HomeScreen() {
   const { t } = useTranslation();
+  const premiumGate = usePremiumGate();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { isTablet, contentMaxWidth } = useResponsive();
@@ -71,7 +74,7 @@ export function HomeScreen() {
       await load();
       navigation.navigate('LeagueInviteFriends', { leagueId: data.id, leagueName: data.name });
     } catch (e) {
-      Alert.alert(t('common.error'), extractError(e));
+      if (!premiumGate(e)) Alert.alert(t('common.error'), extractError(e));
     } finally {
       setSubmitting(false);
     }
@@ -86,7 +89,7 @@ export function HomeScreen() {
       setInviteCode('');
       await load();
     } catch (e) {
-      Alert.alert(t('common.error'), extractError(e));
+      if (!premiumGate(e)) Alert.alert(t('common.error'), extractError(e));
     } finally {
       setSubmitting(false);
     }
@@ -95,6 +98,12 @@ export function HomeScreen() {
   if (loading || !summary) return <LoadingScreen />;
 
   const { global, privateLeague, publicLeague } = summary;
+  // several leagues per type for premium users; one (or an empty "create/join" card) otherwise
+  const privateCards = summary.privateLeagues?.length ? summary.privateLeagues : [privateLeague];
+  const publicCards = summary.publicLeagues?.length ? summary.publicLeagues : [publicLeague];
+  const canAddPrivate = summary.canAddPrivate ?? !privateLeague.joined;
+  const canAddPublic = summary.canAddPublic ?? !publicLeague.joined;
+  const hasLeagues = privateLeague.joined || publicLeague.joined;
 
   return (
     <>
@@ -123,36 +132,70 @@ export function HomeScreen() {
           onCoupon={() => openCoupon('GLOBAL', global.leagueId, global.leagueName)}
         />
         </View>
-        <View style={[styles.cell, isTablet && styles.cellHalf]}>
+        {privateCards.map((card) => (
+          <View key={`p-${card.leagueId ?? 'empty'}`} style={[styles.cell, isTablet && styles.cellHalf]}>
+            <LeagueArenaCard
+              card={card}
+              title={card.joined && privateCards.length > 1 ? card.leagueName ?? t('common.privateLeague') : t('common.privateLeague')}
+              accent={colors.private}
+              icon="lock-closed"
+              onPress={() => card.joined && card.leagueId
+                ? navigation.navigate('LeagueDetail', { leagueId: card.leagueId })
+                : setJoinModal(true)}
+              onCreate={() => setCreateModal(true)}
+              onJoin={() => setJoinModal(true)}
+              onCoupon={card.joined ? () => openCoupon('PRIVATE_LEAGUE', card.leagueId, card.leagueName) : undefined}
+            />
+          </View>
+        ))}
 
-        <LeagueArenaCard
-          card={privateLeague}
-          title={t('common.privateLeague')}
-          accent={colors.private}
-          icon="lock-closed"
-          onPress={() => privateLeague.joined && privateLeague.leagueId
-            ? navigation.navigate('LeagueDetail', { leagueId: privateLeague.leagueId })
-            : setJoinModal(true)}
-          onCreate={() => setCreateModal(true)}
-          onJoin={() => setJoinModal(true)}
-          onCoupon={privateLeague.joined ? () => openCoupon('PRIVATE_LEAGUE', privateLeague.leagueId, privateLeague.leagueName) : undefined}
-        />
+        {publicCards.map((card) => (
+          <View key={`u-${card.leagueId ?? 'empty'}`} style={[styles.cell, isTablet && styles.cellHalf]}>
+            <LeagueArenaCard
+              card={card}
+              title={card.joined && publicCards.length > 1 ? card.leagueName ?? t('common.publicLeague') : t('common.publicLeague')}
+              accent={colors.public}
+              icon="people"
+              onPress={() => card.joined && card.leagueId
+                ? navigation.navigate('LeagueDetail', { leagueId: card.leagueId })
+                : navigation.getParent()?.navigate('Leagues')}
+              onJoin={() => navigation.getParent()?.navigate('Leagues')}
+              onCoupon={card.joined ? () => openCoupon('PUBLIC_LEAGUE', card.leagueId, card.leagueName) : undefined}
+            />
+          </View>
+        ))}
         </View>
-        <View style={[styles.cell, isTablet && styles.cellHalf]}>
 
-        <LeagueArenaCard
-          card={publicLeague}
-          title={t('common.publicLeague')}
-          accent={colors.public}
-          icon="people"
-          onPress={() => publicLeague.joined && publicLeague.leagueId
-            ? navigation.navigate('LeagueDetail', { leagueId: publicLeague.leagueId })
-            : navigation.getParent()?.navigate('Leagues')}
-          onJoin={() => navigation.getParent()?.navigate('Leagues')}
-          onCoupon={publicLeague.joined ? () => openCoupon('PUBLIC_LEAGUE', publicLeague.leagueId, publicLeague.leagueName) : undefined}
-        />
-        </View>
-        </View>
+        {/* "add another" only for types the user already has (empty cards carry their own create/join) */}
+        {((privateLeague.joined && canAddPrivate) || (publicLeague.joined && canAddPublic)) && (
+          <View style={styles.addRow}>
+            {privateLeague.joined && canAddPrivate && (
+              <TouchableOpacity style={styles.addBtn} onPress={() => setCreateModal(true)} activeOpacity={0.85}>
+                <Ionicons name="add-circle-outline" size={18} color={colors.private} />
+                <Text style={[styles.addText, { color: colors.private }]}>{t('common.privateLeague')}</Text>
+              </TouchableOpacity>
+            )}
+            {publicLeague.joined && canAddPublic && (
+              <TouchableOpacity style={styles.addBtn} onPress={() => navigation.getParent()?.navigate('Leagues')} activeOpacity={0.85}>
+                <Ionicons name="add-circle-outline" size={18} color={colors.public} />
+                <Text style={[styles.addText, { color: colors.public }]}>{t('common.publicLeague')}</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
+
+        {!summary.premium && hasLeagues && (!canAddPrivate || !canAddPublic) && (
+          <TouchableOpacity style={styles.upsell} onPress={() => navigation.navigate('Premium')} activeOpacity={0.9}>
+            <View style={styles.upsellIcon}>
+              <Ionicons name="diamond" size={20} color={colors.onSelection} />
+            </View>
+            <View style={styles.upsellBody}>
+              <Text style={styles.upsellTitle}>{t('premium.upsellTitle')}</Text>
+              <Text style={styles.upsellText}>{t('premium.upsellText')}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.onHero} />
+          </TouchableOpacity>
+        )}
       </ScrollView>
 
       <ModalSheet visible={createModal} title={t('home.createPrivateLeague')} onClose={() => setCreateModal(false)}>
@@ -179,6 +222,41 @@ function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
     cell: { flexDirection: 'row' },
     cellHero: { flexBasis: '100%' },
     cellHalf: { flexBasis: '48%', flexGrow: 1 },
+    addRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
+    addBtn: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      paddingVertical: 12,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderStyle: 'dashed',
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+    },
+    addText: { fontWeight: '700', fontSize: 14 },
+    upsell: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      marginTop: spacing.md,
+      backgroundColor: colors.hero,
+      borderRadius: 16,
+      padding: spacing.lg,
+    },
+    upsellIcon: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: colors.selection,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    upsellBody: { flex: 1 },
+    upsellTitle: { color: colors.onHero, fontWeight: '800', fontSize: 15 },
+    upsellText: { color: colors.onHeroMuted, fontSize: 13, marginTop: 2, lineHeight: 18 },
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: spacing.lg },
     greeting: { fontSize: 26, fontWeight: '800', color: colors.text, letterSpacing: -0.5 },
     subtitle: { fontSize: 14, color: colors.textSecondary, marginTop: 4 },

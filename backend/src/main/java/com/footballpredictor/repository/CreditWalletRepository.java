@@ -23,7 +23,8 @@ public interface CreditWalletRepository extends JpaRepository<CreditWallet, Long
 
     Optional<CreditWallet> findByUserAndLeague(User user, League league);
 
-    Optional<CreditWallet> findByUserAndLeagueType(User user, LeagueType leagueType);
+    /** A premium user can have several wallets of one league type: take the oldest. */
+    Optional<CreditWallet> findFirstByUserAndLeagueTypeOrderByIdAsc(User user, LeagueType leagueType);
 
     List<CreditWallet> findByUser(User user);
 

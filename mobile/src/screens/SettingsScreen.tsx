@@ -3,15 +3,22 @@ import { ScrollView, StyleSheet, Text } from 'react-native';
 import { useTranslation, type Locale } from '../i18n';
 import { spacing, useTheme, type ThemePreference } from '../theme';
 import { Card, SegmentedControl } from '../components/ui';
+import { MembershipCard } from '../components/MembershipCard';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../navigation/types';
 
 export function SettingsScreen() {
   const { colors } = useTheme();
   const { t, locale, setLocale } = useTranslation();
   const { preference, setPreference } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <MembershipCard onOpenPremium={() => navigation.navigate('Premium')} />
+
       <Card style={styles.card}>
         <Text style={styles.sectionTitle}>{t('settings.appearance')}</Text>
         <Text style={styles.hint}>{t('settings.appearanceHint')}</Text>
@@ -45,7 +52,7 @@ export function SettingsScreen() {
 function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.background },
-    content: { padding: spacing.lg, gap: spacing.md },
+    content: { padding: spacing.lg, gap: spacing.md, width: '100%', maxWidth: 760, alignSelf: 'center' },
     card: { marginBottom: 0 },
     sectionTitle: {
       fontSize: 17,
