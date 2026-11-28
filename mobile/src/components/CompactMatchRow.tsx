@@ -1,8 +1,12 @@
 import { useMemo } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from '../i18n';
 import { radius, spacing, useTheme } from '../theme';
 import type { CouponSelectionInput, Match, OddsOption } from '../types';
+import { formatKickoff } from '../utils/format';
+import { isMatchWinnerMarket } from '../utils/oddsLayout';
+import { OddsButton, TeamAvatar } from './ui';
 
 interface Props {
   match: Match;
@@ -11,20 +15,17 @@ interface Props {
   onOpenDetail: () => void;
   /** Odds are being fetched in the background: show a spinner instead of "-". */
   oddsPending?: boolean;
-  /** Hide the league line when rows are already grouped under a league header. */
+  /** Hide the league line when cards are already grouped under a league header. */
   showCompetition?: boolean;
-  /** Overrides the default kickoff text (e.g. to include the weekday). */
+  /** Overrides the default kickoff text. */
   kickoffLabel?: string;
 }
 
 type MlSide = 'home' | 'draw' | 'away';
+const ML_LABELS: Record<MlSide, string> = { home: '1', draw: 'X', away: '2' };
+const PICK_BY_SIDE: Record<MlSide, string> = { home: 'H', draw: 'D', away: 'A' };
 
-const ML_LABELS: Record<MlSide, string> = {
-  home: 'MS 1',
-  draw: 'MS X',
-  away: 'MS 2',
-};
-
+/** Match card: kickoff, both teams with crests, 1-X-2 odds and a link to all markets. */
 export function CompactMatchRow({
   match,
   selectedSelection,
@@ -39,202 +40,145 @@ export function CompactMatchRow({
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const locked = match.predictionLocked || match.submitted;
+  const isLive = match.status === 'LIVE';
   const ml = match.mlOdds;
-  const kickoff = new Date(match.kickoffAt).toLocaleString(dateLocale, {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const extraMarkets = ml && ml.marketCount > 1 ? ml.marketCount - 1 : 0;
+  // a pick on another market of this match (e.g. BTTS) is shown as a tag instead of a 1X2 highlight
+  const otherPick =
+    selectedSelection && !isMatchWinnerMarket(selectedSelection.marketName) ? selectedSelection : null;
 
-  const renderMlButton = (side: MlSide, option?: OddsOption | null) => {
-    const selected =
-      selectedSelection?.outcome === side ||
-      (side === 'home' && selectedSelection?.pick === 'H') ||
-      (side === 'draw' && selectedSelection?.pick === 'D') ||
-      (side === 'away' && selectedSelection?.pick === 'A');
-
-    if (!option) {
-      return (
-        <View key={side} style={[styles.oddsBtn, !oddsPending && styles.oddsBtnDisabled]}>
-          <Text style={styles.oddsBtnLabel}>{ML_LABELS[side]}</Text>
-          {oddsPending ? (
-            <ActivityIndicator size="small" color={colors.textMuted} style={{ marginTop: 2 }} />
-          ) : (
-            <Text style={styles.oddsBtnValue}>-</Text>
-          )}
-        </View>
-      );
-    }
-
-    const movement =
-      option.previousOdds != null && option.previousOdds !== option.odds
-        ? option.odds > option.previousOdds
-          ? 'up'
-          : 'down'
-        : null;
-
-    return (
-      <TouchableOpacity
-        key={side}
-        style={[styles.oddsBtn, selected && styles.oddsBtnSelected]}
-        disabled={locked}
-        onPress={() => onSelectMl(option)}
-        activeOpacity={0.8}
-      >
-        <Text style={[styles.oddsBtnLabel, selected && styles.oddsBtnLabelSelected]}>
-          {ML_LABELS[side]}
-        </Text>
-        <Text style={[styles.oddsBtnValue, selected && styles.oddsBtnValueSelected]}>
-          {movement && (
-            <Text style={movement === 'up' ? styles.moveUp : styles.moveDown}>
-              {movement === 'up' ? '▲ ' : '▼ '}
-            </Text>
-          )}
-          {option.odds.toFixed(2)}
-        </Text>
-      </TouchableOpacity>
-    );
-  };
+  const isSelected = (side: MlSide) =>
+    !otherPick &&
+    (selectedSelection?.outcome === side || selectedSelection?.pick === PICK_BY_SIDE[side]);
 
   return (
-    <View style={[styles.row, selectedSelection && styles.rowSelected]}>
-      <TouchableOpacity style={styles.infoArea} onPress={onOpenDetail} activeOpacity={0.85}>
-        {showCompetition && !!match.competitionName && (
-          <Text style={styles.competition} numberOfLines={1}>
-            {match.competitionCountry ? `${match.competitionCountry} · ` : ''}
-            {match.competitionName}
-          </Text>
-        )}
-        <View style={styles.infoTop}>
-          <Text style={styles.teams} numberOfLines={1}>
-            {match.homeTeam} - {match.awayTeam}
-          </Text>
-          <Text style={styles.time}>{kickoffLabel ?? kickoff}</Text>
+    <View style={[styles.card, selectedSelection && styles.cardSelected]}>
+      <TouchableOpacity onPress={onOpenDetail} activeOpacity={0.85}>
+        <View style={styles.topRow}>
+          {isLive ? (
+            <View style={[styles.pill, styles.livePill]}>
+              <View style={styles.liveDot} />
+              <Text style={styles.liveText}>{t('common.live')}</Text>
+            </View>
+          ) : (
+            <View style={styles.pill}>
+              <Ionicons name="time-outline" size={12} color={colors.textMuted} />
+              <Text style={styles.pillText}>
+                {kickoffLabel ?? formatKickoff(match.kickoffAt, dateLocale, t)}
+              </Text>
+            </View>
+          )}
+          {showCompetition && !!match.competitionName && (
+            <Text style={styles.competition} numberOfLines={1}>
+              {match.competitionName}
+            </Text>
+          )}
+          <View style={styles.flex} />
+          <View style={styles.moreLink}>
+            {extraMarkets > 0 && <Text style={styles.moreText}>+{extraMarkets}</Text>}
+            <Ionicons name="chevron-forward" size={16} color={colors.primary} />
+          </View>
+        </View>
+
+        <View style={styles.body}>
+          <View style={styles.teams}>
+            {[
+              { name: match.homeTeam, logo: match.homeLogo, score: match.homeScore },
+              { name: match.awayTeam, logo: match.awayLogo, score: match.awayScore },
+            ].map((team) => (
+              <View key={team.name} style={styles.teamRow}>
+                <TeamAvatar name={team.name} logo={team.logo} size={20} />
+                <Text style={styles.teamName} numberOfLines={1}>
+                  {team.name}
+                </Text>
+                {isLive && team.score != null && <Text style={styles.score}>{team.score}</Text>}
+              </View>
+            ))}
+          </View>
+          <View style={styles.oddsRow}>
+            {(['home', 'draw', 'away'] as MlSide[]).map((side) => {
+              const option = ml?.[side] ?? null;
+              return (
+                <View key={side} style={styles.oddsCell}>
+                  <OddsButton
+                    label={ML_LABELS[side]}
+                    odds={option?.odds}
+                    previousOdds={option?.previousOdds}
+                    selected={isSelected(side)}
+                    disabled={locked}
+                    pending={oddsPending}
+                    onPress={option ? () => onSelectMl(option) : undefined}
+                  />
+                </View>
+              );
+            })}
+          </View>
         </View>
       </TouchableOpacity>
 
-      <View style={styles.oddsRow}>
-        {renderMlButton('home', ml?.home)}
-        {renderMlButton('draw', ml?.draw)}
-        {renderMlButton('away', ml?.away)}
-        <TouchableOpacity style={styles.allBtn} onPress={onOpenDetail} activeOpacity={0.85}>
-          <Text style={styles.allBtnLabel}>{t('matches.allOdds')}</Text>
-          {ml && ml.marketCount > 0 && (
-            <Text style={styles.allBtnCount}>+{ml.marketCount}</Text>
-          )}
-        </TouchableOpacity>
-      </View>
+      {otherPick && (
+        <View style={styles.otherPick}>
+          <Ionicons name="checkmark-circle" size={14} color={colors.onSelection} />
+          <Text style={styles.otherPickText} numberOfLines={1}>
+            {otherPick.selectionLabel}
+          </Text>
+          <Text style={styles.otherPickOdds}>{otherPick.odds.toFixed(2)}</Text>
+        </View>
+      )}
+
     </View>
   );
 }
 
 function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
   return StyleSheet.create({
-    row: {
+    card: {
       backgroundColor: colors.card,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.borderLight,
-      paddingVertical: spacing.sm,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.borderLight,
       paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm + 2,
+      gap: 6,
     },
-    rowSelected: {
-      backgroundColor: colors.primaryMuted,
-    },
-    infoArea: {
-      marginBottom: spacing.sm,
-    },
-    infoTop: {
+    cardSelected: { borderColor: colors.selectionBorder },
+    flex: { flex: 1 },
+    topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    pill: {
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: spacing.sm,
-    },
-    teams: {
-      flex: 1,
-      fontSize: 14,
-      fontWeight: '700',
-      color: colors.text,
-    },
-    time: {
-      fontSize: 11,
-      fontWeight: '600',
-      color: colors.textMuted,
-    },
-    competition: {
-      fontSize: 10,
-      fontWeight: '600',
-      color: colors.textMuted,
-      marginBottom: 2,
-    },
-    moveUp: {
-      fontSize: 9,
-      color: colors.success,
-    },
-    moveDown: {
-      fontSize: 9,
-      color: colors.danger,
-    },
-    oddsRow: {
-      flexDirection: 'row',
       gap: 4,
-      alignItems: 'stretch',
+      backgroundColor: colors.background,
+      borderRadius: radius.full,
+      paddingHorizontal: 8,
+      paddingVertical: 3,
     },
-    oddsBtn: {
-      flex: 1,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: radius.sm,
-      paddingVertical: 6,
+    pillText: { fontSize: 11, fontWeight: '700', color: colors.textSecondary },
+    livePill: { backgroundColor: colors.dangerSoft },
+    liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.live },
+    liveText: { fontSize: 10, fontWeight: '800', color: colors.live, letterSpacing: 0.5 },
+    competition: { fontSize: 11, fontWeight: '600', color: colors.textMuted, flexShrink: 1 },
+    moreLink: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+    moreText: { fontSize: 12, fontWeight: '800', color: colors.primary },
+    body: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm },
+    teams: { flex: 1, gap: 8, minWidth: 0 },
+    teamRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    teamName: { flex: 1, fontSize: 14, fontWeight: '700', color: colors.text },
+    score: { fontSize: 16, fontWeight: '800', color: colors.text, minWidth: 20, textAlign: 'right' },
+    otherPick: {
+      flexDirection: 'row',
       alignItems: 'center',
-      minHeight: 44,
-      justifyContent: 'center',
-    },
-    oddsBtnDisabled: {
-      opacity: 0.45,
-    },
-    oddsBtnSelected: {
-      backgroundColor: '#F5C400',
-      borderColor: '#E5B800',
-    },
-    oddsBtnLabel: {
-      fontSize: 10,
-      fontWeight: '700',
-      color: colors.textSecondary,
-    },
-    oddsBtnLabelSelected: {
-      color: '#1a1a1a',
-    },
-    oddsBtnValue: {
-      fontSize: 13,
-      fontWeight: '800',
-      color: colors.text,
-      marginTop: 2,
-    },
-    oddsBtnValueSelected: {
-      color: '#1a1a1a',
-    },
-    allBtn: {
-      width: 52,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
+      gap: 6,
+      alignSelf: 'flex-start',
+      backgroundColor: colors.selection,
       borderRadius: radius.sm,
-      alignItems: 'center',
-      justifyContent: 'center',
+      paddingHorizontal: 8,
       paddingVertical: 4,
+      maxWidth: '100%',
     },
-    allBtnLabel: {
-      fontSize: 10,
-      fontWeight: '700',
-      color: colors.primary,
-    },
-    allBtnCount: {
-      fontSize: 11,
-      fontWeight: '800',
-      color: colors.text,
-      marginTop: 1,
-    },
+    otherPickText: { fontSize: 12, fontWeight: '700', color: colors.onSelection, flexShrink: 1 },
+    otherPickOdds: { fontSize: 12, fontWeight: '800', color: colors.onSelection },
+    oddsRow: { flexDirection: 'row', gap: 6 },
+    oddsCell: { width: 54, flexDirection: 'row' },
   });
 }

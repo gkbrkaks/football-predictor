@@ -8,6 +8,7 @@ import { useTranslation } from '../i18n';
 import { LeagueArenaCard } from '../components/LeagueArenaCard';
 import { Button, IconButton, Input, LoadingScreen, ModalSheet } from '../components/ui';
 import { spacing, useTheme } from '../theme';
+import { useResponsive } from '../hooks/useResponsive';
 import { extractError } from '../utils/errors';
 import { homeService } from '../services/homeService';
 import { leagueService } from '../services/leagueService';
@@ -24,6 +25,7 @@ export function HomeScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const { isTablet, contentMaxWidth } = useResponsive();
   const navigation = useNavigation<Nav>();
   const [summary, setSummary] = useState<HomeSummary | null>(null);
   const [unread, setUnread] = useState(0);
@@ -98,7 +100,7 @@ export function HomeScreen() {
     <>
       <ScrollView
         style={styles.container}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { maxWidth: contentMaxWidth }]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.primary} />}
       >
         <View style={styles.header}>
@@ -109,7 +111,10 @@ export function HomeScreen() {
           <IconButton name="notifications" onPress={() => navigation.navigate('Notifications')} badge={unread} />
         </View>
 
+        <View style={[styles.grid, isTablet && styles.gridWide]}>
+        <View style={[styles.cell, isTablet && styles.cellHero]}>
         <LeagueArenaCard
+          hero
           card={global}
           title={t('common.globalLeague')}
           accent={colors.global}
@@ -117,6 +122,8 @@ export function HomeScreen() {
           onPress={() => global.leagueId && navigation.navigate('LeagueDetail', { leagueId: global.leagueId })}
           onCoupon={() => openCoupon('GLOBAL', global.leagueId, global.leagueName)}
         />
+        </View>
+        <View style={[styles.cell, isTablet && styles.cellHalf]}>
 
         <LeagueArenaCard
           card={privateLeague}
@@ -130,6 +137,8 @@ export function HomeScreen() {
           onJoin={() => setJoinModal(true)}
           onCoupon={privateLeague.joined ? () => openCoupon('PRIVATE_LEAGUE', privateLeague.leagueId, privateLeague.leagueName) : undefined}
         />
+        </View>
+        <View style={[styles.cell, isTablet && styles.cellHalf]}>
 
         <LeagueArenaCard
           card={publicLeague}
@@ -142,6 +151,8 @@ export function HomeScreen() {
           onJoin={() => navigation.getParent()?.navigate('Leagues')}
           onCoupon={publicLeague.joined ? () => openCoupon('PUBLIC_LEAGUE', publicLeague.leagueId, publicLeague.leagueName) : undefined}
         />
+        </View>
+        </View>
       </ScrollView>
 
       <ModalSheet visible={createModal} title={t('home.createPrivateLeague')} onClose={() => setCreateModal(false)}>
@@ -162,7 +173,12 @@ export function HomeScreen() {
 function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.background },
-    content: { padding: spacing.lg, paddingBottom: spacing.xxxl },
+    content: { padding: spacing.lg, paddingBottom: spacing.xxxl, width: '100%', alignSelf: 'center' },
+    grid: { gap: spacing.md },
+    gridWide: { flexDirection: 'row', flexWrap: 'wrap' },
+    cell: { flexDirection: 'row' },
+    cellHero: { flexBasis: '100%' },
+    cellHalf: { flexBasis: '48%', flexGrow: 1 },
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: spacing.lg },
     greeting: { fontSize: 26, fontWeight: '800', color: colors.text, letterSpacing: -0.5 },
     subtitle: { fontSize: 14, color: colors.textSecondary, marginTop: 4 },

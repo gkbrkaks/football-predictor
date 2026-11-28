@@ -43,6 +43,17 @@ export const lightColors = {
 
   pickSelected: '#0F3D2E',
   pickDefault: '#F4F6F5',
+
+  /** Selected odds / coupon picks */
+  selection: '#FFC83D',
+  selectionBorder: '#E8AE14',
+  onSelection: '#1A1A1A',
+  /** Hero / header surfaces */
+  hero: '#0F3D2E',
+  heroSoft: '#1B6B4A',
+  onHero: '#FFFFFF',
+  onHeroMuted: 'rgba(255,255,255,0.72)',
+  live: '#E5484D',
 };
 
 export const darkColors = {
@@ -90,6 +101,15 @@ export const darkColors = {
 
   pickSelected: '#2ECC8A',
   pickDefault: '#243830',
+
+  selection: '#FFC83D',
+  selectionBorder: '#E8AE14',
+  onSelection: '#1A1A1A',
+  hero: '#123A2C',
+  heroSoft: '#1B6B4A',
+  onHero: '#FFFFFF',
+  onHeroMuted: 'rgba(255,255,255,0.72)',
+  live: '#FF6369',
 };
 
 /** @deprecated use useTheme().colors */

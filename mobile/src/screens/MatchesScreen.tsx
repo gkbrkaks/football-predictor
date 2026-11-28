@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Image,
   RefreshControl,
   ScrollView,
   SectionList,
@@ -24,6 +23,9 @@ import type { MatchesStackParamList, RootStackParamList } from '../navigation/ty
 import { oddsOptionToSelection } from '../utils/couponSelection';
 import { useTranslation } from '../i18n';
 import { radius, spacing, useTheme } from '../theme';
+import { useResponsive } from '../hooks/useResponsive';
+import { TeamAvatar } from '../components/ui';
+import { Ionicons } from '@expo/vector-icons';
 
 type Route = RouteProp<MatchesStackParamList & RootStackParamList, 'MatchesList' | 'CouponMatches'>;
 
@@ -82,6 +84,7 @@ export function MatchesScreen() {
     parsedStake,
   } = useCouponSubmit();
 
+  const { width, columns, contentMaxWidth, gutter } = useResponsive();
   const [matches, setMatches] = useState<Match[]>([]);
   const [demoStatus, setDemoStatus] = useState<DemoStatus | null>(null);
   const [loading, setLoading] = useState(true);
@@ -238,15 +241,6 @@ export function MatchesScreen() {
   const toggleAll = () =>
     setCollapsed(Object.fromEntries(allSections.map((sec) => [sec.key, !allCollapsed])));
 
-  const formatKickoffLabel = (match: Match) =>
-    new Date(match.kickoffAt).toLocaleString(dateLocale, {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-
   const handleSelectMl = (match: Match, option: OddsOption) => {
     if (match.predictionLocked || match.submitted) return;
     upsertSelection(oddsOptionToSelection(match.id, match.homeTeam, match.awayTeam, option));
@@ -263,19 +257,78 @@ export function MatchesScreen() {
     }
   };
 
-  const listPaddingBottom = pendingCount > 0 ? 88 : spacing.lg;
+  const listPaddingBottom = pendingCount > 0 ? 110 : spacing.xxl;
+  // center the list on wide screens and keep a comfortable gutter on phones
+  const sidePadding = Math.max(gutter, (width - contentMaxWidth) / 2 + gutter);
 
-  return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>{leagueName}</Text>
+  /** Each list row is one line of the card grid (1 card on phones, 2-3 on tablets / web). */
+  const gridSections = useMemo(
+    () =>
+      sections.map((section) => {
+        const rows: Match[][] = [];
+        for (let i = 0; i < section.data.length; i += columns) rows.push(section.data.slice(i, i + columns));
+        return { ...section, data: rows };
+      }),
+    [sections, columns]
+  );
+
+  const listHeader = (
+    <View style={styles.headerBlock}>
+      <View style={styles.contextRow}>
+        <View style={styles.contextLeft}>
+          <View style={styles.contextIcon}>
+            <Ionicons name="trophy" size={16} color={colors.onHero} />
+          </View>
+          <View>
+            <Text style={styles.contextLabel}>{t('matches.playingIn')}</Text>
+            <Text style={styles.contextTitle} numberOfLines={1}>{leagueName}</Text>
+          </View>
+        </View>
         {credits != null && (
-          <Text style={styles.headerBalance}>
-            {t('matches.balance')}: {credits.credits}
-          </Text>
+          <View style={styles.balancePill}>
+            <Ionicons name="wallet-outline" size={15} color={colors.primary} />
+            <Text style={styles.balanceText}>{credits.credits}</Text>
+            <Text style={styles.balanceUnit}>{t('common.credits')}</Text>
+          </View>
         )}
       </View>
 
+      {leagues.length > 1 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+          {[[null, matches.length] as [string | null, number], ...chipLeagues].map(([name, count]) => {
+            const active = leagueFilter === name;
+            return (
+              <TouchableOpacity
+                key={name ?? '__all'}
+                style={[styles.chip, active && styles.chipActive]}
+                onPress={() => setLeagueFilter(name)}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.chipText, active && styles.chipTextActive]} numberOfLines={1}>
+                  {name ?? t('matches.allLeagues')}
+                </Text>
+                <View style={[styles.chipCount, active && styles.chipCountActive]}>
+                  <Text style={[styles.chipCountText, active && styles.chipTextActive]}>{count}</Text>
+                </View>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      )}
+
+      {!leagueFilter && allSections.length > 1 && (
+        <TouchableOpacity onPress={toggleAll} style={styles.toggleAll} activeOpacity={0.7}>
+          <Ionicons name={allCollapsed ? 'chevron-expand' : 'chevron-collapse'} size={14} color={colors.primary} />
+          <Text style={styles.toggleAllText}>
+            {allCollapsed ? t('matches.expandAll') : t('matches.collapseAll')}
+          </Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+
+  return (
+    <View style={styles.container}>
       {demoStatus?.enabled && (
         <View style={[styles.banner, !canBet && styles.bannerWaiting]}>
           <Text style={styles.bannerText}>{demoStatus.message}</Text>
@@ -283,71 +336,35 @@ export function MatchesScreen() {
       )}
 
       {loading ? (
-        <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: 24 }} />
+        <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: 48 }} />
       ) : !canBet ? (
         <View style={styles.waitBox}>
           <Text style={styles.waitTitle}>{t('matches.couponClosed')}</Text>
           <Text style={styles.waitText}>{t('matches.couponClosedHint')}</Text>
         </View>
       ) : matches.length === 0 ? (
-        <Text style={styles.empty}>{t('matches.noMatches')}</Text>
+        <View style={styles.emptyBox}>
+          <Ionicons name="football-outline" size={40} color={colors.textLight} />
+          <Text style={styles.empty}>{t('matches.noMatches')}</Text>
+        </View>
       ) : (
         <SectionList
-          ListHeaderComponent={
-            leagues.length > 1 ? (
-              <View>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.chips}
-              >
-                {[[null, matches.length] as [string | null, number], ...chipLeagues].map(([name, count]) => {
-                  const active = leagueFilter === name;
-                  return (
-                    <TouchableOpacity
-                      key={name ?? '__all'}
-                      style={[styles.chip, active && styles.chipActive]}
-                      onPress={() => setLeagueFilter(name)}
-                      activeOpacity={0.8}
-                    >
-                      <Text style={[styles.chipText, active && styles.chipTextActive]} numberOfLines={1}>
-                        {name ?? t('matches.allLeagues')} ({count})
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-              {!leagueFilter && allSections.length > 1 && (
-                <TouchableOpacity onPress={toggleAll} style={styles.toggleAll} activeOpacity={0.7}>
-                  <Text style={styles.toggleAllText}>
-                    {allCollapsed ? t('matches.expandAll') : t('matches.collapseAll')}
-                  </Text>
-                </TouchableOpacity>
-              )}
-              </View>
-            ) : null
-          }
+          sections={gridSections}
+          keyExtractor={(row) => row.map((m) => m.id).join('-')}
+          ListHeaderComponent={listHeader}
           ListEmptyComponent={<Text style={styles.empty}>{t('matches.noMatchesInLeague')}</Text>}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-          sections={sections}
-          keyExtractor={(m) => String(m.id)}
-          contentContainerStyle={{ paddingBottom: listPaddingBottom }}
-          stickySectionHeadersEnabled
+          contentContainerStyle={{ paddingHorizontal: sidePadding, paddingBottom: listPaddingBottom }}
+          stickySectionHeadersEnabled={false}
           renderSectionHeader={({ section }) => {
             const isCollapsed = collapsedKeys.has(section.key);
             return (
               <TouchableOpacity
-                style={styles.sectionHeader}
+                style={[styles.sectionHeader, isCollapsed && styles.sectionHeaderCollapsed]}
                 onPress={() => toggleSection(section.key)}
                 activeOpacity={0.8}
               >
-                {section.logo ? (
-                  <Image source={{ uri: section.logo }} style={styles.leagueLogo} resizeMode="contain" />
-                ) : (
-                  <View style={[styles.leagueLogo, styles.leagueLogoFallback]}>
-                    <Text style={styles.leagueLogoText}>{section.title.charAt(0)}</Text>
-                  </View>
-                )}
+                <TeamAvatar name={section.title} logo={section.logo} size={28} />
                 <View style={styles.sectionTitleBox}>
                   <Text style={styles.sectionTitle} numberOfLines={1}>
                     {section.title}
@@ -358,23 +375,37 @@ export function MatchesScreen() {
                     </Text>
                   )}
                 </View>
-                <Text style={styles.sectionCount}>{t('matches.matchCount', { count: section.total })}</Text>
-                <Text style={styles.chevron}>{isCollapsed ? '▸' : '▾'}</Text>
+                <View style={styles.countBadge}>
+                  <Text style={styles.countBadgeText}>{section.total}</Text>
+                </View>
+                <Ionicons
+                  name={isCollapsed ? 'chevron-down' : 'chevron-up'}
+                  size={18}
+                  color={colors.textMuted}
+                />
               </TouchableOpacity>
             );
           }}
-          renderItem={({ item }) => (
-            <CompactMatchRow
-              match={item}
-              selectedSelection={selections[item.id]}
-              onSelectMl={(option) => handleSelectMl(item, option)}
-              oddsPending={isOddsPending(item)}
-              showCompetition={false}
-              kickoffLabel={formatKickoffLabel(item)}
-              onOpenDetail={() =>
-                navigation.navigate('MatchDetail', { matchId: item.id, couponMode: true })
-              }
-            />
+          renderItem={({ item: row }) => (
+            <View style={styles.gridRow}>
+              {row.map((item) => (
+                <View key={item.id} style={styles.gridCell}>
+                  <CompactMatchRow
+                    match={item}
+                    selectedSelection={selections[item.id]}
+                    onSelectMl={(option) => handleSelectMl(item, option)}
+                    onOpenDetail={() =>
+                      navigation.navigate('MatchDetail', { matchId: item.id, couponMode: true })
+                    }
+                    oddsPending={isOddsPending(item)}
+                    showCompetition={false}
+                  />
+                </View>
+              ))}
+              {Array.from({ length: columns - row.length }).map((_, i) => (
+                <View key={`pad-${i}`} style={styles.gridCell} />
+              ))}
+            </View>
           )}
         />
       )}
@@ -401,16 +432,38 @@ export function MatchesScreen() {
 const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.background },
-    header: {
-      backgroundColor: colors.primary,
-      paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.md,
+    headerBlock: { paddingTop: spacing.md, gap: spacing.md, marginBottom: spacing.xs },
+    contextRow: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
+      backgroundColor: colors.hero,
+      borderRadius: radius.lg,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
     },
-    headerTitle: { color: colors.textInverse, fontWeight: '800', fontSize: 16, flex: 1 },
-    headerBalance: { color: 'rgba(255,255,255,0.85)', fontWeight: '600', fontSize: 12 },
+    contextLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flex: 1 },
+    contextIcon: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      backgroundColor: 'rgba(255,255,255,0.14)',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    contextLabel: { color: colors.onHeroMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6 },
+    contextTitle: { color: colors.onHero, fontSize: 17, fontWeight: '800' },
+    balancePill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      backgroundColor: colors.surface,
+      borderRadius: radius.full,
+      paddingHorizontal: spacing.md,
+      paddingVertical: 6,
+    },
+    balanceText: { fontSize: 15, fontWeight: '800', color: colors.primary },
+    balanceUnit: { fontSize: 11, fontWeight: '600', color: colors.textMuted },
     banner: {
       backgroundColor: colors.successBg,
       padding: spacing.sm,
@@ -420,30 +473,67 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
     },
     bannerWaiting: { backgroundColor: colors.warningBg },
     bannerText: { color: colors.primary, fontWeight: '600', textAlign: 'center', fontSize: 13 },
-    sectionHeader: {
-      backgroundColor: colors.background,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.borderLight,
+    chips: { gap: spacing.sm, paddingRight: spacing.lg },
+    chip: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: spacing.sm,
+      gap: 6,
+      paddingLeft: spacing.md,
+      paddingRight: 6,
+      paddingVertical: 6,
+      borderRadius: radius.full,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+      maxWidth: 240,
     },
-    leagueLogo: { width: 24, height: 24, borderRadius: 4 },
-    leagueLogoFallback: {
+    chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipText: { fontSize: 13, fontWeight: '700', color: colors.text, flexShrink: 1 },
+    chipTextActive: { color: colors.textInverse },
+    chipCount: {
+      minWidth: 22,
+      paddingHorizontal: 6,
+      height: 22,
+      borderRadius: 11,
+      backgroundColor: colors.background,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    chipCountActive: { backgroundColor: 'rgba(255,255,255,0.18)' },
+    chipCountText: { fontSize: 11, fontWeight: '800', color: colors.textSecondary },
+    toggleAll: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end' },
+    toggleAllText: { fontSize: 12, fontWeight: '700', color: colors.primary },
+    sectionHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      paddingVertical: spacing.md,
+      marginTop: spacing.md,
+      marginBottom: spacing.sm,
+    },
+    sectionHeaderCollapsed: {
+      backgroundColor: colors.card,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.borderLight,
+      paddingHorizontal: spacing.md,
+      marginBottom: 0,
+    },
+    sectionTitleBox: { flex: 1 },
+    sectionTitle: { fontSize: 16, fontWeight: '800', color: colors.text },
+    sectionCountry: { fontSize: 12, fontWeight: '600', color: colors.textMuted, marginTop: 1 },
+    countBadge: {
+      minWidth: 26,
+      height: 22,
+      paddingHorizontal: 8,
+      borderRadius: 11,
       backgroundColor: colors.primaryMuted,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    leagueLogoText: { fontSize: 12, fontWeight: '800', color: colors.primary },
-    sectionTitleBox: { flex: 1 },
-    sectionTitle: { fontSize: 14, fontWeight: '800', color: colors.text },
-    sectionCountry: { fontSize: 11, fontWeight: '600', color: colors.textMuted },
-    sectionCount: { fontSize: 11, fontWeight: '700', color: colors.textMuted },
-    chevron: { fontSize: 14, color: colors.textMuted, width: 14, textAlign: 'center' },
-    toggleAll: { alignSelf: 'flex-end', paddingHorizontal: spacing.md, paddingBottom: spacing.xs },
-    toggleAllText: { fontSize: 12, fontWeight: '700', color: colors.primary },
+    countBadgeText: { fontSize: 12, fontWeight: '800', color: colors.primary },
+    gridRow: { flexDirection: 'row', gap: spacing.md, marginBottom: spacing.md },
+    gridCell: { flex: 1, minWidth: 0 },
     waitBox: {
       margin: spacing.lg,
       padding: spacing.lg,
@@ -454,18 +544,6 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
     },
     waitTitle: { fontSize: 18, fontWeight: '700', marginBottom: spacing.sm, color: colors.text },
     waitText: { color: colors.textSecondary, lineHeight: 22 },
-    empty: { color: colors.textLight, marginTop: spacing.xxl, textAlign: 'center' },
-    chips: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: spacing.xs },
-    chip: {
-      paddingHorizontal: spacing.md,
-      paddingVertical: 6,
-      borderRadius: 999,
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.card,
-      maxWidth: 220,
-    },
-    chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-    chipText: { fontSize: 12, fontWeight: '600', color: colors.text },
-    chipTextActive: { color: colors.textInverse },
+    emptyBox: { alignItems: 'center', marginTop: spacing.xxxl, gap: spacing.md },
+    empty: { color: colors.textLight, marginTop: spacing.lg, textAlign: 'center', fontSize: 14 },
   });

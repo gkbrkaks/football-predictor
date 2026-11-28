@@ -1,5 +1,8 @@
 export const tr = {
   common: {
+    today: 'Bugün',
+    tomorrow: 'Yarın',
+    live: 'CANLI',
     back: 'Geri',
     error: 'Hata',
     ok: 'Tamam',
@@ -36,7 +39,7 @@ export const tr = {
   tabs: {
     home: 'Ana Sayfa',
     matches: 'Maçlar',
-    predictions: 'Kuponlarım',
+    predictions: 'Kuponlar',
     leaderboard: 'Sıralama',
     leagues: 'Ligler',
     profile: 'Profil',
@@ -148,6 +151,7 @@ export const tr = {
     stakeLabel: 'Misli (kredi)',
     allOdds: 'Tümü',
     allLeagues: 'Tüm ligler',
+    playingIn: 'Oyun alanı',
     otherLeagues: 'Diğer',
     matchCount: '{{count}} maç',
     expandAll: 'Tümünü aç',

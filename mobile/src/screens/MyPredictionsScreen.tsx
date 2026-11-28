@@ -7,7 +7,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from '../i18n';
+import { displayMarketName } from '../utils/oddsLayout';
 import { radius, spacing, useTheme } from '../theme';
 import { couponService } from '../services/couponService';
 import { demoService, type DemoStatus } from '../services/demoService';
@@ -43,21 +45,38 @@ function isLost(c: Coupon) {
 
 function SelectionLine({ sel, styles }: { sel: CouponSelection; styles: ReturnType<typeof createStyles> }) {
   const { t } = useTranslation();
-  const label = sel.selectionLabel
-    ?? (sel.pick ? `${pickLabel(sel.pick)}` : t('matchDetail.selected'));
-  const oddsSuffix = sel.odds != null ? ` @ ${sel.odds.toFixed(2)}` : '';
-
-  let resultSuffix = '';
-  if (sel.scored) {
-    resultSuffix = sel.points > 0 ? ' ✓' : ' ✗';
-  }
+  const { colors } = useTheme();
+  const raw = sel.selectionLabel ?? (sel.pick ? `${pickLabel(sel.pick)}` : t('matchDetail.selected'));
+  // server labels look like "Match Winner: 1" — show the market once (localized) and the pick as a chip
+  const pick = raw.split(': ').pop()!.replace(/\s*@\s*[\d.]+$/, '');
+  const market = sel.marketName ? displayMarketName(sel.marketName) : null;
+  const won = sel.scored && sel.points > 0;
+  const lost = sel.scored && sel.points === 0 && sel.settlement !== 'VOID' && sel.settlement !== 'PUSH';
 
   return (
-    <Text style={[styles.selectionLine, sel.scored && sel.points === 0 && styles.selectionLost]}>
-      {sel.homeTeam} {t('common.vs')} {sel.awayTeam} → {label}
-      {oddsSuffix}
-      {resultSuffix}
-    </Text>
+    <View style={styles.selRow}>
+      <View style={styles.selMain}>
+        <Text style={[styles.selTeams, lost && styles.selectionLost]} numberOfLines={1}>
+          {sel.homeTeam} – {sel.awayTeam}
+        </Text>
+        <View style={styles.selMeta}>
+          {market && <Text style={styles.selMarket} numberOfLines={1}>{market}</Text>}
+          <View style={styles.selChip}>
+            <Text style={styles.selChipText} numberOfLines={1}>{pick}</Text>
+          </View>
+        </View>
+      </View>
+      {sel.odds != null && <Text style={styles.selOdds}>{sel.odds.toFixed(2)}</Text>}
+      {sel.scored ? (
+        <Ionicons
+          name={won ? 'checkmark-circle' : lost ? 'close-circle' : 'remove-circle'}
+          size={20}
+          color={won ? colors.success : lost ? colors.danger : colors.textLight}
+        />
+      ) : (
+        <Ionicons name="time-outline" size={18} color={colors.textLight} />
+      )}
+    </View>
   );
 }
 
@@ -195,7 +214,6 @@ export function MyPredictionsScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{t('predictions.title')}</Text>
       <Text style={styles.subtitle}>{t('predictions.subtitle')}</Text>
 
       {demoStatus?.enabled && (
@@ -230,7 +248,7 @@ export function MyPredictionsScreen() {
 
 const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
   StyleSheet.create({
-  container: { flex: 1, padding: 16, backgroundColor: colors.background },
+  container: { flex: 1, padding: 16, backgroundColor: colors.background, width: '100%', maxWidth: 760, alignSelf: 'center' },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   title: { fontSize: 22, fontWeight: '700', color: colors.text },
   subtitle: { color: colors.textMuted, marginBottom: 12, marginTop: 4 },
@@ -303,4 +321,12 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
   },
   selectionLine: { fontSize: 13, color: colors.text, lineHeight: 18 },
   selectionLost: { color: colors.danger },
+  selRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 6 },
+  selMain: { flex: 1, minWidth: 0 },
+  selTeams: { fontSize: 14, fontWeight: '700', color: colors.text },
+  selMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 },
+  selMarket: { fontSize: 12, color: colors.textMuted, fontWeight: '600', flexShrink: 1 },
+  selChip: { backgroundColor: colors.selection, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
+  selChipText: { fontSize: 11, fontWeight: '800', color: colors.onSelection },
+  selOdds: { fontSize: 15, fontWeight: '800', color: colors.text, fontVariant: ['tabular-nums'] },
   });

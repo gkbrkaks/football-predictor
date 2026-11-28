@@ -11,7 +11,8 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { LoadingScreen } from '../components/ui';
+import { LoadingScreen, OddsButton, TeamAvatar } from '../components/ui';
+import { formatKickoff } from '../utils/format';
 import { useTranslation } from '../i18n';
 import { radius, spacing, useTheme } from '../theme';
 import { extractError } from '../utils/errors';
@@ -159,18 +160,39 @@ export function MatchDetailScreen() {
         contentContainerStyle={[styles.content, couponMode && styles.contentWithFooter]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.matchHeader}>
-          <Text style={styles.teamLine} numberOfLines={2}>
-            {match.homeTeam} — {match.awayTeam}
-          </Text>
-          <Text style={styles.kickoff}>
-            {new Date(match.kickoffAt).toLocaleString(dateLocale, {
-              day: 'numeric',
-              month: 'short',
-              hour: '2-digit',
-              minute: '2-digit',
-            })}
-          </Text>
+        <View style={styles.readable}>
+        <View style={styles.hero}>
+          {!!match.competitionName && (
+            <View style={styles.heroLeague}>
+              <TeamAvatar name={match.competitionName} logo={match.competitionLogo} size={18} />
+              <Text style={styles.heroLeagueText} numberOfLines={1}>
+                {match.competitionCountry ? `${match.competitionCountry} · ` : ''}
+                {match.competitionName}
+              </Text>
+            </View>
+          )}
+          <View style={styles.heroTeams}>
+            <View style={styles.heroTeam}>
+              <TeamAvatar name={match.homeTeam} logo={match.homeLogo} size={52} />
+              <Text style={styles.heroTeamName} numberOfLines={2}>{match.homeTeam}</Text>
+            </View>
+            <View style={styles.heroCenter}>
+              {match.status === 'LIVE' || match.status === 'FINISHED' ? (
+                <Text style={styles.heroScore}>
+                  {match.homeScore ?? 0} - {match.awayScore ?? 0}
+                </Text>
+              ) : (
+                <Text style={styles.heroVs}>{t('common.vs').toUpperCase()}</Text>
+              )}
+              <View style={styles.heroTime}>
+                <Text style={styles.heroTimeText}>{formatKickoff(match.kickoffAt, dateLocale, t)}</Text>
+              </View>
+            </View>
+            <View style={styles.heroTeam}>
+              <TeamAvatar name={match.awayTeam} logo={match.awayLogo} size={52} />
+              <Text style={styles.heroTeamName} numberOfLines={2}>{match.awayTeam}</Text>
+            </View>
+          </View>
         </View>
 
         <ScrollView
@@ -228,10 +250,12 @@ export function MatchDetailScreen() {
             />
           ))
         )}
+        </View>
       </ScrollView>
 
       {couponMode && !locked && (
         <View style={styles.footer}>
+          <View style={styles.footerInner}>
           {selectedOption ? (
             <View style={styles.footerPick}>
               <Text style={styles.footerPickLabel} numberOfLines={1}>
@@ -251,6 +275,7 @@ export function MatchDetailScreen() {
               {existingSelection ? t('matchDetail.updateCoupon') : t('matchDetail.addToCoupon')}
             </Text>
           </TouchableOpacity>
+          </View>
         </View>
       )}
     </View>
@@ -284,10 +309,10 @@ function MarketSection({
     <View style={styles.marketCard}>
       <TouchableOpacity style={styles.marketHeader} onPress={onToggle} activeOpacity={0.8}>
         <View style={styles.marketHeaderLeft}>
-          <View style={styles.marketBadge}>
-            <Text style={styles.marketBadgeText}>{Math.min(count, 9)}</Text>
-          </View>
           <Text style={styles.marketTitle}>{market.displayName}</Text>
+          <View style={styles.marketBadge}>
+            <Text style={styles.marketBadgeText}>{count}</Text>
+          </View>
         </View>
         <Ionicons
           name={collapsed ? 'chevron-down' : 'chevron-up'}
@@ -368,24 +393,16 @@ function OddsCell({
   wide?: boolean;
 }) {
   return (
-    <TouchableOpacity
-      style={[
-        styles.oddsCell,
-        wide && styles.oddsCellWide,
-        selected && styles.oddsCellSelected,
-        locked && styles.disabled,
-      ]}
-      disabled={locked}
-      onPress={onPress}
-      activeOpacity={0.85}
-    >
-      <Text style={[styles.oddsValue, selected && styles.oddsValueSelected]}>
-        {option.odds.toFixed(2)}
-      </Text>
-      <View style={[styles.oddsLabelBar, selected && styles.oddsLabelBarSelected]}>
-        <Text style={[styles.oddsLabel, selected && styles.oddsLabelSelected]}>{label}</Text>
-      </View>
-    </TouchableOpacity>
+    <View style={wide ? styles.cellWide : styles.cell}>
+      <OddsButton
+        label={label}
+        odds={option.odds}
+        previousOdds={option.previousOdds}
+        selected={selected}
+        disabled={locked}
+        onPress={onPress}
+      />
+    </View>
   );
 }
 
@@ -395,7 +412,6 @@ function PairCell({
   selected,
   locked,
   onPress,
-  styles,
 }: {
   label: string;
   option: OddsOption;
@@ -405,19 +421,15 @@ function PairCell({
   styles: ReturnType<typeof createStyles>;
 }) {
   return (
-    <View style={styles.pairRow}>
-      <Text style={styles.pairLabel}>{label}</Text>
-      <TouchableOpacity
-        style={[styles.pairOddsBtn, selected && styles.oddsCellSelected, locked && styles.disabled]}
-        disabled={locked}
-        onPress={onPress}
-        activeOpacity={0.85}
-      >
-        <Text style={[styles.pairOddsValue, selected && styles.oddsValueSelected]}>
-          {option.odds.toFixed(2)}
-        </Text>
-      </TouchableOpacity>
-    </View>
+    <OddsButton
+      layout="inline"
+      label={label}
+      odds={option.odds}
+      previousOdds={option.previousOdds}
+      selected={selected}
+      disabled={locked}
+      onPress={onPress}
+    />
   );
 }
 
@@ -425,50 +437,47 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
   StyleSheet.create({
     root: { flex: 1, backgroundColor: colors.background },
     container: { flex: 1 },
-    content: { paddingBottom: spacing.lg },
-    contentWithFooter: { paddingBottom: 88 },
-    matchHeader: {
-      backgroundColor: colors.card,
-      paddingVertical: spacing.sm,
-      paddingHorizontal: spacing.md,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.borderLight,
+    content: { paddingBottom: spacing.xl },
+    contentWithFooter: { paddingBottom: 110 },
+    readable: { width: '100%', maxWidth: 760, alignSelf: 'center', paddingHorizontal: spacing.lg, gap: spacing.md, paddingTop: spacing.md },
+    hero: {
+      backgroundColor: colors.hero,
+      borderRadius: radius.xl,
+      paddingVertical: spacing.lg,
+      paddingHorizontal: spacing.lg,
+      gap: spacing.md,
     },
-    teamLine: { fontSize: 14, fontWeight: '700', color: colors.text, textAlign: 'center' },
-    kickoff: { fontSize: 11, color: colors.textMuted, marginTop: 2, textAlign: 'center' },
-    filterRow: {
-      paddingHorizontal: spacing.sm,
-      paddingVertical: spacing.sm,
-      gap: spacing.xs,
+    heroLeague: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+    heroLeagueText: { color: colors.onHeroMuted, fontSize: 12, fontWeight: '700' },
+    heroTeams: { flexDirection: 'row', alignItems: 'center' },
+    heroTeam: { flex: 1, alignItems: 'center', gap: spacing.sm },
+    heroTeamName: { color: colors.onHero, fontSize: 15, fontWeight: '800', textAlign: 'center' },
+    heroCenter: { alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm },
+    heroVs: { color: colors.onHeroMuted, fontSize: 16, fontWeight: '800', letterSpacing: 1 },
+    heroScore: { color: colors.onHero, fontSize: 28, fontWeight: '800' },
+    heroTime: {
+      backgroundColor: 'rgba(255,255,255,0.14)',
+      borderRadius: radius.full,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
     },
+    heroTimeText: { color: colors.onHero, fontSize: 12, fontWeight: '700' },
+    filterRow: { gap: spacing.sm },
     filterChip: {
-      paddingHorizontal: spacing.md,
-      paddingVertical: 6,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: 8,
       borderRadius: radius.full,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.card,
-      marginRight: spacing.xs,
     },
-    filterChipActive: {
-      borderColor: colors.primary,
-      backgroundColor: colors.primaryMuted,
-    },
-    filterChipText: { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
-    filterChipTextActive: { color: colors.primary },
-    emptyOdds: {
-      color: colors.textLight,
-      textAlign: 'center',
-      marginTop: spacing.xxl,
-      paddingHorizontal: spacing.lg,
-    },
-    oddsLoadingBox: {
-      alignItems: 'center',
-      paddingVertical: spacing.xl,
-      gap: spacing.sm,
-    },
-    oddsLoadingText: { color: colors.textMuted, fontSize: 13 },
-    oddsLoadingHint: { color: colors.textLight, fontSize: 11, textAlign: 'center', paddingHorizontal: spacing.lg },
+    filterChipActive: { borderColor: colors.primary, backgroundColor: colors.primary },
+    filterChipText: { fontSize: 13, fontWeight: '700', color: colors.textSecondary },
+    filterChipTextActive: { color: colors.textInverse },
+    emptyOdds: { color: colors.textLight, textAlign: 'center', marginTop: spacing.xxl },
+    oddsLoadingBox: { alignItems: 'center', paddingVertical: spacing.xxl, gap: spacing.sm },
+    oddsLoadingText: { color: colors.textMuted, fontSize: 14, fontWeight: '600' },
+    oddsLoadingHint: { color: colors.textLight, fontSize: 12, textAlign: 'center' },
     oddsErrorBox: { alignItems: 'center', paddingVertical: spacing.xxl, gap: spacing.md },
     oddsErrorText: { color: colors.textMuted, fontSize: 14, textAlign: 'center' },
     retryBtn: {
@@ -480,9 +489,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
     retryBtnText: { color: colors.textInverse, fontWeight: '700' },
     marketCard: {
       backgroundColor: colors.card,
-      marginHorizontal: spacing.md,
-      marginBottom: spacing.sm,
-      borderRadius: radius.md,
+      borderRadius: radius.lg,
       borderWidth: 1,
       borderColor: colors.borderLight,
       overflow: 'hidden',
@@ -491,115 +498,62 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingHorizontal: spacing.sm,
-      paddingVertical: spacing.sm,
-      backgroundColor: colors.surface,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
     },
-    marketHeaderLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flex: 1 },
+    marketHeaderLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1 },
     marketBadge: {
-      width: 18,
-      height: 18,
-      borderRadius: 3,
-      backgroundColor: colors.private,
+      minWidth: 22,
+      height: 20,
+      paddingHorizontal: 6,
+      borderRadius: 10,
+      backgroundColor: colors.background,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    marketBadgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
-    marketTitle: { fontSize: 13, fontWeight: '700', color: colors.text, flex: 1 },
-    marketBody: { padding: spacing.xs, gap: spacing.xs },
+    marketBadgeText: { color: colors.textMuted, fontSize: 11, fontWeight: '800' },
+    marketTitle: { fontSize: 15, fontWeight: '800', color: colors.text },
+    marketBody: { paddingHorizontal: spacing.md, paddingBottom: spacing.md, gap: spacing.sm },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
     grid3: {},
     grid2: {},
-    oddsCell: {
-      width: '31%',
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: radius.sm,
-      overflow: 'hidden',
-      backgroundColor: colors.card,
-    },
-    oddsCellWide: { width: '48%' },
-    oddsCellSelected: {
-      borderColor: colors.primary,
-      borderWidth: 2,
-    },
-    oddsValue: {
-      fontSize: 14,
-      fontWeight: '800',
-      color: colors.text,
-      textAlign: 'center',
-      paddingVertical: 6,
-      backgroundColor: colors.card,
-    },
-    oddsValueSelected: { color: colors.primary },
-    oddsLabelBar: {
-      backgroundColor: colors.background,
-      paddingVertical: 6,
-      alignItems: 'center',
-      borderTopWidth: 1,
-      borderTopColor: colors.borderLight,
-    },
-    oddsLabelBarSelected: { backgroundColor: colors.primaryMuted },
-    oddsLabel: { fontSize: 11, fontWeight: '600', color: colors.textSecondary },
-    oddsLabelSelected: { color: colors.primary },
-    pairBlock: {
-      flexDirection: 'row',
-      gap: spacing.sm,
-    },
-    pairRow: {
-      flex: 1,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      borderWidth: 1,
-      borderColor: colors.borderLight,
-      borderRadius: radius.sm,
-      paddingLeft: spacing.md,
-      paddingVertical: spacing.xs,
-      backgroundColor: colors.card,
-    },
-    pairLabel: { fontSize: 13, fontWeight: '600', color: colors.text, flex: 1 },
-    pairOddsBtn: {
-      minWidth: 64,
-      paddingVertical: spacing.sm,
-      paddingHorizontal: spacing.md,
-      borderLeftWidth: 1,
-      borderLeftColor: colors.borderLight,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    pairOddsValue: { fontSize: 15, fontWeight: '800', color: colors.text },
+    cell: { flexBasis: '30%', flexGrow: 1, flexDirection: 'row' },
+    cellWide: { flexBasis: '45%', flexGrow: 1, flexDirection: 'row' },
+    pairBlock: { flexDirection: 'row', gap: spacing.sm },
     footer: {
-      flexDirection: 'row',
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
       alignItems: 'center',
-      gap: spacing.sm,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
       backgroundColor: colors.surface,
       borderTopWidth: 1,
       borderTopColor: colors.borderLight,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
     },
+    footerInner: { width: '100%', maxWidth: 760, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
     footerPick: {
       flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.sm,
-      backgroundColor: '#F5C400',
-      borderRadius: radius.sm,
-      paddingHorizontal: spacing.sm,
-      paddingVertical: 8,
+      backgroundColor: colors.selection,
+      borderRadius: radius.md,
+      paddingHorizontal: spacing.md,
+      paddingVertical: 10,
     },
-    footerPickLabel: { flex: 1, fontSize: 12, fontWeight: '700', color: '#1a1a1a' },
-    footerPickOdds: { fontSize: 14, fontWeight: '800', color: '#1a1a1a' },
-    footerHint: { flex: 1, fontSize: 12, color: colors.textMuted },
+    footerPickLabel: { flex: 1, fontSize: 13, fontWeight: '800', color: colors.onSelection },
+    footerPickOdds: { fontSize: 15, fontWeight: '800', color: colors.onSelection },
+    footerHint: { flex: 1, fontSize: 13, color: colors.textMuted },
     footerBtn: {
       backgroundColor: colors.primary,
       borderRadius: radius.md,
-      paddingVertical: spacing.sm,
-      paddingHorizontal: spacing.lg,
+      paddingVertical: 12,
+      paddingHorizontal: spacing.xl,
       alignItems: 'center',
     },
     footerBtnDisabled: { opacity: 0.45 },
-    footerBtnText: { color: colors.textInverse, fontWeight: '700', fontSize: 14 },
+    footerBtnText: { color: colors.textInverse, fontWeight: '800', fontSize: 15 },
     disabled: { opacity: 0.45 },
   });

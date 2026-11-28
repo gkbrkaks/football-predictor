@@ -4,6 +4,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme';
 import { radius, shadows, spacing } from '../../theme';
 
+export { TeamAvatar } from './TeamAvatar';
+export { ResponsiveContainer } from './Responsive';
+export { OddsButton } from './OddsButton';
+
 export function LoadingScreen() {
   const { colors } = useTheme();
   return (

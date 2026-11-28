@@ -2,6 +2,9 @@ import type { TranslationSchema } from './tr';
 
 export const en: TranslationSchema = {
   common: {
+    today: 'Today',
+    tomorrow: 'Tomorrow',
+    live: 'LIVE',
     back: 'Back',
     error: 'Error',
     ok: 'OK',
@@ -150,6 +153,7 @@ export const en: TranslationSchema = {
     stakeLabel: 'Stake (credits)',
     allOdds: 'All',
     allLeagues: 'All leagues',
+    playingIn: 'Playing in',
     otherLeagues: 'Other',
     matchCount: '{{count}} matches',
     expandAll: 'Expand all',

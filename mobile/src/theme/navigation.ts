@@ -32,7 +32,7 @@ export function getScreenOptions(
   return {
     headerStyle: { backgroundColor: colors.surface },
     headerTintColor: colors.primary,
-    headerTitleStyle: { fontWeight: '700', fontSize: 17, color: colors.text },
+    headerTitleStyle: { fontWeight: '800', fontSize: 18, color: colors.text },
     headerShadowVisible: false,
     headerBackTitle: backTitle,
     headerBackButtonDisplayMode: 'default',
@@ -47,10 +47,14 @@ export function getTabBarOptions(
   colors: ColorPalette,
   bottomInset: number
 ): BottomTabNavigationOptions {
-  const bottomPad = bottomInset > 0 ? bottomInset : Platform.OS === 'ios' ? 24 : 10;
-  const tabBarHeight = 50 + bottomPad;
+  // Room for icon (24) + label (14) + padding; the old 50px clipped labels on some devices / web.
+  const bottomPad = bottomInset > 0 ? bottomInset : Platform.OS === 'ios' ? 20 : 8;
+  const tabBarHeight = 66 + bottomPad;
 
   return {
+    headerStyle: { backgroundColor: colors.surface },
+    headerShadowVisible: false,
+    headerTitleStyle: { fontWeight: '800', fontSize: 18, color: colors.text },
     tabBarActiveTintColor: colors.primary,
     tabBarInactiveTintColor: colors.textLight,
     tabBarHideOnKeyboard: true,
@@ -58,21 +62,25 @@ export function getTabBarOptions(
       backgroundColor: colors.tabBar,
       borderTopColor: colors.tabBarBorder,
       borderTopWidth: 1,
-      paddingTop: 4,
+      paddingTop: 6,
       paddingBottom: bottomPad,
       height: tabBarHeight,
     },
     tabBarLabelStyle: {
       fontSize: 10,
-      fontWeight: '600',
-      marginTop: 1,
-      marginBottom: 2,
+      lineHeight: 13,
+      fontWeight: '700',
+      marginTop: 3,
+      // never let the label be squeezed by the icon container (it was clipped to ~7px)
+      flexShrink: 0,
     },
     tabBarIconStyle: {
-      marginTop: 2,
+      flexGrow: 0,
+      flexShrink: 0,
     },
     tabBarItemStyle: {
-      paddingVertical: 0,
+      paddingVertical: 4,
+      justifyContent: 'center',
     },
   };
 }

@@ -157,7 +157,7 @@ export function LeaderboardScreen() {
 
 function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
   return StyleSheet.create({
-    container: { flex: 1, padding: spacing.lg, backgroundColor: colors.background },
+    container: { flex: 1, padding: spacing.lg, backgroundColor: colors.background, width: '100%', maxWidth: 760, alignSelf: 'center' },
     periodSection: { marginBottom: spacing.sm },
     filterLabel: {
       fontSize: 12,

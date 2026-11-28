@@ -35,6 +35,12 @@ function normalizeMarket(name: string): string {
   return name.toLowerCase();
 }
 
+/** 1X2 / match winner market (as opposed to double chance, handicap, ...). */
+export function isMatchWinnerMarket(marketName: string): boolean {
+  const n = normalizeMarket(marketName);
+  return n === 'ml' || n === 'match winner' || n.includes('match result') || n === '1x2' || n === 'full time result';
+}
+
 export function marketCategory(marketName: string): MarketFilter {
   const n = normalizeMarket(marketName);
   if (n === 'ml' || n.includes('match result') || n.includes('match winner') || n.includes('1x2') || n.includes('double chance')) {
@@ -63,6 +69,7 @@ export function displayMarketName(marketName: string): string {
   if (n === 'correct score' || n === 'exact score') return 'Doğru Skor';
   if (n.includes('both teams') || n.includes('btts')) return 'Karşılıklı Gol';
   if (n.includes('asian handicap') || n.includes('spread')) return 'Handikap';
+  if (n === 'goals over/under' || n === 'totals') return 'Toplam Gol Alt/Üst';
   if (n.includes('over') || n.includes('under') || n.includes('total')) {
     if (n.includes('first') || n.includes('1st') || n.includes('half')) {
       return 'İlk Yarı Gol Alt/Üst';
@@ -137,10 +144,16 @@ export function shortOutcomeLabel(marketName: string, option: OddsOption): strin
   }
   if (option.outcome === 'over') return `${formatLine(option.lineValue)} Üst`;
   if (option.outcome === 'under') return `${formatLine(option.lineValue)} Alt`;
-  if (option.outcome === 'home') return '1';
-  if (option.outcome === 'away') return '2';
+  if (option.outcome === '1x') return '1X';
+  if (option.outcome === '12') return '12';
+  if (option.outcome === 'x2') return 'X2';
+  const line = option.lineValue && !/^\d+-\d+$/.test(option.lineValue) ? ` (${option.lineValue})` : '';
+  if (option.outcome === 'home') return `1${line}`;
+  if (option.outcome === 'away') return `2${line}`;
   if (option.outcome === 'draw') return 'X';
-  return option.label;
+  if (/^\d+-\d+$/.test(option.outcome)) return option.outcome;
+  // provider labels look like "Evet @ 1.72": never repeat the price next to the price
+  return option.label.replace(/\s*@\s*[\d.]+$/, '');
 }
 
 export function prepareDisplayMarkets(markets: OddsMarketGroup[]): DisplayMarket[] {

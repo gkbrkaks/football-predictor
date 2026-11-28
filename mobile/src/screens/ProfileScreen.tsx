@@ -257,7 +257,7 @@ function SocialButton({
 const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
   StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.lg, paddingBottom: 40 },
+  content: { padding: spacing.lg, paddingBottom: 40, width: '100%', maxWidth: 760, alignSelf: 'center' },
   profileHeader: { alignItems: 'center', marginBottom: spacing.md },
   username: { fontSize: 22, fontWeight: '800', textAlign: 'center', marginTop: spacing.md, color: colors.text },
   email: { color: colors.textSecondary, textAlign: 'center', marginTop: 4, fontSize: 14 },
