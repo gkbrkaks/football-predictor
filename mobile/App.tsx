@@ -48,7 +48,7 @@ function TabIcon({ name, focused, color }: { name: TabIcon; focused: boolean; co
   // Plain icon: the tab bar gives the icon a fixed-size slot, anything larger (e.g. a pill
   // background) gets clipped on iOS/Android.
   const outline = `${name}-outline` as TabIcon;
-  return <Ionicons name={focused ? name : outline} size={24} color={color} />;
+  return <Ionicons name={focused ? name : outline} size={22} color={color} />;
 }
 
 function MatchesNavigator() {

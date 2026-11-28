@@ -47,9 +47,11 @@ export function getTabBarOptions(
   colors: ColorPalette,
   bottomInset: number
 ): BottomTabNavigationOptions {
-  // Room for icon (24) + label (14) + padding; the old 50px clipped labels on some devices / web.
-  const bottomPad = bottomInset > 0 ? bottomInset : Platform.OS === 'ios' ? 20 : 8;
-  const tabBarHeight = 66 + bottomPad;
+  const isWeb = Platform.OS === 'web';
+  const bottomPad = bottomInset > 0 ? bottomInset : Platform.OS === 'ios' ? 24 : 10;
+  // Native: the layout that is known to render correctly on iOS/Android. Do not add flex /
+  // justify tweaks to the item, icon or label here: they clip the icons on devices.
+  const tabBarHeight = (isWeb ? 62 : 50) + bottomPad;
 
   return {
     headerStyle: { backgroundColor: colors.surface },
@@ -62,21 +64,19 @@ export function getTabBarOptions(
       backgroundColor: colors.tabBar,
       borderTopColor: colors.tabBarBorder,
       borderTopWidth: 1,
-      paddingTop: 6,
+      paddingTop: 4,
       paddingBottom: bottomPad,
       height: tabBarHeight,
     },
-    tabBarLabelStyle: {
-      fontSize: 10,
-      lineHeight: 13,
-      fontWeight: '700',
-      marginTop: 3,
-      // never let the label be squeezed by the icon container (it was clipped to ~7px)
-      flexShrink: 0,
+    tabBarLabelStyle: isWeb
+      ? // react-native-web lets the label shrink to a few px inside the item; keep its height
+        { fontSize: 10, lineHeight: 13, fontWeight: '700', marginTop: 3, flexShrink: 0 }
+      : { fontSize: 10, fontWeight: '600', marginTop: 1, marginBottom: 2 },
+    tabBarIconStyle: {
+      marginTop: 2,
     },
     tabBarItemStyle: {
-      paddingVertical: 4,
-      justifyContent: 'center',
+      paddingVertical: 0,
     },
   };
 }
