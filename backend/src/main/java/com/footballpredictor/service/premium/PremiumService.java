@@ -281,6 +281,15 @@ public class PremiumService {
      * @return the saved subscription, or null when it cannot be attributed to a user
      */
     Subscription apply(StoreSubscriptionState state, User verifyingUser) {
+        if (state.familyShared()) {
+            // Family Sharing is off for our products; ignore it even if it gets switched on by mistake
+            if (verifyingUser != null) {
+                throw new ApiException("Aile paylaşımıyla gelen abonelikler desteklenmiyor. Premium için kendi "
+                        + "hesabınla abone olmalısın.", HttpStatus.BAD_REQUEST, "FAMILY_SHARING_NOT_SUPPORTED");
+            }
+            log.warn("Ignoring family-shared Apple subscription {}", state.storeId());
+            return null;
+        }
         List<String> allowed = state.platform() == StorePlatform.APPLE
                 ? properties.getApple().getProductIds()
                 : properties.getGoogle().getProductIds();

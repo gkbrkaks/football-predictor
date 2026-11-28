@@ -142,6 +142,8 @@ Limitler `premium.free-limits.*` ile değiştirilebilir. Limit aşılınca API `
 5. `APPLE_BUNDLE_ID` ve `APPLE_APP_APPLE_ID` (App Information → Apple ID, sayısal) değerlerini gir.
 6. Abonelik açıklaması, Kullanım Koşulları ve Gizlilik Politikası linkleri zorunlu (uygulamada `EXPO_PUBLIC_TERMS_URL`, `EXPO_PUBLIC_PRIVACY_URL`).
 
+**Aile paylaşımı:** her iki üründe **Family Sharing kapalı** kalmalı. Backend aile üyesi üzerinden gelen abonelikleri zaten kabul etmez.
+
 **7 günlük ücretsiz deneme (sadece yıllık plan):** `premium.yearly` → Subscription Prices → Introductory Offers → **Free**, süre **1 week**, tüm ülkeler. Apple denemeyi her Apple ID için abonelik grubu başına bir kez verir.
 
 ### Google Play Console

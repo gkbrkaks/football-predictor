@@ -27,6 +27,8 @@ public record StoreSubscriptionState(
         String replacesStoreId,
         boolean needsAcknowledge,
         /** Current period is a free trial (introductory offer). */
-        boolean inTrial
+        boolean inTrial,
+        /** Apple Family Sharing: purchased by another family member (not supported). */
+        boolean familyShared
 ) {
 }

@@ -6,6 +6,7 @@ import com.apple.itunes.storekit.model.AutoRenewStatus;
 import com.apple.itunes.storekit.model.Environment;
 import com.apple.itunes.storekit.model.JWSRenewalInfoDecodedPayload;
 import com.apple.itunes.storekit.model.JWSTransactionDecodedPayload;
+import com.apple.itunes.storekit.model.InAppOwnershipType;
 import com.apple.itunes.storekit.model.LastTransactionsItem;
 import com.apple.itunes.storekit.model.OfferDiscountType;
 import com.apple.itunes.storekit.model.OfferType;
@@ -159,6 +160,7 @@ public class AppleStoreClient {
                 .expiresAt(expires)
                 .environment(env.name())
                 .accountToken(tx.getAppAccountToken() != null ? tx.getAppAccountToken().toString() : null)
+                .familyShared(tx.getInAppOwnershipType() == InAppOwnershipType.FAMILY_SHARED)
                 .inTrial(tx.getOfferType() == OfferType.INTRODUCTORY_OFFER
                         && tx.getOfferDiscountType() == OfferDiscountType.FREE_TRIAL)
                 .build();

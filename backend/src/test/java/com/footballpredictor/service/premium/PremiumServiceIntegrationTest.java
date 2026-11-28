@@ -104,6 +104,17 @@ class PremiumServiceIntegrationTest {
     }
 
     @Test
+    void familySharedPurchaseDoesNotGrantPremium() {
+        when(appleClient.fetch("tx-f")).thenReturn(StoreSubscriptionState.builder()
+                .platform(StorePlatform.APPLE).storeId("orig-f").productId("premium.monthly")
+                .status(SubscriptionStatus.ACTIVE).expiresAt(Instant.now().plus(30, ChronoUnit.DAYS))
+                .familyShared(true).build());
+        assertThatThrownBy(() -> premiumService.verifyApple(alice, "tx-f"))
+                .extracting(e -> ((ApiException) e).getCode()).isEqualTo("FAMILY_SHARING_NOT_SUPPORTED");
+        assertThat(premiumService.isPremium(alice)).isFalse();
+    }
+
+    @Test
     void receiptOfAnotherAccountIsRejected() {
         UUID aliceToken = premiumService.accountToken(alice);
         when(appleClient.fetch("tx-a")).thenReturn(apple("orig-a", aliceToken.toString(), SubscriptionStatus.ACTIVE,
