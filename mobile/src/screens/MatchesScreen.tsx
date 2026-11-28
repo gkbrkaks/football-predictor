@@ -17,7 +17,7 @@ import { CouponBottomSheet } from '../components/CouponBottomSheet';
 import { useCouponSubmit } from '../hooks/useCouponSubmit';
 import { demoService, type DemoStatus } from '../services/demoService';
 import { matchService } from '../services/matchService';
-import { initCouponDraft, useCouponDraft } from '../stores/couponDraft';
+import { clearCouponSelections, initCouponDraft, useCouponDraft } from '../stores/couponDraft';
 import type { CouponContext, Match, OddsOption } from '../types';
 import type { MatchesStackParamList, RootStackParamList } from '../navigation/types';
 import { oddsOptionToSelection } from '../utils/couponSelection';
@@ -422,6 +422,7 @@ export function MatchesScreen() {
           submitting={submitting}
           onStakeChange={setStake}
           onRemove={removeSelection}
+          onClear={clearCouponSelections}
           onConfirm={handleConfirm}
         />
       )}

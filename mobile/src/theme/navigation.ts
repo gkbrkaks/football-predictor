@@ -74,10 +74,6 @@ export function getTabBarOptions(
       // never let the label be squeezed by the icon container (it was clipped to ~7px)
       flexShrink: 0,
     },
-    tabBarIconStyle: {
-      flexGrow: 0,
-      flexShrink: 0,
-    },
     tabBarItemStyle: {
       paddingVertical: 4,
       justifyContent: 'center',

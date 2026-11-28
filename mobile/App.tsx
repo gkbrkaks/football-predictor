@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -46,20 +45,10 @@ const LeaguesStack = createNativeStackNavigator<LeaguesStackParamList>();
 type TabIcon = keyof typeof Ionicons.glyphMap;
 
 function TabIcon({ name, focused, color }: { name: TabIcon; focused: boolean; color: string }) {
-  const { colors } = useTheme();
+  // Plain icon: the tab bar gives the icon a fixed-size slot, anything larger (e.g. a pill
+  // background) gets clipped on iOS/Android.
   const outline = `${name}-outline` as TabIcon;
-  return (
-    <View
-      style={{
-        paddingHorizontal: 12,
-        paddingVertical: 2,
-        borderRadius: 999,
-        backgroundColor: focused ? colors.primaryMuted : 'transparent',
-      }}
-    >
-      <Ionicons name={focused ? name : outline} size={22} color={color} />
-    </View>
-  );
+  return <Ionicons name={focused ? name : outline} size={24} color={color} />;
 }
 
 function MatchesNavigator() {
