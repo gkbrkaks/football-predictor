@@ -68,6 +68,8 @@ class ApiFootballClientTest {
         assertThat(upcoming.getKickoffAt()).isEqualTo(Instant.parse("2026-11-29T17:00:00Z"));
         assertThat(upcoming.getCompetitionName()).isEqualTo("Süper Lig");
         assertThat(upcoming.getCompetitionSeason()).isEqualTo(2026);
+        assertThat(upcoming.getCompetitionLogo()).endsWith("/leagues/203.png");
+        assertThat(upcoming.getCompetitionFlag()).endsWith("/flags/tr.svg");
         assertThat(upcoming.getHomeLogo()).endsWith("/645.png");
 
         // after extra time, bets are settled on the 90-minute score (1-1), not 2-1

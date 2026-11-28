@@ -95,6 +95,11 @@ export interface Match {
   mlOdds?: MlOddsSummary | null;
   competitionName?: string | null;
   competitionCountry?: string | null;
+  competitionId?: string | null;
+  competitionLogo?: string | null;
+  competitionFlag?: string | null;
+  /** Position in the configured league list (lower first). */
+  competitionOrder?: number | null;
   homeLogo?: string | null;
   awayLogo?: string | null;
 }

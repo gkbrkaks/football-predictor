@@ -33,6 +33,9 @@ public class MatchService {
     private final MatchOddsStore matchOddsStore;
     private final com.footballpredictor.config.ActiveDataProvider activeProvider;
 
+    @org.springframework.beans.factory.annotation.Value("#{'${football.data.api-football.leagues:}'.split(',')}")
+    private List<String> configuredLeagues = List.of();
+
     /** Bettable list: upcoming matches of the active provider within the odds window (+ ones live right now). */
     static final Duration UPCOMING_WINDOW = Duration.ofHours(72);
     static final Duration LIVE_LOOKBACK = Duration.ofHours(3);
@@ -110,9 +113,26 @@ public class MatchService {
                 .mlOdds(extractMlOdds(match))
                 .competitionName(match.getCompetitionName())
                 .competitionCountry(match.getCompetitionCountry())
+                .competitionId(match.getCompetitionExternalId())
+                .competitionLogo(match.getCompetitionLogo())
+                .competitionFlag(match.getCompetitionFlag())
+                .competitionOrder(competitionOrder(match.getCompetitionExternalId()))
                 .homeLogo(match.getHomeLogo())
                 .awayLogo(match.getAwayLogo())
                 .build();
+    }
+
+    /** Leagues are shown in the order they are configured (football.data.api-football.leagues). */
+    private Integer competitionOrder(String competitionId) {
+        if (competitionId == null) {
+            return null;
+        }
+        for (int i = 0; i < configuredLeagues.size(); i++) {
+            if (competitionId.equals(configuredLeagues.get(i).trim())) {
+                return i;
+            }
+        }
+        return null;
     }
 
     private MlOddsSummaryResponse extractMlOdds(Match match) {

@@ -24,6 +24,11 @@ public class MatchResponse {
     private MlOddsSummaryResponse mlOdds;
     private String competitionName;
     private String competitionCountry;
+    private String competitionId;
+    private String competitionLogo;
+    private String competitionFlag;
+    /** Position of the league in the configured league list (lower = shown first); null if not configured. */
+    private Integer competitionOrder;
     private String homeLogo;
     private String awayLogo;
 }

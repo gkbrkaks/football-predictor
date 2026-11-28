@@ -11,6 +11,10 @@ interface Props {
   onOpenDetail: () => void;
   /** Odds are being fetched in the background: show a spinner instead of "-". */
   oddsPending?: boolean;
+  /** Hide the league line when rows are already grouped under a league header. */
+  showCompetition?: boolean;
+  /** Overrides the default kickoff text (e.g. to include the weekday). */
+  kickoffLabel?: string;
 }
 
 type MlSide = 'home' | 'draw' | 'away';
@@ -27,6 +31,8 @@ export function CompactMatchRow({
   onSelectMl,
   onOpenDetail,
   oddsPending = false,
+  showCompetition = true,
+  kickoffLabel,
 }: Props) {
   const { t, dateLocale } = useTranslation();
   const { colors } = useTheme();
@@ -94,7 +100,7 @@ export function CompactMatchRow({
   return (
     <View style={[styles.row, selectedSelection && styles.rowSelected]}>
       <TouchableOpacity style={styles.infoArea} onPress={onOpenDetail} activeOpacity={0.85}>
-        {!!match.competitionName && (
+        {showCompetition && !!match.competitionName && (
           <Text style={styles.competition} numberOfLines={1}>
             {match.competitionCountry ? `${match.competitionCountry} · ` : ''}
             {match.competitionName}
@@ -104,7 +110,7 @@ export function CompactMatchRow({
           <Text style={styles.teams} numberOfLines={1}>
             {match.homeTeam} - {match.awayTeam}
           </Text>
-          <Text style={styles.time}>{kickoff}</Text>
+          <Text style={styles.time}>{kickoffLabel ?? kickoff}</Text>
         </View>
       </TouchableOpacity>
 

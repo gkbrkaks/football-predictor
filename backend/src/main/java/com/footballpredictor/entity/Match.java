@@ -80,6 +80,13 @@ public class Match {
     @Column(name = "competition_season")
     private Integer competitionSeason;
 
+    @Column(name = "competition_logo", length = 255)
+    private String competitionLogo;
+
+    /** Country flag of the competition (null for international competitions). */
+    @Column(name = "competition_flag", length = 255)
+    private String competitionFlag;
+
     @Column(name = "home_logo", length = 255)
     private String homeLogo;
 

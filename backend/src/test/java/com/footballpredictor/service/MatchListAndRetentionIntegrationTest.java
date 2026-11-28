@@ -22,7 +22,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(properties = "football.sync.enabled=false")
+@SpringBootTest(properties = {"football.sync.enabled=false", "football.data.api-football.leagues=39, 203"})
 @ActiveProfiles("test")
 @Transactional
 class MatchListAndRetentionIntegrationTest {
@@ -38,6 +38,9 @@ class MatchListAndRetentionIntegrationTest {
     @Test
     void listShowsOnlyActiveProviderWithinWindowWithMlOdds() {
         Match own = save("mock", "l-1", Instant.now().plus(5, ChronoUnit.HOURS));
+        own.setCompetitionExternalId("203");
+        own.setCompetitionName("Süper Lig");
+        matchRepository.save(own);
         save("legacy", "l-2", Instant.now().plus(5, ChronoUnit.HOURS));     // previous provider
         save("mock", "l-3", Instant.now().plus(5, ChronoUnit.DAYS));        // outside 72h window
         matchOddsStore.persist(own, List.of(OddsMarketGroupResponse.builder().marketName("Match Winner")
@@ -47,6 +50,7 @@ class MatchListAndRetentionIntegrationTest {
 
         assertThat(list).extracting(MatchResponse::getId).containsExactly(own.getId());
         assertThat(list.get(0).getMlOdds().getHome().getOdds()).isEqualByComparingTo("1.80");
+        assertThat(list.get(0).getCompetitionOrder()).isEqualTo(1); // 203 is 2nd in the configured list
     }
 
     @Test

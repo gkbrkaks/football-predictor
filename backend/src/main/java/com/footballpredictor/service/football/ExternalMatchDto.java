@@ -24,6 +24,8 @@ public class ExternalMatchDto {
     private String competitionName;
     private String competitionCountry;
     private Integer competitionSeason;
+    private String competitionLogo;
+    private String competitionFlag;
     private String homeLogo;
     private String awayLogo;
 }

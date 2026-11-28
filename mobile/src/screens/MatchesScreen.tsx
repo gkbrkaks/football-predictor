@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   RefreshControl,
   ScrollView,
   SectionList,
@@ -26,10 +27,20 @@ import { radius, spacing, useTheme } from '../theme';
 
 type Route = RouteProp<MatchesStackParamList & RootStackParamList, 'MatchesList' | 'CouponMatches'>;
 
-type MatchSection = {
+type LeagueSection = {
+  key: string;
   title: string;
+  country?: string | null;
+  logo?: string | null;
+  order: number;
+  firstKickoff: number;
+  total: number;
   data: Match[];
 };
+
+function leagueKey(m: Match): string {
+  return m.competitionId ?? m.competitionName ?? '__other';
+}
 
 const FAST_POLL_MS = 5_000;
 const SLOW_POLL_MS = 30_000;
@@ -73,6 +84,7 @@ export function MatchesScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [leagueFilter, setLeagueFilter] = useState<string | null>(null);
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   /** When we first saw each match without odds (to time out the spinner). */
   const missingSince = useRef<Map<number, number>>(new Map());
 
@@ -151,25 +163,59 @@ export function MatchesScreen() {
     [matches, leagueFilter]
   );
 
-  const sections = useMemo((): MatchSection[] => {
-    const groups = new Map<string, Match[]>();
+  /** One section per league: configured order first, then by earliest kickoff. Matches by kickoff. */
+  const allSections = useMemo((): LeagueSection[] => {
+    const groups = new Map<string, LeagueSection>();
     for (const match of visibleMatches) {
-      const day = new Date(match.kickoffAt).toLocaleDateString(dateLocale, {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-      });
-      const time = new Date(match.kickoffAt).toLocaleTimeString(dateLocale, {
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-      const key = `${day} · ${time}`;
-      const list = groups.get(key) ?? [];
-      list.push(match);
-      groups.set(key, list);
+      const key = leagueKey(match);
+      const kickoff = new Date(match.kickoffAt).getTime();
+      let section = groups.get(key);
+      if (!section) {
+        section = {
+          key,
+          title: match.competitionName ?? t('matches.otherLeagues'),
+          country: match.competitionCountry,
+          logo: match.competitionLogo,
+          order: match.competitionOrder ?? Number.MAX_SAFE_INTEGER,
+          firstKickoff: kickoff,
+          total: 0,
+          data: [],
+        };
+        groups.set(key, section);
+      }
+      section.data.push(match);
+      section.total += 1;
+      section.firstKickoff = Math.min(section.firstKickoff, kickoff);
     }
-    return Array.from(groups.entries()).map(([title, data]) => ({ title, data }));
-  }, [visibleMatches, dateLocale]);
+    const list = Array.from(groups.values());
+    for (const section of list) {
+      section.data.sort((a, b) => new Date(a.kickoffAt).getTime() - new Date(b.kickoffAt).getTime());
+    }
+    return list.sort(
+      (a, b) => a.order - b.order || a.firstKickoff - b.firstKickoff || a.title.localeCompare(b.title)
+    );
+  }, [visibleMatches, t]);
+
+  const sections = useMemo(
+    () => allSections.map((section) => (collapsed[section.key] ? { ...section, data: [] } : section)),
+    [allSections, collapsed]
+  );
+
+  const toggleSection = (key: string) =>
+    setCollapsed((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  const allCollapsed = allSections.length > 0 && allSections.every((sec) => collapsed[sec.key]);
+  const toggleAll = () =>
+    setCollapsed(allCollapsed ? {} : Object.fromEntries(allSections.map((sec) => [sec.key, true])));
+
+  const formatKickoffLabel = (match: Match) =>
+    new Date(match.kickoffAt).toLocaleString(dateLocale, {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
 
   const handleSelectMl = (match: Match, option: OddsOption) => {
     if (match.predictionLocked || match.submitted) return;
@@ -219,6 +265,7 @@ export function MatchesScreen() {
         <SectionList
           ListHeaderComponent={
             leagues.length > 1 ? (
+              <View>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -240,6 +287,14 @@ export function MatchesScreen() {
                   );
                 })}
               </ScrollView>
+              {!leagueFilter && allSections.length > 1 && (
+                <TouchableOpacity onPress={toggleAll} style={styles.toggleAll} activeOpacity={0.7}>
+                  <Text style={styles.toggleAllText}>
+                    {allCollapsed ? t('matches.expandAll') : t('matches.collapseAll')}
+                  </Text>
+                </TouchableOpacity>
+              )}
+              </View>
             ) : null
           }
           ListEmptyComponent={<Text style={styles.empty}>{t('matches.noMatchesInLeague')}</Text>}
@@ -248,17 +303,44 @@ export function MatchesScreen() {
           keyExtractor={(m) => String(m.id)}
           contentContainerStyle={{ paddingBottom: listPaddingBottom }}
           stickySectionHeadersEnabled
-          renderSectionHeader={({ section }) => (
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>{section.title}</Text>
-            </View>
-          )}
+          renderSectionHeader={({ section }) => {
+            const isCollapsed = !!collapsed[section.key];
+            return (
+              <TouchableOpacity
+                style={styles.sectionHeader}
+                onPress={() => toggleSection(section.key)}
+                activeOpacity={0.8}
+              >
+                {section.logo ? (
+                  <Image source={{ uri: section.logo }} style={styles.leagueLogo} resizeMode="contain" />
+                ) : (
+                  <View style={[styles.leagueLogo, styles.leagueLogoFallback]}>
+                    <Text style={styles.leagueLogoText}>{section.title.charAt(0)}</Text>
+                  </View>
+                )}
+                <View style={styles.sectionTitleBox}>
+                  <Text style={styles.sectionTitle} numberOfLines={1}>
+                    {section.title}
+                  </Text>
+                  {!!section.country && (
+                    <Text style={styles.sectionCountry} numberOfLines={1}>
+                      {section.country}
+                    </Text>
+                  )}
+                </View>
+                <Text style={styles.sectionCount}>{t('matches.matchCount', { count: section.total })}</Text>
+                <Text style={styles.chevron}>{isCollapsed ? '▸' : '▾'}</Text>
+              </TouchableOpacity>
+            );
+          }}
           renderItem={({ item }) => (
             <CompactMatchRow
               match={item}
               selectedSelection={selections[item.id]}
               onSelectMl={(option) => handleSelectMl(item, option)}
               oddsPending={isOddsPending(item)}
+              showCompetition={false}
+              kickoffLabel={formatKickoffLabel(item)}
               onOpenDetail={() =>
                 navigation.navigate('MatchDetail', { matchId: item.id, couponMode: true })
               }
@@ -314,8 +396,24 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
       paddingVertical: spacing.sm,
       borderBottomWidth: 1,
       borderBottomColor: colors.borderLight,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
     },
-    sectionTitle: { fontSize: 12, fontWeight: '700', color: colors.textMuted },
+    leagueLogo: { width: 24, height: 24, borderRadius: 4 },
+    leagueLogoFallback: {
+      backgroundColor: colors.primaryMuted,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    leagueLogoText: { fontSize: 12, fontWeight: '800', color: colors.primary },
+    sectionTitleBox: { flex: 1 },
+    sectionTitle: { fontSize: 14, fontWeight: '800', color: colors.text },
+    sectionCountry: { fontSize: 11, fontWeight: '600', color: colors.textMuted },
+    sectionCount: { fontSize: 11, fontWeight: '700', color: colors.textMuted },
+    chevron: { fontSize: 14, color: colors.textMuted, width: 14, textAlign: 'center' },
+    toggleAll: { alignSelf: 'flex-end', paddingHorizontal: spacing.md, paddingBottom: spacing.xs },
+    toggleAllText: { fontSize: 12, fontWeight: '700', color: colors.primary },
     waitBox: {
       margin: spacing.lg,
       padding: spacing.lg,

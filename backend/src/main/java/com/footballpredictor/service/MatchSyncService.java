@@ -133,6 +133,8 @@ public class MatchSyncService {
             match.setCompetitionName(dto.getCompetitionName());
             match.setCompetitionCountry(dto.getCompetitionCountry());
             match.setCompetitionSeason(dto.getCompetitionSeason());
+            match.setCompetitionLogo(dto.getCompetitionLogo());
+            match.setCompetitionFlag(dto.getCompetitionFlag());
         }
         if (dto.getHomeLogo() != null) {
             match.setHomeLogo(dto.getHomeLogo());

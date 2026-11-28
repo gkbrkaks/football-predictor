@@ -45,7 +45,7 @@ public final class ApiFootballDtos {
     public record Status(@JsonProperty("long") String longName, @JsonProperty("short") String shortCode, Integer elapsed) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record League(Long id, String name, String country, String logo, Integer season) {}
+    public record League(Long id, String name, String country, String logo, String flag, Integer season, String round) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Teams(Team home, Team away) {}

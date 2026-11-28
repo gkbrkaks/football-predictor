@@ -128,7 +128,9 @@ public class ApiFootballProvider implements FootballDataProvider {
             builder.competitionExternalId(String.valueOf(item.league().id()))
                     .competitionName(item.league().name())
                     .competitionCountry(item.league().country())
-                    .competitionSeason(item.league().season());
+                    .competitionSeason(item.league().season())
+                    .competitionLogo(item.league().logo())
+                    .competitionFlag(item.league().flag());
         }
 
         if (status == MatchStatus.FINISHED) {

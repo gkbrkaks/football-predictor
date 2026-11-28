@@ -7,7 +7,7 @@
   "response": [
     {
       "fixture": {"id": 1001, "date": "2026-11-29T17:00:00+00:00", "status": {"long": "Not Started", "short": "NS", "elapsed": null}},
-      "league": {"id": 203, "name": "Süper Lig", "country": "Turkey", "logo": "https://media.api-sports.io/football/leagues/203.png", "season": 2026},
+      "league": {"id": 203, "name": "Süper Lig", "country": "Turkey", "logo": "https://media.api-sports.io/football/leagues/203.png", "flag": "https://media.api-sports.io/flags/tr.svg", "season": 2026, "round": "Regular Season - 14"},
       "teams": {"home": {"id": 645, "name": "Galatasaray", "logo": "https://media.api-sports.io/football/teams/645.png"},
                 "away": {"id": 611, "name": "Fenerbahçe", "logo": "https://media.api-sports.io/football/teams/611.png"}},
       "goals": {"home": null, "away": null},
