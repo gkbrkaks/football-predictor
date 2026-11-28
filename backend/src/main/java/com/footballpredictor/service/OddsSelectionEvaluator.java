@@ -2,127 +2,144 @@ package com.footballpredictor.service;
 
 import com.footballpredictor.entity.CouponSelection;
 import com.footballpredictor.entity.Match;
-import com.footballpredictor.enums.PredictionPick;
+import com.footballpredictor.enums.MarketType;
+import com.footballpredictor.enums.SettlementResult;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.util.Locale;
+import java.util.function.DoubleFunction;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
+/**
+ * Settles a single coupon selection from the full-time (regular time) score.
+ * Unknown markets/outcomes are VOID (stake returned) instead of silently lost.
+ */
 @Component
 public class OddsSelectionEvaluator {
 
-    public boolean isWon(CouponSelection selection, Match match) {
+    private static final Pattern SCORE = Pattern.compile("^(\\d+)\\s*[-:]\\s*(\\d+)$");
+
+    public SettlementResult settle(CouponSelection selection, Match match) {
+        if (match.getStatus() != null && match.getStatus().isVoid()) {
+            return SettlementResult.VOID;
+        }
         if (match.getHomeScore() == null || match.getAwayScore() == null) {
-            return false;
+            return SettlementResult.VOID;
         }
-
-        String market = selection.getMarketName() != null
-                ? selection.getMarketName().toLowerCase()
-                : "";
-        String outcome = selection.getOutcome() != null
-                ? selection.getOutcome().toLowerCase()
-                : "";
-
-        if (market.contains("correct score")) {
-            return evaluateCorrectScore(outcome, match);
-        }
-        if (isMlMarket(market)) {
-            return evaluateMl(outcome, match);
-        }
-        if (market.contains("handicap") || market.contains("spread")) {
-            return evaluateHandicap(outcome, selection.getLineValue(), match);
-        }
-        if (market.contains("over") || market.contains("under") || market.contains("total")) {
-            return evaluateTotals(outcome, selection.getLineValue(), match);
-        }
-        if (market.contains("both teams") || market.contains("btts")) {
-            return evaluateBtts(outcome, match);
-        }
-
-        if (selection.getPick() != null) {
-            return selection.getPick() == match.getResult();
-        }
-
-        return false;
+        return settle(selection.getMarketName(), selection.getOutcome(), selection.getLineValue(),
+                match.getHomeScore(), match.getAwayScore());
     }
 
-    private boolean evaluateMl(String outcome, Match match) {
-        PredictionPick result = match.getResult();
-        if (result == null) {
-            return false;
-        }
-        return switch (outcome) {
-            case "home" -> result == PredictionPick.H;
-            case "draw" -> result == PredictionPick.D;
-            case "away" -> result == PredictionPick.A;
-            default -> false;
+    public SettlementResult settle(String marketName, String rawOutcome, String lineValue, int home, int away) {
+        String outcome = rawOutcome == null ? "" : rawOutcome.trim().toLowerCase(Locale.ROOT);
+
+        return switch (MarketType.classify(marketName)) {
+            case MATCH_WINNER -> matchWinner(outcome, home, away);
+            case DOUBLE_CHANCE -> doubleChance(outcome, home, away);
+            case OVER_UNDER -> overUnder(outcome, parse(lineValue), home + away);
+            case BOTH_TEAMS_SCORE -> btts(outcome, home, away);
+            case CORRECT_SCORE -> correctScore(outcome, home, away);
+            case ASIAN_HANDICAP -> asianHandicap(outcome, parse(lineValue), home, away);
+            case UNSUPPORTED -> SettlementResult.VOID;
         };
     }
 
-    private boolean evaluateHandicap(String outcome, String lineValue, Match match) {
-        BigDecimal hdp = parseDecimal(lineValue);
-        if (hdp == null) {
-            return false;
-        }
-
-        double adjustedHome = match.getHomeScore() + hdp.doubleValue();
-        double away = match.getAwayScore();
-
+    private SettlementResult matchWinner(String outcome, int home, int away) {
+        String actual = home > away ? "home" : home < away ? "away" : "draw";
         return switch (outcome) {
-            case "home" -> adjustedHome > away;
-            case "away" -> away > adjustedHome;
-            default -> false;
+            case "home", "1", "draw", "x", "away", "2" -> normalize1x2(outcome).equals(actual)
+                    ? SettlementResult.WON : SettlementResult.LOST;
+            default -> SettlementResult.VOID;
         };
     }
 
-    private boolean evaluateTotals(String outcome, String lineValue, Match match) {
-        BigDecimal line = parseDecimal(lineValue);
-        if (line == null) {
-            return false;
-        }
-
-        double total = match.getHomeScore() + match.getAwayScore();
+    private String normalize1x2(String outcome) {
         return switch (outcome) {
-            case "over" -> total > line.doubleValue();
-            case "under" -> total < line.doubleValue();
-            default -> false;
+            case "1" -> "home";
+            case "x" -> "draw";
+            case "2" -> "away";
+            default -> outcome;
         };
     }
 
-    private boolean evaluateBtts(String outcome, Match match) {
-        boolean bothScored = match.getHomeScore() > 0 && match.getAwayScore() > 0;
+    private SettlementResult doubleChance(String outcome, int home, int away) {
+        boolean homeWin = home > away;
+        boolean draw = home == away;
+        boolean awayWin = home < away;
+        Boolean won = switch (outcome.replace(" ", "").replace("/", "")) {
+            case "1x", "homedraw" -> homeWin || draw;
+            case "12", "homeaway" -> homeWin || awayWin;
+            case "x2", "drawaway" -> draw || awayWin;
+            default -> null;
+        };
+        if (won == null) {
+            return SettlementResult.VOID;
+        }
+        return won ? SettlementResult.WON : SettlementResult.LOST;
+    }
+
+    private SettlementResult overUnder(String outcome, BigDecimal line, int totalGoals) {
+        if (line == null || !(outcome.equals("over") || outcome.equals("under"))) {
+            return SettlementResult.VOID;
+        }
+        boolean over = outcome.equals("over");
+        return splitLine(line.doubleValue(), l -> compare(over ? totalGoals - l : l - totalGoals));
+    }
+
+    private SettlementResult asianHandicap(String outcome, BigDecimal line, int home, int away) {
+        if (line == null || !(outcome.equals("home") || outcome.equals("away"))) {
+            return SettlementResult.VOID;
+        }
+        boolean homeSide = outcome.equals("home");
+        return splitLine(line.doubleValue(), l -> {
+            double diff = home + l - away;
+            return compare(homeSide ? diff : -diff);
+        });
+    }
+
+    private SettlementResult btts(String outcome, int home, int away) {
+        boolean both = home > 0 && away > 0;
         return switch (outcome) {
-            case "yes" -> bothScored;
-            case "no" -> !bothScored;
-            default -> false;
+            case "yes" -> both ? SettlementResult.WON : SettlementResult.LOST;
+            case "no" -> both ? SettlementResult.LOST : SettlementResult.WON;
+            default -> SettlementResult.VOID;
         };
     }
 
-    private boolean evaluateCorrectScore(String outcome, Match match) {
-        String[] parts = outcome.split("-");
-        if (parts.length != 2) {
-            return false;
+    private SettlementResult correctScore(String outcome, int home, int away) {
+        Matcher m = SCORE.matcher(outcome);
+        if (!m.matches()) {
+            return SettlementResult.VOID;
         }
-        try {
-            int home = Integer.parseInt(parts[0]);
-            int away = Integer.parseInt(parts[1]);
-            return home == match.getHomeScore() && away == match.getAwayScore();
-        } catch (NumberFormatException e) {
-            return false;
-        }
+        return Integer.parseInt(m.group(1)) == home && Integer.parseInt(m.group(2)) == away
+                ? SettlementResult.WON : SettlementResult.LOST;
     }
 
-    private boolean isMlMarket(String market) {
-        return market.equals("ml")
-                || market.contains("match result")
-                || market.contains("1x2");
+    /** Quarter lines (x.25 / x.75) are split into two half-stakes on the adjacent half/whole lines. */
+    private SettlementResult splitLine(double line, DoubleFunction<SettlementResult> settleAt) {
+        double quarters = line * 4;
+        boolean isQuarter = Math.abs(quarters - Math.rint(quarters)) < 1e-9 && ((long) Math.rint(quarters)) % 2 != 0;
+        if (!isQuarter) {
+            return settleAt.apply(line);
+        }
+        return SettlementResult.combineHalves(settleAt.apply(line - 0.25), settleAt.apply(line + 0.25));
     }
 
-    private BigDecimal parseDecimal(String value) {
+    private SettlementResult compare(double margin) {
+        if (Math.abs(margin) < 1e-9) {
+            return SettlementResult.PUSH;
+        }
+        return margin > 0 ? SettlementResult.WON : SettlementResult.LOST;
+    }
+
+    private BigDecimal parse(String value) {
         if (value == null || value.isBlank()) {
             return null;
         }
         try {
-            return new BigDecimal(value);
+            return new BigDecimal(value.trim().replace("+", ""));
         } catch (NumberFormatException e) {
             return null;
         }

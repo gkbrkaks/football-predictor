@@ -4,6 +4,7 @@ import com.footballpredictor.entity.*;
 import com.footballpredictor.enums.CouponStatus;
 import com.footballpredictor.enums.MatchStatus;
 import com.footballpredictor.enums.NotificationType;
+import com.footballpredictor.enums.SettlementResult;
 import com.footballpredictor.repository.CouponRepository;
 import com.footballpredictor.repository.CouponSelectionRepository;
 import com.footballpredictor.repository.CreditWalletRepository;
@@ -12,6 +13,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 
 @Service
@@ -34,11 +37,30 @@ public class ScoringService {
 
     @Transactional
     public void scoreFinishedMatch(Match match) {
+        if (match.getStatus() != null && match.getStatus().isVoid()) {
+            settleVoidMatch(match);
+            return;
+        }
         if (match.getStatus() != MatchStatus.FINISHED || match.getResult() == null) {
             return;
         }
 
         scoreLegacyPredictions(match);
+        scoreCouponSelections(match);
+    }
+
+    /** Cancelled/abandoned match: every open selection is VOID (stake multiplier 1.0). */
+    @Transactional
+    public void settleVoidMatch(Match match) {
+        List<Prediction> predictions = predictionRepository
+                .findByMatchIdAndSubmittedTrueAndScoredFalse(match.getId());
+        for (Prediction prediction : predictions) {
+            prediction.setLocked(true);
+            prediction.setScored(true);
+            prediction.setPoints(0);
+        }
+        predictionRepository.saveAll(predictions);
+
         scoreCouponSelections(match);
     }
 
@@ -54,7 +76,7 @@ public class ScoringService {
             notificationService.notify(prediction.getUser(), NotificationType.MATCH_RESULT,
                     match.getHomeTeam() + " vs " + match.getAwayTeam(),
                     buildLegacyResultText(match, points),
-                    "{\"matchId\":" + match.getId() + ",\"points\":0}");
+                    "{\"matchId\":" + match.getId() + ",\"points\":" + points + "}");
         }
         predictionRepository.saveAll(predictions);
     }
@@ -64,10 +86,11 @@ public class ScoringService {
 
         for (CouponSelection selection : selections) {
             Coupon coupon = selection.getCoupon();
-            selection.setScored(true);
+            SettlementResult result = oddsSelectionEvaluator.settle(selection, match);
 
-            boolean won = oddsSelectionEvaluator.isWon(selection, match);
-            selection.setPoints(won ? 1 : 0);
+            selection.setScored(true);
+            selection.setSettlement(result);
+            selection.setPoints(result.isWinning() ? 1 : 0);
             coupon.setScoredCount(coupon.getScoredCount() + 1);
 
             couponSelectionRepository.save(selection);
@@ -79,29 +102,35 @@ public class ScoringService {
                 couponRepository.save(coupon);
                 notificationService.notify(coupon.getUser(), NotificationType.MATCH_RESULT,
                         match.getHomeTeam() + " vs " + match.getAwayTeam(),
-                        buildCouponSelectionText(match, won),
+                        buildCouponSelectionText(match, result),
                         "{\"matchId\":" + match.getId() + ",\"couponId\":" + coupon.getId() + "}");
             }
         }
+    }
+
+    /** Combined multiplier of all selections; 0 if any selection lost. */
+    static BigDecimal combinedMultiplier(List<CouponSelection> selections) {
+        BigDecimal product = BigDecimal.ONE;
+        for (CouponSelection selection : selections) {
+            SettlementResult result = selection.getSettlement() != null
+                    ? selection.getSettlement()
+                    : (selection.getPoints() > 0 ? SettlementResult.WON : SettlementResult.LOST);
+            product = product.multiply(result.multiplier(selection.getOdds()));
+        }
+        return product;
     }
 
     private void finalizeCoupon(Coupon coupon, java.time.Instant scoredAt) {
         List<CouponSelection> selections = couponSelectionRepository
                 .findByCouponIdOrderByCreatedAtAsc(coupon.getId());
 
-        boolean allWon = selections.stream().allMatch(s -> s.getPoints() > 0);
-        int totalPoints = 0;
-        if (allWon) {
-            double oddsProduct = 1.0;
-            for (CouponSelection selection : selections) {
-                if (selection.getOdds() != null) {
-                    oddsProduct *= selection.getOdds().doubleValue();
-                }
-            }
-            totalPoints = (int) Math.round(coupon.getStakeAmount() * oddsProduct);
-        }
+        BigDecimal multiplier = combinedMultiplier(selections);
+        int payout = multiplier.multiply(BigDecimal.valueOf(coupon.getStakeAmount()))
+                .setScale(0, RoundingMode.HALF_UP).intValue();
+        boolean won = multiplier.compareTo(BigDecimal.ONE) > 0;
+        boolean lost = multiplier.signum() == 0;
 
-        coupon.setTotalPoints(totalPoints);
+        coupon.setTotalPoints(won ? payout : 0);
         coupon.setStatus(CouponStatus.SCORED);
         coupon.setLocked(true);
         couponRepository.save(coupon);
@@ -109,27 +138,35 @@ public class ScoringService {
         CreditWallet wallet = resolveWallet(coupon);
         User user = coupon.getUser();
 
-        if (allWon) {
+        if (won) {
             periodScoreService.addPointsForLeague(
-                    user, resolveTargetLeague(coupon), totalPoints, scoredAt);
-            creditWalletService.applyCouponWin(wallet, coupon.getStakeAmount(), totalPoints, coupon.getId());
+                    user, resolveTargetLeague(coupon), payout, scoredAt);
+            creditWalletService.applyCouponWin(wallet, coupon.getStakeAmount(), payout, coupon.getId());
 
             boolean anyExact = selections.stream().anyMatch(this::isSelectionExactScore);
-            gamificationService.onPredictionScored(user, totalPoints, anyExact, true);
+            gamificationService.onPredictionScored(user, payout, anyExact, true);
 
             notificationService.notify(user, NotificationType.MATCH_RESULT,
                     "Kupon kazandı!",
-                    "Tüm seçimler tuttu. +" + totalPoints + " sıralama puanı.",
-                    "{\"couponId\":" + coupon.getId() + ",\"points\":" + totalPoints + ",\"won\":true}");
-        } else {
+                    "Kupon tuttu. +" + payout + " sıralama puanı.",
+                    "{\"couponId\":" + coupon.getId() + ",\"points\":" + payout + ",\"won\":true}");
+        } else if (lost) {
             creditWalletService.applyCouponLoss(wallet, coupon.getId());
             gamificationService.onPredictionScored(user, 0, false, false);
 
-            long lostSelections = selections.stream().filter(s -> s.getPoints() == 0).count();
+            long lostSelections = selections.stream()
+                    .filter(s -> s.getSettlement() == SettlementResult.LOST).count();
             notificationService.notify(user, NotificationType.MATCH_RESULT,
                     "Kupon kaybedildi",
                     lostSelections + " seçim tutmadı. Sıralama puanı yok.",
                     "{\"couponId\":" + coupon.getId() + ",\"points\":0,\"won\":false}");
+        } else {
+            // all void/push, or partially returned (half-lost lines): give back what is owed, no ranking points
+            creditWalletService.applyCouponRefund(wallet, payout, coupon.getId());
+            notificationService.notify(user, NotificationType.MATCH_RESULT,
+                    "Kupon iade edildi",
+                    payout + " kredi iade edildi (iptal/iade olan seçimler).",
+                    "{\"couponId\":" + coupon.getId() + ",\"points\":0,\"refund\":" + payout + "}");
         }
     }
 
@@ -187,12 +224,18 @@ public class ScoringService {
                 && prediction.getPredictedAwayScore().equals(match.getAwayScore());
     }
 
-    private String buildCouponSelectionText(Match match, boolean won) {
-        String score = match.getHomeScore() + "-" + match.getAwayScore();
-        if (won) {
-            return "Sonuç " + score + ". Seçim tuttu (kupon tamamlanınca puan hesaplanır).";
+    private String buildCouponSelectionText(Match match, SettlementResult result) {
+        if (match.getStatus() != null && match.getStatus().isVoid()) {
+            return "Maç iptal edildi. Seçim iade (oran 1.00) sayıldı.";
         }
-        return "Sonuç " + score + ". Seçim tutmadı.";
+        String score = match.getHomeScore() + "-" + match.getAwayScore();
+        return switch (result) {
+            case WON -> "Sonuç " + score + ". Seçim tuttu (kupon tamamlanınca puan hesaplanır).";
+            case HALF_WON -> "Sonuç " + score + ". Seçimin yarısı kazandı, yarısı iade.";
+            case HALF_LOST -> "Sonuç " + score + ". Seçimin yarısı kaybetti, yarısı iade.";
+            case PUSH, VOID -> "Sonuç " + score + ". Seçim iade (oran 1.00) sayıldı.";
+            case LOST -> "Sonuç " + score + ". Seçim tutmadı.";
+        };
     }
 
     private String buildLegacyResultText(Match match, int selectionPoints) {

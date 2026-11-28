@@ -2,6 +2,7 @@ package com.footballpredictor.service.odds;
 
 import com.footballpredictor.dto.response.OddsOptionResponse;
 import com.footballpredictor.entity.Match;
+import com.footballpredictor.enums.MarketType;
 import com.footballpredictor.exception.ApiException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -54,6 +55,7 @@ public class OddsQuoteValidator {
         }
 
         OddsOptionResponse option = matchOddsStore.findOption(match, selectionKey)
+                .filter(o -> MarketType.classify(o.getMarketName()).isSupported())
                 .orElseThrow(() -> new ApiException(
                         "Seçtiğin oran artık mevcut değil, kuponu yenile: " + matchLabel(match),
                         HttpStatus.CONFLICT));
@@ -76,8 +78,7 @@ public class OddsQuoteValidator {
 
     /** Returns {home, away} for correct-score selections, otherwise null. */
     public static int[] parseCorrectScore(OddsOptionResponse option) {
-        if (option.getMarketName() == null || !option.getMarketName().toLowerCase().contains("correct score")
-                || option.getOutcome() == null) {
+        if (MarketType.classify(option.getMarketName()) != MarketType.CORRECT_SCORE || option.getOutcome() == null) {
             return null;
         }
         Matcher m = SCORE.matcher(option.getOutcome().trim());

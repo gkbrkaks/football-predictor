@@ -2,6 +2,7 @@ package com.footballpredictor.service.football;
 
 import com.footballpredictor.dto.response.OddsMarketGroupResponse;
 import com.footballpredictor.dto.response.OddsOptionResponse;
+import com.footballpredictor.enums.MarketType;
 import com.footballpredictor.enums.PredictionPick;
 import com.footballpredictor.service.football.oddsapi.OddsEventOdds;
 import com.footballpredictor.service.football.oddsapi.OddsMarket;
@@ -38,6 +39,9 @@ public class OddsOptionParser {
                 OddsMarket market = markets.get(marketIndex);
                 if (market.getName() == null || market.getOdds() == null) {
                     continue;
+                }
+                if (!MarketType.classify(market.getName()).isSupported()) {
+                    continue; // only offer markets we can settle correctly
                 }
 
                 for (int lineIndex = 0; lineIndex < market.getOdds().size(); lineIndex++) {
@@ -180,12 +184,11 @@ public class OddsOptionParser {
     }
 
     private boolean isMlMarket(String marketName) {
-        String n = marketName.toLowerCase();
-        return n.equals("ml") || n.contains("match result") || n.contains("1x2");
+        return MarketType.classify(marketName) == MarketType.MATCH_WINNER;
     }
 
     private boolean isCorrectScoreMarket(String marketName) {
-        return marketName.toLowerCase().contains("correct score");
+        return MarketType.classify(marketName) == MarketType.CORRECT_SCORE;
     }
 
     private BigDecimal toBigDecimal(Object value) {

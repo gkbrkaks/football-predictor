@@ -25,4 +25,5 @@ public class CouponSelectionResponse {
     private Integer predictedAwayScore;
     private int points;
     private boolean scored;
+    private com.footballpredictor.enums.SettlementResult settlement;
 }

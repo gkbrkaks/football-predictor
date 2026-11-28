@@ -56,7 +56,7 @@ public class CouponService {
     @Transactional
     public int purgeExpiredHistory() {
         Instant cutoff = Instant.now().minus(HISTORY_RETENTION_DAYS, ChronoUnit.DAYS);
-        return couponRepository.deleteByCreatedAtBefore(cutoff);
+        return couponRepository.deleteScoredCreatedBefore(cutoff);
     }
 
     @Transactional
@@ -198,6 +198,7 @@ public class CouponService {
                         .predictedAwayScore(s.getPredictedAwayScore())
                         .points(s.getPoints())
                         .scored(s.isScored())
+                        .settlement(s.getSettlement())
                         .build())
                 .toList();
 
@@ -221,6 +222,6 @@ public class CouponService {
         if (coupon.getStatus() != CouponStatus.SCORED) {
             return null;
         }
-        return selections.stream().allMatch(s -> s.getPoints() > 0);
+        return coupon.getTotalPoints() > 0;
     }
 }

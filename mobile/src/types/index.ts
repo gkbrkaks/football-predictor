@@ -1,7 +1,8 @@
 export type PredictionPick = 'H' | 'D' | 'A';
 export type CouponContext = 'GLOBAL' | 'PRIVATE_LEAGUE' | 'PUBLIC_LEAGUE';
 export type CouponStatus = 'SUBMITTED' | 'LOCKED' | 'SCORED';
-export type MatchStatus = 'SCHEDULED' | 'LIVE' | 'FINISHED' | 'CANCELLED';
+export type MatchStatus = 'SCHEDULED' | 'LIVE' | 'FINISHED' | 'POSTPONED' | 'CANCELLED' | 'ABANDONED';
+export type SettlementResult = 'WON' | 'LOST' | 'PUSH' | 'VOID' | 'HALF_WON' | 'HALF_LOST';
 export type LeagueType = 'GLOBAL' | 'PUBLIC' | 'PRIVATE';
 export type LeagueMemberRole = 'OWNER' | 'ADMIN' | 'MEMBER';
 export type PeriodType = 'WEEKLY' | 'MONTHLY' | 'ALL_TIME';
@@ -386,6 +387,7 @@ export interface CouponSelection {
   predictedAwayScore: number | null;
   points: number;
   scored: boolean;
+  settlement?: SettlementResult | null;
 }
 
 export interface Coupon {

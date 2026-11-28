@@ -3,6 +3,7 @@ package com.footballpredictor.service.football;
 import com.footballpredictor.dto.response.MlOddsSummaryResponse;
 import com.footballpredictor.dto.response.OddsMarketGroupResponse;
 import com.footballpredictor.dto.response.OddsOptionResponse;
+import com.footballpredictor.enums.MarketType;
 
 import java.util.Comparator;
 import java.util.List;
@@ -31,11 +32,7 @@ public final class MlOddsExtractor {
     }
 
     private static boolean isMlMarket(OddsMarketGroupResponse group) {
-        if (group.getMarketName() == null) {
-            return false;
-        }
-        String n = group.getMarketName().toLowerCase();
-        return n.equals("ml") || n.contains("match result") || n.contains("1x2");
+        return MarketType.classify(group.getMarketName()) == MarketType.MATCH_WINNER;
     }
 
     private static Optional<OddsOptionResponse> bestOutcome(List<OddsOptionResponse> options, String outcome) {

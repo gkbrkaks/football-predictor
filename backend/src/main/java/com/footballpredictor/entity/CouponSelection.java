@@ -1,6 +1,7 @@
 package com.footballpredictor.entity;
 
 import com.footballpredictor.enums.PredictionPick;
+import com.footballpredictor.enums.SettlementResult;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -67,6 +68,10 @@ public class CouponSelection {
 
     @Column(nullable = false)
     private boolean scored;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 12)
+    private SettlementResult settlement;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

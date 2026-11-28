@@ -16,6 +16,7 @@ public interface MatchRepository extends JpaRepository<Match, Long> {
     List<Match> findByStatusIn(List<MatchStatus> statuses);
     List<Match> findByStatus(MatchStatus status);
     Optional<Match> findByExternalId(String externalId);
+    List<Match> findByStatusInAndKickoffAtBeforeOrderByKickoffAtAsc(List<MatchStatus> statuses, Instant kickoffAt);
     List<Match> findByStatusNotAndKickoffAtBefore(MatchStatus status, Instant kickoffAt);
     List<Match> findBySeasonIdAndMatchWeekAndStatus(Long seasonId, int matchWeek, MatchStatus status);
     long countBySeasonIdAndMatchWeek(Long seasonId, int matchWeek);

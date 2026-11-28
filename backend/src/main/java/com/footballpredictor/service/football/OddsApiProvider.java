@@ -23,7 +23,7 @@ import java.util.Set;
 @Slf4j
 public class OddsApiProvider implements FootballDataProvider {
 
-    private static final Set<String> LISTABLE_STATUSES = Set.of("pending", "live");
+    private static final Set<String> LISTABLE_STATUSES = Set.of("pending", "live", "postponed", "cancelled", "canceled", "abandoned");
 
     private final OddsApiClient client;
 
@@ -143,7 +143,9 @@ public class OddsApiProvider implements FootballDataProvider {
         return switch (apiStatus.toLowerCase()) {
             case "live" -> MatchStatus.LIVE;
             case "settled" -> MatchStatus.FINISHED;
-            case "cancelled" -> MatchStatus.CANCELLED;
+            case "cancelled", "canceled" -> MatchStatus.CANCELLED;
+            case "postponed" -> MatchStatus.POSTPONED;
+            case "abandoned" -> MatchStatus.ABANDONED;
             default -> MatchStatus.SCHEDULED;
         };
     }

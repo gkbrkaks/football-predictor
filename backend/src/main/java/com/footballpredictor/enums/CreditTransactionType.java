@@ -7,5 +7,6 @@ public enum CreditTransactionType {
     COUPON_STAKE,
     COUPON_WIN,
     COUPON_LOSS,
+    COUPON_REFUND,
     ADMIN_ADJUSTMENT
 }

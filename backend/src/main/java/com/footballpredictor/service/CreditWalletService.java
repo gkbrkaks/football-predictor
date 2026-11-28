@@ -95,6 +95,13 @@ public class CreditWalletService {
                 "Kupon #" + couponId + " kaybı", null);
     }
 
+    /** Returns credits when a coupon is (partially) void: all selections void/push or half-lost lines. */
+    @Transactional
+    public void applyCouponRefund(CreditWallet wallet, int amount, Long couponId) {
+        applyDelta(wallet.getId(), Math.max(0, amount), CreditTransactionType.COUPON_REFUND,
+                "Kupon #" + couponId + " iadesi", "coupon-refund-" + couponId);
+    }
+
     @Transactional
     public int applyBonus(CreditWallet wallet, int amount, CreditTransactionType type,
                           String description, String idempotencyKey) {

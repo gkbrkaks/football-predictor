@@ -28,7 +28,10 @@ public class MatchSyncService {
         LocalDate today = LocalDate.now();
         List<ExternalMatchDto> external = footballDataProvider.fetchUpcomingMatches(today, today.plusDays(30));
 
-        List<Match> saved = external.stream().map(this::upsertMatch).toList();
+        List<Match> saved = external.stream()
+                .map(this::upsertMatch)
+                .filter(java.util.Objects::nonNull)
+                .toList();
         log.info("Synced {} matches from odds provider", saved.size());
         return saved;
     }
@@ -65,11 +68,18 @@ public class MatchSyncService {
     }
 
     private Match upsertMatch(ExternalMatchDto dto) {
-        Match match = matchRepository.findByExternalId(dto.getExternalId())
-                .orElse(Match.builder()
-                        .externalId(dto.getExternalId())
-                        .status(MatchStatus.SCHEDULED)
-                        .build());
+        java.util.Optional<Match> existing = matchRepository.findByExternalId(dto.getExternalId());
+        if (existing.isEmpty() && dto.getStatus() != null
+                && (dto.getStatus().isVoid() || dto.getStatus() == MatchStatus.POSTPONED)) {
+            return null; // never import matches that are already off
+        }
+        Match match = existing.orElse(Match.builder()
+                .externalId(dto.getExternalId())
+                .status(MatchStatus.SCHEDULED)
+                .build());
+        if (match.getStatus() != null && match.getStatus().isVoid()) {
+            return match; // cancelled/abandoned is final
+        }
 
         if (match.getStatus() == MatchStatus.FINISHED
                 && match.getHomeScore() != null
@@ -90,7 +100,8 @@ public class MatchSyncService {
             match.setResult(dto.getResult());
         }
         Match saved = matchRepository.save(match);
-        if (saved.getStatus() == MatchStatus.FINISHED && saved.getResult() != null) {
+        if ((saved.getStatus() == MatchStatus.FINISHED && saved.getResult() != null)
+                || saved.getStatus().isVoid()) {
             scoringService.scoreFinishedMatch(saved);
         }
         return saved;

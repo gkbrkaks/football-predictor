@@ -43,6 +43,6 @@ public interface CouponRepository extends JpaRepository<Coupon, Long> {
     List<Coupon> findByUserAndContextOrderByCreatedAtDesc(User user, CouponContext context);
 
     @Modifying
-    @Query("DELETE FROM Coupon c WHERE c.createdAt < :cutoff")
-    int deleteByCreatedAtBefore(@Param("cutoff") Instant cutoff);
+    @Query("DELETE FROM Coupon c WHERE c.createdAt < :cutoff AND c.status = com.footballpredictor.enums.CouponStatus.SCORED")
+    int deleteScoredCreatedBefore(@Param("cutoff") Instant cutoff);
 }
