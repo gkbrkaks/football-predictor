@@ -1,6 +1,8 @@
 package com.footballpredictor.config;
 
+import com.footballpredictor.security.AuthRateLimitFilter;
 import com.footballpredictor.security.InternalApiKeyFilter;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import com.footballpredictor.security.JwtAuthFilter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
@@ -32,6 +34,17 @@ public class SecurityConfig {
     @Value("${app.internal.api-key:}")
     private String internalApiKey;
 
+    @Value("${app.auth.rate-limit-per-minute:10}")
+    private int authRateLimitPerMinute;
+
+    /** JwtAuthFilter is a bean only for injection; keep it out of the servlet chain (it runs in the security chain). */
+    @Bean
+    public FilterRegistrationBean<JwtAuthFilter> jwtAuthFilterRegistration(JwtAuthFilter filter) {
+        FilterRegistrationBean<JwtAuthFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         boolean devProfile = environment.acceptsProfiles(Profiles.of("dev"));
@@ -48,6 +61,8 @@ public class SecurityConfig {
                         .requestMatchers("/h2-console/**").access((a, ctx) ->
                                 new AuthorizationDecision(devProfile))
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
+                        .requestMatchers("/actuator/**").hasRole(InternalApiKeyFilter.ROLE)
                         .requestMatchers("/api/internal/**").hasRole(InternalApiKeyFilter.ROLE)
                         .requestMatchers(HttpMethod.GET, "/api/demo/status").permitAll()
                         .requestMatchers("/api/demo/**").hasRole(InternalApiKeyFilter.ROLE)
@@ -58,7 +73,8 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
-                .addFilterBefore(new InternalApiKeyFilter(internalApiKey), JwtAuthFilter.class);
+                .addFilterBefore(new InternalApiKeyFilter(internalApiKey), JwtAuthFilter.class)
+                .addFilterBefore(new AuthRateLimitFilter(authRateLimitPerMinute), InternalApiKeyFilter.class);
         return http.build();
     }
 

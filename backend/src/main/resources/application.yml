@@ -4,9 +4,9 @@ spring:
   config:
     import: optional:file:.env[.properties]
   datasource:
-    url: jdbc:postgresql://localhost:5432/football_predictor
-    username: postgres
-    password: postgres
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/football_predictor}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -23,9 +23,35 @@ spring:
       mode: never
 
 server:
-  port: 8080
+  port: ${PORT:8080}
+  # honour X-Forwarded-* from a reverse proxy / load balancer
+  forward-headers-strategy: framework
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      # public: status only; details with header X-Internal-Key
+      show-details: when-authorized
+      roles: INTERNAL
+      probes:
+        enabled: true
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: football-predictor-api
+    data-provider: ${football.data.provider}
 
 app:
+  auth:
+    rate-limit-per-minute: 10      # per IP for login/register
   internal:
     # Required header X-Internal-Key for /api/internal/** and POST /api/demo/**. Empty = disabled.
     api-key: ${INTERNAL_API_KEY:}
@@ -91,4 +117,4 @@ football:
 
 logging:
   level:
-    com.footballpredictor: DEBUG
+    com.footballpredictor: INFO

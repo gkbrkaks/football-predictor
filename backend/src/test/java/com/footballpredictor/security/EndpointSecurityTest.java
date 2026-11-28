@@ -35,6 +35,35 @@ class EndpointSecurityTest {
     }
 
     @Test
+    void healthIsPublicMetricsNeedKey() throws Exception {
+        mockMvc.perform(get("/actuator/health")).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.components").doesNotExist());
+        mockMvc.perform(get("/actuator/health").header(InternalApiKeyFilter.HEADER, "test-internal-key"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.components.footballData.details.provider").value("mock"));
+        mockMvc.perform(get("/actuator/metrics")).andExpect(status().isForbidden());
+        mockMvc.perform(get("/actuator/metrics").header(InternalApiKeyFilter.HEADER, "test-internal-key"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void loginIsRateLimitedPerClient() throws Exception {
+        String body = "{\"email\":\"nobody@test.dev\",\"password\":\"wrong-password\"}";
+        int limited = 0;
+        for (int i = 0; i < 12; i++) {
+            int code = mockMvc.perform(post("/api/auth/login")
+                            .with(r -> { r.setRemoteAddr("10.9.9.9"); return r; })
+                            .contentType("application/json").content(body))
+                    .andReturn().getResponse().getStatus();
+            if (code == 429) {
+                limited++;
+            }
+        }
+        org.assertj.core.api.Assertions.assertThat(limited).isEqualTo(2);
+    }
+
+    @Test
     void h2ConsoleClosedOutsideDev() throws Exception {
         mockMvc.perform(get("/h2-console/")).andExpect(status().isForbidden());
     }

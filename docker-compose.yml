@@ -4,12 +4,34 @@ services:
     container_name: football-predictor-db
     environment:
       POSTGRES_DB: football_predictor
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres} -d football_predictor"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Optional: `docker compose --profile api up --build` runs the API in a container too.
+  api:
+    profiles: ["api"]
+    build: ./backend
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/football_predictor
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
 
 volumes:
   pgdata:

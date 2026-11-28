@@ -22,3 +22,7 @@ football:
     enabled: false
   sync:
     odds-interval-ms: 21600000       # 6h — save quota while developing
+
+logging:
+  level:
+    com.footballpredictor: DEBUG
