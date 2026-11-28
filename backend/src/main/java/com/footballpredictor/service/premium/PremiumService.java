@@ -94,6 +94,7 @@ public class PremiumService {
         PremiumStatusResponse.PremiumStatusResponseBuilder builder = PremiumStatusResponse.builder()
                 .premium(premium)
                 .accountToken(accountToken(user).toString())
+                .trialEligible(subscriptions.isEmpty())
                 .privateLeagues(limit(user, LeagueType.PRIVATE, premium))
                 .publicLeagues(limit(user, LeagueType.PUBLIC, premium));
         current.ifPresent(s -> builder
@@ -103,6 +104,7 @@ public class PremiumService {
                 .plan(planOf(s.getProductId()))
                 .expiresAt(s.getExpiresAt())
                 .autoRenew(s.isAutoRenew())
+                .inTrial(s.isInTrial() && s.grantsAccessAt(now))
                 .billingIssue(s.getStatus() == SubscriptionStatus.GRACE_PERIOD
                         || s.getStatus() == SubscriptionStatus.BILLING_RETRY)
                 .manageUrl(manageUrl(s)));
@@ -319,6 +321,7 @@ public class PremiumService {
         s.setStartedAt(state.startedAt() != null ? state.startedAt() : s.getStartedAt());
         s.setExpiresAt(state.expiresAt());
         s.setEnvironment(state.environment());
+        s.setInTrial(state.inTrial());
         s.setLastVerifiedAt(now);
         Subscription saved = subscriptionRepository.save(s);
 

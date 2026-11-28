@@ -187,6 +187,12 @@ export const en: TranslationSchema = {
     makeActiveConfirm: 'Make active',
     readOnlyCount: '{{count}} read-only',
     nextChange: 'Next change: {{date}}',
+    trialBadge: '{{days}}-day free trial',
+    startTrial: 'Start {{days}}-day free trial',
+    thenPrice: 'then {{price}} {{per}}',
+    trialLegal: 'The {{days}}-day free trial is for first-time subscribers only. Unless you cancel at least 24 hours before it ends, you will be charged {{price}} {{per}} and the subscription renews automatically.',
+    trialActive: 'Free trial · {{days}} days left',
+    trialEndsOn: 'Trial ends: {{date}}',
     welcome: 'Premium is active! You can now create and join unlimited leagues.',
   },
   matches: {

@@ -364,6 +364,10 @@ export interface PremiumStatus {
   plan: 'MONTHLY' | 'YEARLY' | null;
   expiresAt: string | null;
   autoRenew: boolean;
+  /** Premium is currently a free trial (expiresAt = trial end). */
+  inTrial?: boolean;
+  /** Never subscribed before: free trial offers may be shown. */
+  trialEligible?: boolean;
   billingIssue: boolean;
   accountToken: string;
   manageUrl: string | null;

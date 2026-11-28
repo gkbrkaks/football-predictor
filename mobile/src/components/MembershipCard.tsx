@@ -46,10 +46,21 @@ export function MembershipCard({ onOpenPremium }: { onOpenPremium: () => void })
           <Text style={styles.detail}>
             {status?.plan === 'YEARLY' ? t('premium.yearly') : t('premium.monthly')} · {store}
           </Text>
-          {expiry && (
-            <Text style={styles.detailMuted}>
-              {status?.autoRenew ? t('premium.renewsOn', { date: expiry }) : t('premium.expiresOn', { date: expiry })}
-            </Text>
+          {status?.inTrial && status.expiresAt ? (
+            <>
+              <Text style={styles.trial}>
+                {t('premium.trialActive', {
+                  days: Math.max(0, Math.ceil((new Date(status.expiresAt).getTime() - Date.now()) / 86_400_000)),
+                })}
+              </Text>
+              {expiry && <Text style={styles.detailMuted}>{t('premium.trialEndsOn', { date: expiry })}</Text>}
+            </>
+          ) : (
+            expiry && (
+              <Text style={styles.detailMuted}>
+                {status?.autoRenew ? t('premium.renewsOn', { date: expiry }) : t('premium.expiresOn', { date: expiry })}
+              </Text>
+            )
           )}
           {!status?.autoRenew && <Text style={styles.detailMuted}>{t('premium.autoRenewOff')}</Text>}
         </View>
@@ -118,6 +129,7 @@ function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
     details: { gap: 2 },
     detail: { fontSize: 15, fontWeight: '700', color: colors.text },
     detailMuted: { fontSize: 13, color: colors.textMuted },
+    trial: { fontSize: 13, fontWeight: '800', color: colors.success },
     warning: { flexDirection: 'row', gap: spacing.sm, backgroundColor: colors.dangerSoft, borderRadius: radius.md, padding: spacing.sm },
     warningText: { flex: 1, fontSize: 12, color: colors.text, lineHeight: 17 },
     limits: { backgroundColor: colors.background, borderRadius: radius.md, padding: spacing.md, gap: 6 },

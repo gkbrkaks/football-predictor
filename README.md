@@ -142,11 +142,14 @@ Limitler `premium.free-limits.*` ile değiştirilebilir. Limit aşılınca API `
 5. `APPLE_BUNDLE_ID` ve `APPLE_APP_APPLE_ID` (App Information → Apple ID, sayısal) değerlerini gir.
 6. Abonelik açıklaması, Kullanım Koşulları ve Gizlilik Politikası linkleri zorunlu (uygulamada `EXPO_PUBLIC_TERMS_URL`, `EXPO_PUBLIC_PRIVACY_URL`).
 
+**7 günlük ücretsiz deneme (sadece yıllık plan):** `premium.yearly` → Subscription Prices → Introductory Offers → **Free**, süre **1 week**, tüm ülkeler. Apple denemeyi her Apple ID için abonelik grubu başına bir kez verir.
+
 ### Google Play Console
 
 1. **Abonelikler:** Monetize → Subscriptions → `premium_monthly` ve `premium_yearly` (her birinde bir base plan). Farklı id → `GOOGLE_PREMIUM_PRODUCTS`.
 2. **Servis hesabı:** Google Cloud'da servis hesabı + JSON anahtar oluştur; Play Console → Users and permissions → bu hesaba "View financial data" ve "Manage orders and subscriptions" yetkisi ver → `GOOGLE_SERVICE_ACCOUNT_PATH`. `GOOGLE_PACKAGE_NAME` = uygulamanın paket adı.
-3. **Gerçek zamanlı bildirimler (RTDN):** Google Cloud Pub/Sub'da bir topic oluştur, `google-play-developer-notifications@system.gserviceaccount.com` hesabına Publisher yetkisi ver; Play Console → Monetization setup → Real-time developer notifications → topic adı. Topic için **push** subscription: `https://SUNUCU/api/store/google/notifications?token=GIZLI_DEGER` → `GOOGLE_RTDN_TOKEN=GIZLI_DEGER`.
+3. **7 günlük ücretsiz deneme (sadece yıllık):** `premium_yearly` → base plan → **Add offer** → Free trial, 7 gün, uygunluk: "New customer acquisition — never had any subscription". Teklif id'sinde `trial` geçmesi önerilir (ör. `yearly-trial-7d`).
+4. **Gerçek zamanlı bildirimler (RTDN):** Google Cloud Pub/Sub'da bir topic oluştur, `google-play-developer-notifications@system.gserviceaccount.com` hesabına Publisher yetkisi ver; Play Console → Monetization setup → Real-time developer notifications → topic adı. Topic için **push** subscription: `https://SUNUCU/api/store/google/notifications?token=GIZLI_DEGER` → `GOOGLE_RTDN_TOKEN=GIZLI_DEGER`.
 
 ### Mobil derleme
 
@@ -155,6 +158,8 @@ Limitler `premium.free-limits.*` ile değiştirilebilir. Limit aşılınca API `
 ```bash
 cd mobile && npx expo prebuild && npx expo run:ios
 ```
+
+Deneme süresince kullanıcı tam premium'dur; deneme ücretli döneme geçmezse salt okunur lig kuralı devreye girer. Uygulama denemeyi sadece daha önce hiç abone olmamış kullanıcıya gösterir (`trialEligible`).
 
 Test: iOS'ta Sandbox hesabı / TestFlight, Android'de Play Console "License testing" hesapları ve internal testing kanalı. Kullanıcının üyelik durumu: Profil → Ayarlar → Üyelik.
 

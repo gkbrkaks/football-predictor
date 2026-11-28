@@ -185,6 +185,12 @@ export const tr = {
     makeActiveConfirm: 'Aktif yap',
     readOnlyCount: '{{count}} salt okunur',
     nextChange: 'Sonraki değişiklik: {{date}}',
+    trialBadge: '{{days}} gün ücretsiz',
+    startTrial: '{{days}} gün ücretsiz dene',
+    thenPrice: 'sonra {{price}} {{per}}',
+    trialLegal: '{{days}} günlük ücretsiz deneme yalnızca ilk abonelikte geçerlidir. Deneme bitmeden en az 24 saat önce iptal etmezsen {{price}} {{per}} ücretlendirilirsin ve abonelik otomatik yenilenir.',
+    trialActive: 'Ücretsiz deneme · {{days}} gün kaldı',
+    trialEndsOn: 'Deneme bitişi: {{date}}',
     welcome: 'Premium aktif! Artık sınırsız lig oluşturup katılabilirsin.',
   },
   matches: {

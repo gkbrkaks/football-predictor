@@ -127,7 +127,25 @@ public class GoogleStoreClient {
                 .accountToken(json.path("externalAccountIdentifiers").path("obfuscatedExternalAccountId").asText(null))
                 .replacesStoreId(json.path("linkedPurchaseToken").asText(null))
                 .needsAcknowledge("ACKNOWLEDGEMENT_STATE_PENDING".equals(json.path("acknowledgementState").asText()))
+                .inTrial(isFreeTrial(item))
                 .build();
+    }
+
+    /** lineItems[].offerPhase.freeTrial (newer API); falls back to a "trial" offer id / tag. */
+    static boolean isFreeTrial(JsonNode item) {
+        if (item.path("offerPhase").has("freeTrial")) {
+            return true;
+        }
+        JsonNode offer = item.path("offerDetails");
+        if (offer.path("offerId").asText("").toLowerCase().contains("trial")) {
+            return true;
+        }
+        for (JsonNode tag : offer.path("offerTags")) {
+            if (tag.asText("").toLowerCase().contains("trial")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static Instant parse(String value) {

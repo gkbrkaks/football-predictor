@@ -22,6 +22,10 @@ public class PremiumStatusResponse {
     private String plan;
     private Instant expiresAt;
     private boolean autoRenew;
+    /** Premium is currently a free trial (expiresAt = trial end). */
+    private boolean inTrial;
+    /** Never subscribed before: free trial offers may be shown. The store has the final word. */
+    private boolean trialEligible;
     /** Payment problem the user should fix in the store (grace period / billing retry). */
     private boolean billingIssue;
     /** Pass to the store with every purchase (iOS appAccountToken / Android obfuscatedAccountId). */

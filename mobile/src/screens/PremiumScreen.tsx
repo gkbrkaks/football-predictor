@@ -59,6 +59,12 @@ export function PremiumScreen() {
   ];
 
   const isPremium = !!status?.premium;
+  // Android only lists offers the user is eligible for; on iOS we also check our own history.
+  const showsTrial = (plan?: { trialDays?: number }) =>
+    !!plan?.trialDays && (Platform.OS === 'android' || status?.trialEligible !== false);
+  const selectedPlan = plans.find((p) => p.productId === selected);
+  const selectedTrial = showsTrial(selectedPlan) ? selectedPlan : undefined;
+  const per = (period?: string) => (period === 'YEARLY' ? t('premium.perYear') : t('premium.perMonth'));
   const expiry = status?.expiresAt
     ? new Date(status.expiresAt).toLocaleDateString(dateLocale, { day: 'numeric', month: 'long', year: 'numeric' })
     : null;
@@ -90,6 +96,13 @@ export function PremiumScreen() {
             <Ionicons name="checkmark-circle" size={22} color={colors.success} />
             <Text style={styles.activeTitle}>{t('premium.active')}</Text>
           </View>
+          {status?.inTrial && status.expiresAt && (
+            <Text style={styles.activeText}>
+              {t('premium.trialActive', {
+                days: Math.max(0, Math.ceil((new Date(status.expiresAt).getTime() - Date.now()) / 86_400_000)),
+              })}
+            </Text>
+          )}
           <Text style={styles.activeText}>
             {status?.plan === 'YEARLY' ? t('premium.yearly') : t('premium.monthly')}
             {expiry ? ` · ${status?.autoRenew ? t('premium.renewsOn', { date: expiry }) : t('premium.expiresOn', { date: expiry })}` : ''}
@@ -122,9 +135,11 @@ export function PremiumScreen() {
                 onPress={() => setSelected(plan.productId)}
                 activeOpacity={0.85}
               >
-                {yearly && (
+                {(yearly || showsTrial(plan)) && (
                   <View style={styles.badge}>
-                    <Text style={styles.badgeText}>{t('premium.bestValue')}</Text>
+                    <Text style={styles.badgeText}>
+                      {showsTrial(plan) ? t('premium.trialBadge', { days: plan.trialDays! }) : t('premium.bestValue')}
+                    </Text>
                   </View>
                 )}
                 <View style={[styles.radio, active && styles.radioActive]}>
@@ -132,6 +147,12 @@ export function PremiumScreen() {
                 </View>
                 <View style={styles.flex}>
                   <Text style={styles.planName}>{yearly ? t('premium.yearly') : t('premium.monthly')}</Text>
+                  {showsTrial(plan) && (
+                    <Text style={styles.planSub}>
+                      {t('premium.trialBadge', { days: plan.trialDays! })} ·{' '}
+                      {t('premium.thenPrice', { price: plan.price, per: per(plan.period) })}
+                    </Text>
+                  )}
                 </View>
                 <Text style={styles.planPrice}>
                   {plan.price}
@@ -155,7 +176,9 @@ export function PremiumScreen() {
           {purchasing ? (
             <ActivityIndicator color={colors.onSelection} />
           ) : (
-            <Text style={styles.primaryText}>{t('premium.subscribe')}</Text>
+            <Text style={styles.primaryText}>
+              {selectedTrial ? t('premium.startTrial', { days: selectedTrial.trialDays! }) : t('premium.subscribe')}
+            </Text>
           )}
         </TouchableOpacity>
       )}
@@ -170,6 +193,15 @@ export function PremiumScreen() {
         </TouchableOpacity>
       )}
 
+      {selectedTrial && !isPremium && (
+        <Text style={styles.legal}>
+          {t('premium.trialLegal', {
+            days: selectedTrial.trialDays!,
+            price: selectedTrial.price,
+            per: per(selectedTrial.period),
+          })}
+        </Text>
+      )}
       <Text style={styles.legal}>{t('premium.legal', { store })}</Text>
       <View style={styles.legalLinks}>
         <Text style={styles.legalLink} onPress={() => Linking.openURL(TERMS_URL)}>
@@ -261,6 +293,7 @@ function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
     radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary },
     planName: { fontSize: 16, fontWeight: '800', color: colors.text },
     planPrice: { fontSize: 17, fontWeight: '800', color: colors.text },
+    planSub: { fontSize: 12, fontWeight: '600', color: colors.success, marginTop: 2 },
     planPer: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
     primaryBtn: {
       backgroundColor: colors.selection,

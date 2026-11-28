@@ -78,6 +78,7 @@ class PremiumServiceIntegrationTest {
         PremiumStatusResponse status = premiumService.verifyApple(alice, "tx-1");
 
         assertThat(status.isPremium()).isTrue();
+        assertThat(status.isTrialEligible()).isFalse(); // has subscribed once: no more trials
         assertThat(status.getPlatform()).isEqualTo("APPLE");
         assertThat(status.getPlan()).isEqualTo("MONTHLY");
         assertThat(status.getPrivateLeagues().getLimit()).isNull();
@@ -85,6 +86,21 @@ class PremiumServiceIntegrationTest {
         leagueService.createLeague(alice, league("Aile", LeagueType.PRIVATE));
         leagueService.createLeague(alice, league("Okul", LeagueType.PRIVATE));
         assertThat(premiumService.status(alice).getPrivateLeagues().getUsed()).isEqualTo(3);
+    }
+
+    @Test
+    void newUserIsTrialEligibleAndTrialIsReported() {
+        assertThat(premiumService.status(alice).isTrialEligible()).isTrue();
+        UUID token = premiumService.accountToken(alice);
+        when(appleClient.fetch("tx-t")).thenReturn(StoreSubscriptionState.builder()
+                .platform(StorePlatform.APPLE).storeId("orig-t").productId("premium.yearly")
+                .status(SubscriptionStatus.ACTIVE).autoRenew(true).inTrial(true)
+                .expiresAt(Instant.now().plus(7, ChronoUnit.DAYS)).accountToken(token.toString()).build());
+
+        PremiumStatusResponse s = premiumService.verifyApple(alice, "tx-t");
+        assertThat(s.isPremium()).isTrue();          // full premium during the trial
+        assertThat(s.isInTrial()).isTrue();
+        assertThat(s.getPlan()).isEqualTo("YEARLY");
     }
 
     @Test

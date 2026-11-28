@@ -83,6 +83,22 @@ class StoreStateMappingTest {
     }
 
     @Test
+    void freeTrialIsDetectedOnBothStores() throws Exception {
+        JWSTransactionDecodedPayload trial = new JWSTransactionDecodedPayload()
+                .originalTransactionId("t").productId("premium.yearly").expiresDate(1L)
+                .offerType(com.apple.itunes.storekit.model.OfferType.INTRODUCTORY_OFFER)
+                .offerDiscountType(com.apple.itunes.storekit.model.OfferDiscountType.FREE_TRIAL);
+        assertThat(AppleStoreClient.toState(Status.ACTIVE, trial, null, Environment.SANDBOX).inTrial()).isTrue();
+        trial.setOfferDiscountType(com.apple.itunes.storekit.model.OfferDiscountType.PAY_UP_FRONT);
+        assertThat(AppleStoreClient.toState(Status.ACTIVE, trial, null, Environment.SANDBOX).inTrial()).isFalse();
+
+        ObjectMapper m = new ObjectMapper();
+        assertThat(GoogleStoreClient.isFreeTrial(m.readTree("{\"offerPhase\":{\"freeTrial\":{}}}"))).isTrue();
+        assertThat(GoogleStoreClient.isFreeTrial(m.readTree("{\"offerDetails\":{\"offerId\":\"yearly-trial-7d\"}}"))).isTrue();
+        assertThat(GoogleStoreClient.isFreeTrial(m.readTree("{\"offerPhase\":{\"basePrice\":{}}}"))).isFalse();
+    }
+
+    @Test
     void planFromProductId() {
         assertThat(PremiumService.planOf("premium.yearly")).isEqualTo("YEARLY");
         assertThat(PremiumService.planOf("premium_monthly")).isEqualTo("MONTHLY");

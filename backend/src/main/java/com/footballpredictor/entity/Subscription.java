@@ -56,6 +56,10 @@ public class Subscription {
     @Column(length = 20)
     private String environment;
 
+    /** Current period is a free trial. */
+    @Column(name = "in_trial", nullable = false)
+    private boolean inTrial;
+
     /** Google upgrade/downgrade issues a new purchase token; the old row points to the new one. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "replaced_by_id")

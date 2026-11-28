@@ -25,7 +25,49 @@ export interface PremiumPlan {
   title: string;
   price: string;
   period: 'MONTHLY' | 'YEARLY';
+  /** Free trial length offered by the store for this plan (Android: only if the user is eligible). */
+  trialDays?: number;
+  /** Android: offer token to buy (the trial offer when there is one). */
+  offerToken?: string;
   raw: Subscription;
+}
+
+type AndroidOffer = {
+  offerToken: string;
+  offerId: string | null;
+  pricingPhases: { pricingPhaseList: { priceAmountMicros: string; billingPeriod: string }[] };
+};
+
+function isoDays(period?: string): number | undefined {
+  const m = period?.match(/^P(\d+)([DWMY])$/);
+  if (!m) return undefined;
+  const n = Number(m[1]);
+  return m[2] === 'D' ? n : m[2] === 'W' ? n * 7 : m[2] === 'M' ? n * 30 : n * 365;
+}
+
+/** Trial days + which offer to buy. Prefers the store's free-trial offer when present. */
+function trialOf(raw: Subscription): { trialDays?: number; offerToken?: string } {
+  const offers = (raw as { subscriptionOfferDetails?: AndroidOffer[] }).subscriptionOfferDetails;
+  if (offers?.length) {
+    for (const offer of offers) {
+      const free = offer.pricingPhases.pricingPhaseList.find((p) => p.priceAmountMicros === '0');
+      if (free) return { trialDays: isoDays(free.billingPeriod), offerToken: offer.offerToken };
+    }
+    // no trial: the base plan offer (no offerId)
+    return { offerToken: (offers.find((o) => !o.offerId) ?? offers[0]).offerToken };
+  }
+  const ios = raw as {
+    introductoryPricePaymentModeIOS?: string;
+    introductoryPriceNumberOfPeriodsIOS?: string;
+    introductoryPriceSubscriptionPeriodIOS?: string;
+  };
+  if (ios.introductoryPricePaymentModeIOS === 'FREETRIAL') {
+    const n = Number(ios.introductoryPriceNumberOfPeriodsIOS ?? '1') || 1;
+    const unit = ios.introductoryPriceSubscriptionPeriodIOS;
+    const perUnit = unit === 'WEEK' ? 7 : unit === 'MONTH' ? 30 : unit === 'YEAR' ? 365 : 1;
+    return { trialDays: n * perUnit };
+  }
+  return {};
 }
 
 interface PremiumContextValue {
@@ -164,6 +206,7 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
             title: (raw as { title?: string }).title ?? raw.productId,
             price: priceOf(raw),
             period: periodOf(raw.productId, raw),
+            ...trialOf(raw),
             raw,
           }))
           .sort((a, b) => (a.period === b.period ? 0 : a.period === 'MONTHLY' ? -1 : 1))
@@ -184,11 +227,9 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
         if (IS_IOS) {
           await requestSubscription({ sku: productId, appAccountToken: accountToken });
         } else {
-          const offer = (plan?.raw as { subscriptionOfferDetails?: { offerToken: string }[] })
-            ?.subscriptionOfferDetails?.[0];
-          if (!offer) throw new Error('Abonelik teklifi bulunamadı');
+          if (!plan?.offerToken) throw new Error('Abonelik teklifi bulunamadı');
           await requestSubscription({
-            subscriptionOffers: [{ sku: productId, offerToken: offer.offerToken }],
+            subscriptionOffers: [{ sku: productId, offerToken: plan.offerToken }],
             obfuscatedAccountIdAndroid: accountToken,
           });
         }

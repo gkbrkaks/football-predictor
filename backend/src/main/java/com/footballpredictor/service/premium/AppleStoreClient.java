@@ -7,6 +7,8 @@ import com.apple.itunes.storekit.model.Environment;
 import com.apple.itunes.storekit.model.JWSRenewalInfoDecodedPayload;
 import com.apple.itunes.storekit.model.JWSTransactionDecodedPayload;
 import com.apple.itunes.storekit.model.LastTransactionsItem;
+import com.apple.itunes.storekit.model.OfferDiscountType;
+import com.apple.itunes.storekit.model.OfferType;
 import com.apple.itunes.storekit.model.ResponseBodyV2DecodedPayload;
 import com.apple.itunes.storekit.model.Status;
 import com.apple.itunes.storekit.model.StatusResponse;
@@ -157,6 +159,8 @@ public class AppleStoreClient {
                 .expiresAt(expires)
                 .environment(env.name())
                 .accountToken(tx.getAppAccountToken() != null ? tx.getAppAccountToken().toString() : null)
+                .inTrial(tx.getOfferType() == OfferType.INTRODUCTORY_OFFER
+                        && tx.getOfferDiscountType() == OfferDiscountType.FREE_TRIAL)
                 .build();
     }
 

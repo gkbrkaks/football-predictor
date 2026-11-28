@@ -25,6 +25,8 @@ public record StoreSubscriptionState(
         String environment,
         String accountToken,
         String replacesStoreId,
-        boolean needsAcknowledge
+        boolean needsAcknowledge,
+        /** Current period is a free trial (introductory offer). */
+        boolean inTrial
 ) {
 }
