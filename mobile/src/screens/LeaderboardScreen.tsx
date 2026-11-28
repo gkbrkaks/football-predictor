@@ -18,6 +18,7 @@ import type { LeaderboardEntry, LeaderboardMe, League, PeriodType } from '../typ
 import { EmptyState, LoadingScreen, SegmentedControl } from '../components/ui';
 import { Ionicons } from '@expo/vector-icons';
 import { radius, spacing } from '../theme';
+import { PremiumBadge } from '../components/PremiumBadge';
 
 function leagueLabel(
   league: League,
@@ -142,9 +143,12 @@ export function LeaderboardScreen() {
                 <View style={[styles.rankCircle, isTop && styles.rankTopCircle]}>
                   <Text style={[styles.rank, isTop && styles.rankTop]}>{item.rank}</Text>
                 </View>
-                <Text style={[styles.name, isMe && styles.nameMe]} numberOfLines={1}>
-                  {item.username}{isMe ? ` · ${t('common.you')}` : ''}
-                </Text>
+                <View style={styles.nameWrap}>
+                  <Text style={[styles.name, isMe && styles.nameMe]} numberOfLines={1}>
+                    {item.username}{isMe ? ` · ${t('common.you')}` : ''}
+                  </Text>
+                  {item.premium && <PremiumBadge size={12} />}
+                </View>
                 <Text style={styles.points}>{item.totalPoints}</Text>
               </View>
             );
@@ -231,7 +235,8 @@ function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
     rankTopCircle: { backgroundColor: colors.accentSoft },
     rank: { fontWeight: '700', color: colors.textSecondary, fontSize: 13 },
     rankTop: { color: colors.accent },
-    name: { flex: 1, fontWeight: '500', color: colors.text },
+    nameWrap: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+    name: { flexShrink: 1, fontWeight: '500', color: colors.text },
     nameMe: { fontWeight: '700', color: colors.primary },
     points: { fontWeight: '700', color: colors.text },
   });

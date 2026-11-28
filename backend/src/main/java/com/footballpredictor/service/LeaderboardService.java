@@ -22,6 +22,7 @@ public class LeaderboardService {
 
     private final UserScoreRepository userScoreRepository;
     private final GlobalLeagueService globalLeagueService;
+    private final com.footballpredictor.service.premium.PremiumBadgeService premiumBadgeService;
 
     @Transactional(readOnly = true)
     public List<LeaderboardEntryResponse> getLeaderboard() {
@@ -45,6 +46,7 @@ public class LeaderboardService {
                     .totalPoints(score.getTotalPoints())
                     .build());
         }
+        premiumBadgeService.mark(entries, LeaderboardEntryResponse::getUserId, LeaderboardEntryResponse::setPremium);
         return entries;
     }
 

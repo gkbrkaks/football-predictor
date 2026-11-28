@@ -14,4 +14,6 @@ public class FriendResponse {
     private String avatarUrl;
     private String publicUserCode;
     private Instant friendsSince;
+    /** Shows the premium badge next to the name. */
+    private boolean premium;
 }

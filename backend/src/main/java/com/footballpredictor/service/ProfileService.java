@@ -27,6 +27,7 @@ public class ProfileService {
     private final NotificationService notificationService;
     private final FriendRequestRepository friendRequestRepository;
     private final BlockedUserRepository blockedUserRepository;
+    private final com.footballpredictor.service.premium.PremiumBadgeService premiumBadgeService;
 
     @Transactional(readOnly = true)
     public ProfileMeResponse getMyProfile(User user) {
@@ -59,6 +60,7 @@ public class ProfileService {
                 .globalRank(rank)
                 .totalPoints(totalPoints)
                 .memberSince(fresh.getCreatedAt())
+                .premium(premiumBadgeService.isPremium(fresh.getId()))
                 .build();
     }
 

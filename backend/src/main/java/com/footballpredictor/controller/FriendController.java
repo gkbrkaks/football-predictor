@@ -24,6 +24,8 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class FriendController {
 
+    private final com.footballpredictor.service.HeadToHeadService headToHeadService;
+
     private final FriendService friendService;
     private final BlockService blockService;
     private final UserSearchService userSearchService;
@@ -46,6 +48,13 @@ public class FriendController {
     @GetMapping("/api/friends/suggestions")
     public List<UserSearchResultResponse> getSuggestions(@AuthenticationPrincipal UserDetails userDetails) {
         return friendService.getFriendSuggestions(currentUserService.requireUser(userDetails), 20);
+    }
+
+    /** Premium: head-to-head comparison with a friend. */
+    @GetMapping("/api/friends/{userId}/head-to-head")
+    public com.footballpredictor.dto.response.HeadToHeadResponse headToHead(
+            @AuthenticationPrincipal UserDetails userDetails, @PathVariable Long userId) {
+        return headToHeadService.compare(currentUserService.requireUser(userDetails), userId);
     }
 
     @GetMapping("/api/friends/{userId}/profile")

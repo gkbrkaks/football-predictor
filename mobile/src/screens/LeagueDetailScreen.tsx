@@ -22,6 +22,7 @@ import { rankingService } from '../services/rankingService';
 import { leagueService } from '../services/leagueService';
 import type { CouponContext, CreditStatus, League, LeagueMember, LeaderboardEntry } from '../types';
 import type { LeaguesStackParamList, RootStackParamList } from '../navigation/types';
+import { PremiumBadge } from '../components/PremiumBadge';
 
 type Route = RouteProp<LeaguesStackParamList & RootStackParamList, 'LeagueDetail'>;
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -228,7 +229,10 @@ export function LeagueDetailScreen() {
             ranking.slice(0, 10).map((e) => (
               <View key={e.userId} style={styles.rankRow}>
                 <Text style={styles.rankNum}>#{e.rank}</Text>
-                <Text style={styles.rankName}>{e.username}</Text>
+                <View style={styles.rankNameWrap}>
+                  <Text style={styles.rankName} numberOfLines={1}>{e.username}</Text>
+                  {e.premium && <PremiumBadge size={11} />}
+                </View>
                 <Text style={styles.rankPts}>{e.totalPoints}p</Text>
               </View>
             ))
@@ -244,6 +248,7 @@ export function LeagueDetailScreen() {
           <View style={{ flex: 1 }}>
             <View style={styles.memberNameRow}>
               <Text style={styles.memberName}>{item.username}</Text>
+              {item.premium && <PremiumBadge size={12} />}
               {item.role === 'OWNER' && (
                 <Ionicons name="ribbon" size={16} color={colors.gold} />
               )}
@@ -313,7 +318,8 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
     borderColor: colors.border,
   },
   rankNum: { width: 36, fontWeight: '700', color: colors.primary },
-  rankName: { flex: 1, color: colors.text },
+  rankNameWrap: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  rankName: { flexShrink: 1, color: colors.text },
   rankPts: { fontWeight: '600', color: colors.text },
   memberRow: {
     padding: spacing.md,

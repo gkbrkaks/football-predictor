@@ -28,6 +28,14 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
                            @Param("statuses") Collection<SubscriptionStatus> statuses,
                            @Param("now") Instant now);
 
+    @Query("""
+            SELECT DISTINCT s.user.id FROM Subscription s
+            WHERE s.user.id IN :userIds AND s.status IN :statuses AND s.expiresAt > :now
+            """)
+    List<Long> findEntitledUserIds(@Param("userIds") Collection<Long> userIds,
+                                   @Param("statuses") Collection<SubscriptionStatus> statuses,
+                                   @Param("now") Instant now);
+
     /** Subscriptions whose state may have changed without us hearing about it (missed notification). */
     @Query("""
             SELECT s FROM Subscription s

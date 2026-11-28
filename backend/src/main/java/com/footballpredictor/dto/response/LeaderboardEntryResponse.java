@@ -10,4 +10,6 @@ public class LeaderboardEntryResponse {
     private Long userId;
     private String username;
     private int totalPoints;
+    /** Shows the premium badge next to the name. */
+    private boolean premium;
 }

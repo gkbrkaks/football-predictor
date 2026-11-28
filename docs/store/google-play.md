@@ -37,7 +37,7 @@ Futbol Tahmin, futbol bilgini arkadaşlarınla yarıştırdığın ücretsiz bir
 Futbol Tahmin bir bahis uygulaması değildir. Gerçek parayla bahis yapılmaz. Krediler sanaldır; satın alınamaz, satılamaz, aktarılamaz, paraya çevrilemez. Nakit ya da başka bir ödül verilmez. 18 yaş ve üzeri içindir.
 
 ⭐ PREMIUM
-Ücretsiz üyelikte bir özel ve bir açık lige katılabilirsin. Premium ile sınırsız özel ve açık lig oluşturup katılabilirsin. Premium kredi ya da kazanma avantajı vermez. Aylık ve yıllık abonelik; yıllık planda yeni abonelere 7 gün ücretsiz deneme. Abonelik iptal edilene kadar otomatik yenilenir; Google Play → Ödemeler ve abonelikler bölümünden istediğin zaman iptal edebilirsin.
+Ücretsiz üyelikte bir özel ve bir açık lige katılabilirsin. Premium ile sınırsız özel ve açık lig, Premium rozeti ve arkadaşlarla kafa kafaya karşılaştırma açılır. Premium kredi ya da kazanma avantajı vermez. Aylık ve yıllık abonelik; yıllık planda yeni abonelere 7 gün ücretsiz deneme. Abonelik iptal edilene kadar otomatik yenilenir; Google Play → Ödemeler ve abonelikler bölümünden istediğin zaman iptal edebilirsin.
 
 Kullanım Koşulları: https://SITE/terms
 Gizlilik Politikası: https://SITE/privacy
@@ -69,7 +69,7 @@ Futbol Tahmin is a free prediction game where you test your football knowledge a
 Futbol Tahmin is not a betting app. There is no real-money betting. Credits are virtual; they cannot be bought, sold, transferred or exchanged for money. No cash or other prizes are awarded. For ages 18 and over.
 
 ⭐ PREMIUM
-Free members can be in one private and one public league. Premium lets you create and join unlimited private and public leagues. Premium gives no credits and no winning advantage. Monthly and yearly plans; the yearly plan includes a 7-day free trial for new subscribers. Subscriptions renew automatically until cancelled; cancel anytime in Google Play → Payments & subscriptions.
+Free members can be in one private and one public league. Premium unlocks unlimited private and public leagues, a Premium badge and head-to-head comparisons with friends. Premium gives no credits and no winning advantage. Monthly and yearly plans; the yearly plan includes a 7-day free trial for new subscribers. Subscriptions renew automatically until cancelled; cancel anytime in Google Play → Payments & subscriptions.
 
 Terms of Use: https://SITE/terms
 Privacy Policy: https://SITE/privacy

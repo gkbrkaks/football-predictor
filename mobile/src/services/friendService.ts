@@ -3,6 +3,7 @@ import type {
   Friend,
   FriendProfile,
   FriendRequest,
+  HeadToHead,
   UserSearchResult,
 } from '../types';
 
@@ -12,6 +13,8 @@ export const friendService = {
   recent: () => api.get<Friend[]>('/friends/recent'),
   suggestions: () => api.get<UserSearchResult[]>('/friends/suggestions'),
   getProfile: (userId: number) => api.get<FriendProfile>(`/friends/${userId}/profile`),
+  /** Premium only. */
+  headToHead: (userId: number) => api.get<HeadToHead>(`/friends/${userId}/head-to-head`),
   sendRequest: (payload: { userId?: number; publicUserCode?: string }) =>
     api.post<FriendRequest>('/friends/requests', payload),
   incomingRequests: () => api.get<FriendRequest[]>('/friends/requests/incoming'),

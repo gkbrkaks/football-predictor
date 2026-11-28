@@ -17,6 +17,7 @@ import { extractError } from '../utils/errors';
 import { friendService } from '../services/friendService';
 import type { Friend } from '../types';
 import type { RootStackParamList } from '../navigation/types';
+import { PremiumBadge } from '../components/PremiumBadge';
 
 export function FriendsScreen() {
   const { t } = useTranslation();
@@ -85,7 +86,10 @@ export function FriendsScreen() {
             >
               <Avatar name={item.username} size={44} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.name}>{item.displayName ?? item.username}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text style={styles.name} numberOfLines={1}>{item.displayName ?? item.username}</Text>
+                  {item.premium && <PremiumBadge size={12} />}
+                </View>
                 <Text style={styles.code}>{item.publicUserCode}</Text>
               </View>
             </TouchableOpacity>

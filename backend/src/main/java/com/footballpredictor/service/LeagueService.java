@@ -34,6 +34,7 @@ public class LeagueService {
     private final LeagueMembershipService leagueMembershipService;
     private final CreditWalletService creditWalletService;
     private final com.footballpredictor.service.premium.LeagueAccessService leagueAccessService;
+    private final com.footballpredictor.service.premium.PremiumBadgeService premiumBadgeService;
 
     /** Free plan over the limit: make this league the active one (see LeagueAccessService). */
     @Transactional
@@ -70,7 +71,7 @@ public class LeagueService {
         League league = getLeagueOrThrow(leagueId);
         assertCanView(league, user);
 
-        return leagueMemberRepository.findByLeague(league).stream()
+        List<LeagueMemberResponse> members = leagueMemberRepository.findByLeague(league).stream()
                 .map(member -> {
                     int points = userScoreRepository
                             .findGlobalAllTimeByUserId(member.getUser().getId(), league.getId())
@@ -90,6 +91,8 @@ public class LeagueService {
                             .build();
                 })
                 .toList();
+        premiumBadgeService.mark(members, LeagueMemberResponse::getUserId, LeagueMemberResponse::setPremium);
+        return members;
     }
 
     @Transactional

@@ -15,4 +15,6 @@ public class LeagueMemberResponse {
     private int totalPoints;
     private Integer rank;
     private Instant joinedAt;
+    /** Shows the premium badge next to the name. */
+    private boolean premium;
 }

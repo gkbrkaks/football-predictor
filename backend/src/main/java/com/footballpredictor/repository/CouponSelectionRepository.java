@@ -35,4 +35,12 @@ public interface CouponSelectionRepository extends JpaRepository<CouponSelection
             WHERE s.scored = false
             """)
     List<CouponSelection> findByScoredFalse();
+
+    /** Settled selections of the given users, newest match first (head-to-head comparison). */
+    @Query("""
+            SELECT cs FROM CouponSelection cs JOIN FETCH cs.coupon c JOIN FETCH cs.match m
+            WHERE c.user.id IN :userIds AND cs.settlement IS NOT NULL
+            ORDER BY m.kickoffAt DESC, cs.id ASC
+            """)
+    List<CouponSelection> findSettledByUserIds(@Param("userIds") java.util.Collection<Long> userIds);
 }

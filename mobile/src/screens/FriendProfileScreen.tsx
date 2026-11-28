@@ -18,6 +18,8 @@ import { useTranslation } from '../i18n';
 import { extractError } from '../utils/errors';
 import { friendService } from '../services/friendService';
 import type { FriendProfile } from '../types';
+import { PremiumBadge } from '../components/PremiumBadge';
+import { HeadToHeadCard } from '../components/HeadToHeadCard';
 import type { RootStackParamList } from '../navigation/types';
 
 export function FriendProfileScreen() {
@@ -79,7 +81,10 @@ export function FriendProfileScreen() {
       refreshControl={<RefreshControl refreshing={false} onRefresh={load} tintColor={colors.primary} />}
     >
       <Avatar name={profile.username} size={80} />
-      <Text style={styles.name}>{profile.displayName ?? profile.username}</Text>
+      <View style={styles.nameRow}>
+        <Text style={styles.name}>{profile.displayName ?? profile.username}</Text>
+        {profile.premium && <PremiumBadge size={16} />}
+      </View>
       <Text style={styles.code}>{profile.publicUserCode}</Text>
       {profile.globalRank != null && (
         <View style={styles.rankRow}>
@@ -112,6 +117,10 @@ export function FriendProfileScreen() {
           <Text style={styles.muted}>{t('friends.blockedUser')}</Text>
         )}
       </View>
+
+      {profile.friend && !profile.blocked && (
+        <HeadToHeadCard friendId={userId} onOpenPremium={() => navigation.navigate('Premium')} />
+      )}
 
       {profile.sharedLeagues.length > 0 && (
         <>
@@ -149,7 +158,8 @@ export function FriendProfileScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, paddingBottom: spacing.xxxl, alignItems: 'center' },
-  name: { fontSize: 22, fontWeight: '700', color: colors.text, marginTop: spacing.md },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md },
+  name: { fontSize: 22, fontWeight: '700', color: colors.text },
   code: { color: colors.textMuted, marginTop: spacing.xs },
   rankRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.sm },
   rank: { color: colors.gold, fontWeight: '600' },

@@ -136,6 +136,8 @@ export interface LeaderboardEntry {
   rank: number;
   userId: number;
   username: string;
+  /** Premium badge next to the name. */
+  premium?: boolean;
   totalPoints: number;
 }
 
@@ -167,6 +169,8 @@ export interface League {
 export interface LeagueMember {
   userId: number;
   username: string;
+  /** Premium badge next to the name. */
+  premium?: boolean;
   role: LeagueMemberRole;
   totalPoints: number;
   rank: number | null;
@@ -207,6 +211,8 @@ export interface Notification {
 export interface ProfileMe {
   id: number;
   username: string;
+  /** Premium badge next to the name. */
+  premium?: boolean;
   displayName: string | null;
   email: string;
   avatarUrl: string | null;
@@ -251,6 +257,8 @@ export interface FriendRequest {
 export interface Friend {
   userId: number;
   username: string;
+  /** Premium badge next to the name. */
+  premium?: boolean;
   displayName: string | null;
   avatarUrl: string | null;
   publicUserCode: string;
@@ -260,6 +268,8 @@ export interface Friend {
 export interface FriendProfile {
   id: number;
   username: string;
+  /** Premium badge next to the name. */
+  premium?: boolean;
   displayName: string | null;
   avatarUrl: string | null;
   publicUserCode: string;
@@ -471,4 +481,40 @@ export interface CreditTransaction {
   balanceAfter: number;
   leagueId: number | null;
   createdAt: string;
+}
+
+export interface HeadToHeadSide {
+  userId: number;
+  username: string;
+  premium: boolean;
+  totalPoints: number;
+  globalRank: number | null;
+  settledPicks: number;
+  wonPicks: number;
+  hitRate: number;
+  scoredCoupons: number;
+  wonCoupons: number;
+  couponPoints: number;
+  bestWinningOdds: number | null;
+}
+
+export interface HeadToHead {
+  me: HeadToHeadSide;
+  friend: HeadToHeadSide;
+  commonMatches: number;
+  meAhead: number;
+  friendAhead: number;
+  draws: number;
+  recent: {
+    matchId: number;
+    homeTeam: string;
+    awayTeam: string;
+    kickoffAt: string;
+    homeScore: number | null;
+    awayScore: number | null;
+    myPick: string;
+    myResult: SettlementResult;
+    friendPick: string;
+    friendResult: SettlementResult;
+  }[];
 }

@@ -20,6 +20,7 @@ import type { ProfileMe, UserProfile } from '../types';
 import type { RootStackParamList } from '../navigation/types';
 import { Avatar, IconButton, LoadingScreen } from '../components/ui';
 import { Ionicons } from '@expo/vector-icons';
+import { PremiumBadge } from '../components/PremiumBadge';
 
 interface Props {
   onLogout: () => void;
@@ -91,7 +92,10 @@ export function ProfileScreen({ onLogout }: Props) {
     >
       <View style={styles.profileHeader}>
         <Avatar name={profile.username} size={80} />
-        <Text style={styles.username}>{social?.displayName ?? profile.username}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: spacing.md }}>
+          <Text style={[styles.username, { marginTop: 0 }]}>{social?.displayName ?? profile.username}</Text>
+          {social?.premium && <PremiumBadge size={16} />}
+        </View>
         <Text style={styles.email}>{profile.email}</Text>
         <Text style={styles.memberSince}>
           {t('profile.memberSince', {

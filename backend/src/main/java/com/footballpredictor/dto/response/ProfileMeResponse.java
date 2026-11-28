@@ -25,4 +25,6 @@ public class ProfileMeResponse {
   private Integer globalRank;
   private int totalPoints;
   private Instant memberSince;
+  /** Shows the premium badge next to the name. */
+  private boolean premium;
 }

@@ -122,12 +122,16 @@ Kalan günlük kota: `GET /actuator/health` (header `X-Internal-Key`) → `footb
 
 ## Premium üyelik (App Store / Google Play abonelikleri)
 
-Uygulamada gerçek parayla oyun yoktur; premium yalnızca lig özelliklerini açar.
+Uygulamada gerçek parayla oyun yoktur; premium kredi, puan ya da kazanma avantajı vermez.
 
 | | Ücretsiz | Premium |
 |---|---|---|
 | Özel lig (oluşturma veya katılma) | 1 | Sınırsız |
 | Açık lig (oluşturma veya katılma) | 1 | Sınırsız |
+| Premium rozeti (profil, sıralama, lig üyeleri, arkadaşlar) | - | Var |
+| Arkadaşla kafa kafaya karşılaştırma | Kilitli tanıtım | Var |
+
+Kafa kafaya karşılaştırma (`GET /api/friends/{id}/head-to-head`) sadece arkadaşlar arasında ve sadece sonuçlanmış maçlardaki seçimlerle yapılır; açık kuponlar gösterilmez. Void/iade seçimler sayılmaz.
 
 Limitler `premium.free-limits.*` ile değiştirilebilir. Limit aşılınca API `403 {"code": "PREMIUM_REQUIRED"}` döner; uygulama satın alma ekranını açar.
 

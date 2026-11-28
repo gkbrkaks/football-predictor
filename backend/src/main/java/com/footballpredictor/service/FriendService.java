@@ -32,6 +32,7 @@ public class FriendService {
     private final UserScoreRepository userScoreRepository;
     private final LeagueMemberRepository leagueMemberRepository;
     private final NotificationService notificationService;
+    private final com.footballpredictor.service.premium.PremiumBadgeService premiumBadgeService;
 
     @Transactional
     public FriendRequestResponse sendRequest(User sender, SendFriendRequestRequest request) {
@@ -123,20 +124,24 @@ public class FriendService {
     @Transactional(readOnly = true)
     public List<FriendResponse> getFriends(User user, String query) {
         List<FriendLink> links = friendLinkRepository.findAllByUserId(user.getId());
-        return links.stream()
+        List<FriendResponse> friends = links.stream()
                 .map(link -> otherUser(link, user.getId()))
                 .filter(other -> matchesQuery(other, query))
                 .map(other -> toFriendResponse(other, linkCreatedAt(links, user.getId(), other.getId())))
                 .sorted(Comparator.comparing(FriendResponse::getUsername, String.CASE_INSENSITIVE_ORDER))
                 .toList();
+        premiumBadgeService.mark(friends, FriendResponse::getUserId, FriendResponse::setPremium);
+        return friends;
     }
 
     @Transactional(readOnly = true)
     public List<FriendResponse> getRecentFriends(User user, int limit) {
-        return friendLinkRepository.findAllByUserId(user.getId()).stream()
+        List<FriendResponse> recent = friendLinkRepository.findAllByUserId(user.getId()).stream()
                 .limit(limit)
                 .map(link -> toFriendResponse(otherUser(link, user.getId()), link.getCreatedAt()))
                 .toList();
+        premiumBadgeService.mark(recent, FriendResponse::getUserId, FriendResponse::setPremium);
+        return recent;
     }
 
     @Transactional
@@ -190,6 +195,7 @@ public class FriendService {
                 .blocked(blocked)
                 .sharedLeagues(sharedLeagues)
                 .friendsSince(friendsSince)
+                .premium(premiumBadgeService.isPremium(target.getId()))
                 .build();
     }
 

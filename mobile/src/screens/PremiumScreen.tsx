@@ -54,6 +54,8 @@ export function PremiumScreen() {
   const benefits: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
     { icon: 'lock-closed', text: t('premium.benefitPrivate') },
     { icon: 'people', text: t('premium.benefitPublic') },
+    { icon: 'star', text: t('premium.benefitBadge') },
+    { icon: 'git-compare', text: t('premium.benefitH2h') },
     { icon: 'phone-portrait', text: t('premium.benefitDevices') },
     { icon: 'shield-checkmark', text: t('premium.benefitNoMoney') },
   ];
