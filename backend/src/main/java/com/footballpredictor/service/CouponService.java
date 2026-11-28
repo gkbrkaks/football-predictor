@@ -4,6 +4,8 @@ import com.footballpredictor.dto.request.CouponSelectionRequest;
 import com.footballpredictor.dto.request.CouponSubmitRequest;
 import com.footballpredictor.dto.response.CouponResponse;
 import com.footballpredictor.dto.response.CouponSelectionResponse;
+import com.footballpredictor.dto.response.OddsOptionResponse;
+import com.footballpredictor.service.odds.OddsQuoteValidator;
 import com.footballpredictor.entity.*;
 import com.footballpredictor.enums.CouponContext;
 import com.footballpredictor.enums.CouponStatus;
@@ -41,6 +43,7 @@ public class CouponService {
     private final LeagueMembershipService leagueMembershipService;
     private final LeagueMemberRepository leagueMemberRepository;
     private final GamificationService gamificationService;
+    private final OddsQuoteValidator oddsQuoteValidator;
 
     @Transactional(readOnly = true)
     public List<CouponResponse> getHistory(User user) {
@@ -138,19 +141,22 @@ public class CouponService {
             throw new ApiException("Maç bitmiş: " + match.getHomeTeam(), HttpStatus.CONFLICT);
         }
 
+        OddsOptionResponse option = oddsQuoteValidator.resolve(match, item.getSelectionKey(), item.getOdds());
+        int[] predictedScore = OddsQuoteValidator.parseCorrectScore(option);
+
         return CouponSelection.builder()
                 .coupon(coupon)
                 .match(match)
-                .pick(item.getPick())
-                .bookmaker(item.getBookmaker())
-                .marketName(item.getMarketName())
-                .selectionKey(item.getSelectionKey())
-                .selectionLabel(item.getSelectionLabel())
-                .outcome(item.getOutcome())
-                .lineValue(item.getLineValue())
-                .odds(item.getOdds())
-                .predictedHomeScore(item.getPredictedHomeScore())
-                .predictedAwayScore(item.getPredictedAwayScore())
+                .pick(option.getPick())
+                .bookmaker(option.getBookmaker())
+                .marketName(option.getMarketName())
+                .selectionKey(option.getKey())
+                .selectionLabel(OddsQuoteValidator.buildSelectionLabel(option))
+                .outcome(option.getOutcome())
+                .lineValue(option.getLineValue())
+                .odds(option.getOdds())
+                .predictedHomeScore(predictedScore != null ? predictedScore[0] : null)
+                .predictedAwayScore(predictedScore != null ? predictedScore[1] : null)
                 .build();
     }
 

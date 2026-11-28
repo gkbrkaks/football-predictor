@@ -9,6 +9,7 @@ import com.footballpredictor.enums.MatchStatus;
 import com.footballpredictor.exception.ApiException;
 import com.footballpredictor.repository.MatchRepository;
 import com.footballpredictor.repository.PredictionRepository;
+import com.footballpredictor.service.odds.MatchOddsStore;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,7 @@ public class MatchService {
     private final PredictionRepository predictionRepository;
     private final DemoRoundService demoRoundService;
     private final Optional<OddsSyncService> oddsSyncService;
+    private final MatchOddsStore matchOddsStore;
 
     @Transactional(readOnly = true)
     public List<MatchResponse> listMatches(MatchStatus status, User user) {
@@ -50,7 +52,7 @@ public class MatchService {
                     .filter(m -> !m.getKickoffAt().isAfter(cutoff))
                     .toList();
             List<Long> missingOddsIds = matches.stream()
-                    .filter(m -> m.getOddsJson() == null || m.getOddsJson().isBlank())
+                    .filter(m -> !matchOddsStore.hasOdds(m))
                     .limit(10)
                     .map(Match::getId)
                     .toList();
@@ -92,6 +94,6 @@ public class MatchService {
     }
 
     private MlOddsSummaryResponse extractMlOdds(Match match) {
-        return oddsSyncService.map(service -> service.readMlOdds(match)).orElse(null);
+        return matchOddsStore.hasOdds(match) ? matchOddsStore.readMlOdds(match) : null;
     }
 }

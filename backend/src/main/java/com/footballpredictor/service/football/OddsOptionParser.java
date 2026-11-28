@@ -70,8 +70,7 @@ public class OddsOptionParser {
             }
 
             String label = buildLabel(marketName, outcome, lineValue, odds);
-            String key = String.join("|", bookmaker, marketName,
-                    String.valueOf(marketIndex), String.valueOf(lineIndex), outcome);
+            String key = selectionKey(bookmaker, marketName, lineValue, outcome);
 
             OddsOptionResponse option = OddsOptionResponse.builder()
                     .key(key)
@@ -84,7 +83,7 @@ public class OddsOptionParser {
                     .pick(mapPick(marketName, outcome))
                     .build();
 
-            grouped.computeIfAbsent(marketName, k -> new ArrayList<>()).add(option);
+            addIfAbsent(grouped, marketName, option);
         }
 
         parseCorrectScoreLines(grouped, bookmaker, marketName, marketIndex, lineIndex, line);
@@ -111,8 +110,7 @@ public class OddsOptionParser {
                 continue;
             }
 
-            String selectionKey = String.join("|", bookmaker, marketName,
-                    String.valueOf(marketIndex), String.valueOf(lineIndex), key);
+            String selectionKey = selectionKey(bookmaker, marketName, null, key);
 
             OddsOptionResponse option = OddsOptionResponse.builder()
                     .key(selectionKey)
@@ -124,7 +122,20 @@ public class OddsOptionParser {
                     .odds(odds)
                     .build();
 
-            grouped.computeIfAbsent(marketName, k -> new ArrayList<>()).add(option);
+            addIfAbsent(grouped, marketName, option);
+        }
+    }
+
+    /** Stable across refreshes: does not depend on the position of the market/line in the provider payload. */
+    static String selectionKey(String bookmaker, String marketName, String lineValue, String outcome) {
+        return String.join("|", bookmaker, marketName, lineValue == null ? "" : lineValue, outcome);
+    }
+
+    private void addIfAbsent(Map<String, List<OddsOptionResponse>> grouped, String marketName,
+                             OddsOptionResponse option) {
+        List<OddsOptionResponse> options = grouped.computeIfAbsent(marketName, k -> new ArrayList<>());
+        if (options.stream().noneMatch(o -> o.getKey().equals(option.getKey()))) {
+            options.add(option);
         }
     }
 

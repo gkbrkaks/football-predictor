@@ -1,11 +1,9 @@
 package com.footballpredictor.service;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.footballpredictor.dto.response.MlOddsSummaryResponse;
 import com.footballpredictor.dto.response.OddsMarketGroupResponse;
 import com.footballpredictor.entity.Match;
-import com.footballpredictor.service.football.MlOddsExtractor;
+import com.footballpredictor.service.odds.MatchOddsStore;
 import com.footballpredictor.enums.MatchStatus;
 import com.footballpredictor.repository.MatchRepository;
 import com.footballpredictor.service.football.OddsApiClient;
@@ -39,7 +37,7 @@ public class OddsSyncService {
     private final MatchRepository matchRepository;
     private final OddsApiClient oddsApiClient;
     private final OddsOptionParser oddsOptionParser;
-    private final ObjectMapper objectMapper;
+    private final MatchOddsStore matchOddsStore;
 
     private int batchOffset = 0;
 
@@ -153,41 +151,15 @@ public class OddsSyncService {
     }
 
     MlOddsSummaryResponse readMlOdds(Match match) {
-        if (match.getMlOddsJson() != null && !match.getMlOddsJson().isBlank()) {
-            try {
-                return objectMapper.readValue(match.getMlOddsJson(), MlOddsSummaryResponse.class);
-            } catch (Exception e) {
-                log.warn("Invalid ml_odds_json for match {}: {}", match.getId(), e.getMessage());
-            }
-        }
-        return MlOddsExtractor.extract(readMarkets(match));
+        return matchOddsStore.readMlOdds(match);
     }
 
     void persistOdds(Match match, List<OddsMarketGroupResponse> markets) {
-        try {
-            match.setOddsJson(objectMapper.writeValueAsString(markets));
-            MlOddsSummaryResponse ml = MlOddsExtractor.extract(markets);
-            match.setMlOddsJson(objectMapper.writeValueAsString(ml));
-            match.setOddsFetchedAt(Instant.now());
-            matchRepository.save(match);
-        } catch (Exception e) {
-            log.warn("Could not persist odds for match {}: {}", match.getId(), e.getMessage());
-        }
+        matchOddsStore.persist(match, markets);
     }
 
     List<OddsMarketGroupResponse> readMarkets(Match match) {
-        if (match.getOddsJson() == null || match.getOddsJson().isBlank()) {
-            return List.of();
-        }
-        try {
-            return objectMapper.readValue(
-                    match.getOddsJson(),
-                    new TypeReference<List<OddsMarketGroupResponse>>() {}
-            );
-        } catch (Exception e) {
-            log.warn("Invalid odds_json for match {}: {}", match.getId(), e.getMessage());
-            return List.of();
-        }
+        return matchOddsStore.readMarkets(match);
     }
 
     private int syncOddsForMatches(List<Match> batch) {

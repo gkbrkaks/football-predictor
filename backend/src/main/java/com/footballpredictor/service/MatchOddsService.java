@@ -5,23 +5,24 @@ import com.footballpredictor.dto.response.OddsMarketGroupResponse;
 import com.footballpredictor.entity.Match;
 import com.footballpredictor.exception.ApiException;
 import com.footballpredictor.repository.MatchRepository;
+import com.footballpredictor.service.odds.MatchOddsStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
-@ConditionalOnProperty(name = "football.data.provider", havingValue = "odds-api")
 @Slf4j
 public class MatchOddsService {
 
     private final MatchRepository matchRepository;
-    private final OddsSyncService oddsSyncService;
+    private final MatchOddsStore matchOddsStore;
+    private final Optional<OddsSyncService> oddsSyncService;
 
     @Transactional(readOnly = true)
     public MatchOddsResponse getMatchOdds(Long matchId) {
@@ -32,9 +33,9 @@ public class MatchOddsService {
             throw new ApiException("Maç için harici ID bulunamadı", HttpStatus.BAD_REQUEST);
         }
 
-        List<OddsMarketGroupResponse> markets = oddsSyncService.readMarkets(match);
+        List<OddsMarketGroupResponse> markets = matchOddsStore.readMarkets(match);
         if (markets.isEmpty()) {
-            oddsSyncService.scheduleOddsFetch(matchId);
+            oddsSyncService.ifPresent(service -> service.scheduleOddsFetch(matchId));
         }
 
         return MatchOddsResponse.builder()

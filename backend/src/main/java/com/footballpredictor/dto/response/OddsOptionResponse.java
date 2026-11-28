@@ -1,13 +1,17 @@
 package com.footballpredictor.dto.response;
 
 import com.footballpredictor.enums.PredictionPick;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 
 @Data
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class OddsOptionResponse {
     private String key;
     private String bookmaker;

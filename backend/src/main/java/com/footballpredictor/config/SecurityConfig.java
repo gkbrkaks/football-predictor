@@ -1,6 +1,11 @@
 package com.footballpredictor.config;
 
+import com.footballpredictor.security.InternalApiKeyFilter;
 import com.footballpredictor.security.JwtAuthFilter;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
+import org.springframework.security.authorization.AuthorizationDecision;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,24 +27,38 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
+    private final Environment environment;
+
+    @Value("${app.internal.api-key:}")
+    private String internalApiKey;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        boolean devProfile = environment.acceptsProfiles(Profiles.of("dev"));
+
         http
                 .csrf(AbstractHttpConfigurer::disable)
+                .headers(h -> {
+                    if (devProfile) {
+                        h.frameOptions(f -> f.sameOrigin()); // H2 console uses frames
+                    }
+                })
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/h2-console/**").permitAll()
+                        .requestMatchers("/h2-console/**").access((a, ctx) ->
+                                new AuthorizationDecision(devProfile))
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
-                        .requestMatchers("/api/internal/**").permitAll()
-                        .requestMatchers("/api/demo/**").permitAll()
+                        .requestMatchers("/api/internal/**").hasRole(InternalApiKeyFilter.ROLE)
+                        .requestMatchers(HttpMethod.GET, "/api/demo/status").permitAll()
+                        .requestMatchers("/api/demo/**").hasRole(InternalApiKeyFilter.ROLE)
                         .requestMatchers(HttpMethod.GET, "/api/matches/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/leaderboard/me").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/leaderboard/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/seasons/**").permitAll()
                         .anyRequest().authenticated()
                 )
-                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(new InternalApiKeyFilter(internalApiKey), JwtAuthFilter.class);
         return http.build();
     }
 
