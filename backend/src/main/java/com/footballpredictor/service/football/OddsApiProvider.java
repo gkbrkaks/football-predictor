@@ -79,12 +79,36 @@ public class OddsApiProvider implements FootballDataProvider {
                 .kickoffAt(kickoff.get())
                 .status(mapStatus(event.getStatus()));
 
+        applyLeague(event.getLeague(), builder);
+
         extractScore(event.getScores()).ifPresent(score -> builder
                 .homeScore(score.home())
                 .awayScore(score.away())
                 .result(score.pick()));
 
         return Optional.of(builder.build());
+    }
+
+    /** Maps the event's league; "Country - League" names are split into country and league. */
+    static void applyLeague(com.fasterxml.jackson.databind.JsonNode league, ExternalMatchDto.ExternalMatchDtoBuilder builder) {
+        if (league == null || league.isNull()) {
+            return;
+        }
+        String name = league.isTextual() ? league.asText() : league.path("name").asText(null);
+        if (name == null || name.isBlank()) {
+            return;
+        }
+        String slug = league.isObject() ? league.path("slug").asText(null) : null;
+        String country = null;
+        String leagueName = name.trim();
+        int sep = leagueName.indexOf(" - ");
+        if (sep > 0) {
+            country = leagueName.substring(0, sep).trim();
+            leagueName = leagueName.substring(sep + 3).trim();
+        }
+        builder.competitionExternalId(slug != null && !slug.isBlank() ? slug : name.trim())
+                .competitionName(leagueName)
+                .competitionCountry(country);
     }
 
     private Optional<ExternalMatchResultDto> toExternalResult(OddsEvent event) {

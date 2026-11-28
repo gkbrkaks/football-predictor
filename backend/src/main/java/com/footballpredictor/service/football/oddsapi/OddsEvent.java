@@ -12,4 +12,6 @@ public class OddsEvent {
     private String date;
     private String status;
     private OddsScores scores;
+    /** {"name": "England - Premier League", "slug": "england-premier-league"} (or a plain string). */
+    private com.fasterxml.jackson.databind.JsonNode league;
 }

@@ -163,20 +163,30 @@ export function MatchesScreen() {
     [matches, leagueFilter]
   );
 
-  /** One section per league: configured order first, then by earliest kickoff. Matches by kickoff. */
+  /**
+   * One section per league: configured order first, then by earliest kickoff. Matches by kickoff.
+   * If the backend sends no league info at all (older backend / provider without leagues),
+   * group by day instead of showing everything under a single "Other" header.
+   */
   const allSections = useMemo((): LeagueSection[] => {
+    const byDay = visibleMatches.length > 0 && visibleMatches.every((m) => !m.competitionId && !m.competitionName);
     const groups = new Map<string, LeagueSection>();
     for (const match of visibleMatches) {
-      const key = leagueKey(match);
+      const dayLabel = new Date(match.kickoffAt).toLocaleDateString(dateLocale, {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+      });
+      const key = byDay ? `day:${dayLabel}` : leagueKey(match);
       const kickoff = new Date(match.kickoffAt).getTime();
       let section = groups.get(key);
       if (!section) {
         section = {
           key,
-          title: match.competitionName ?? t('matches.otherLeagues'),
-          country: match.competitionCountry,
-          logo: match.competitionLogo,
-          order: match.competitionOrder ?? Number.MAX_SAFE_INTEGER,
+          title: byDay ? dayLabel : match.competitionName ?? t('matches.otherLeagues'),
+          country: byDay ? null : match.competitionCountry,
+          logo: byDay ? null : match.competitionLogo,
+          order: byDay ? 0 : match.competitionOrder ?? Number.MAX_SAFE_INTEGER,
           firstKickoff: kickoff,
           total: 0,
           data: [],
@@ -194,7 +204,7 @@ export function MatchesScreen() {
     return list.sort(
       (a, b) => a.order - b.order || a.firstKickoff - b.firstKickoff || a.title.localeCompare(b.title)
     );
-  }, [visibleMatches, t]);
+  }, [visibleMatches, t, dateLocale]);
 
   const sections = useMemo(
     () => allSections.map((section) => (collapsed[section.key] ? { ...section, data: [] } : section)),

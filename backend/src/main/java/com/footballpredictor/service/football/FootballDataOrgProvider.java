@@ -76,6 +76,14 @@ public class FootballDataOrgProvider implements FootballDataProvider {
                 .kickoffAt(kickoff.get())
                 .status(mapStatus(match.getStatus()));
 
+        if (match.getCompetition() != null && match.getCompetition().getId() != null) {
+            builder.competitionExternalId(String.valueOf(match.getCompetition().getId()))
+                    .competitionName(match.getCompetition().getName())
+                    .competitionLogo(match.getCompetition().getEmblem())
+                    .competitionCountry(match.getArea() != null ? match.getArea().getName() : null)
+                    .competitionFlag(match.getArea() != null ? match.getArea().getFlag() : null);
+        }
+
         if (match.getScore() != null && match.getScore().getFullTime() != null) {
             FdScoreDetail fullTime = match.getScore().getFullTime();
             if (fullTime.getHome() != null && fullTime.getAway() != null) {
