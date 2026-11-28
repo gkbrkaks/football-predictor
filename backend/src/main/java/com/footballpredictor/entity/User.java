@@ -31,6 +31,13 @@ public class User {
     private java.util.UUID storeAccountToken;
 
     /** Set when the account was deleted (personal data removed, row kept anonymised for history). */
+    @Column(name = "age_confirmed_at")
+    private Instant ageConfirmedAt;
+
+    /** When the user accepted the "no real money" info screen (null = show it). */
+    @Column(name = "disclaimer_accepted_at")
+    private Instant disclaimerAcceptedAt;
+
     @Column(name = "deleted_at")
     private Instant deletedAt;
 

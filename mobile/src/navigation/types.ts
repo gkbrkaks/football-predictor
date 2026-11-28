@@ -16,6 +16,7 @@ export type RootStackParamList = {
   Settings: undefined;
   Premium: undefined;
   DeleteAccount: undefined;
+  About: undefined;
   CouponMatches: {
     context: import('../types').CouponContext;
     leagueId?: number;

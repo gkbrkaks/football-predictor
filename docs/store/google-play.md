@@ -1,0 +1,75 @@
+# Google Play metinleri
+
+Sınırlar: Uygulama adı 30, Kısa açıklama 80, Tam açıklama 4000 karakter.
+
+Kategori: **Spor**. Etiketler: Futbol, Spor tahmini.
+
+Play Console → Policy → App content:
+- **Target audience and content:** sadece **18 ve üzeri** seç.
+- **Ads:** reklam yok.
+- **Data safety:** e-posta ve kullanıcı adı (hesap yönetimi), uygulama içi etkileşimler (kuponlar, tahminler), satın alma geçmişi (abonelik durumu) toplanır; hiçbiri üçüncü taraflarla paylaşılmaz; aktarımda şifrelenir; kullanıcı **hesabını uygulama içinden silebilir**. Hesap silme web adresi de istenir: kullanıcıya uygulamadaki yolu (Profil → Ayarlar → Hesap → Hesabı sil) ve destek e-postasını anlatan bir sayfa ver.
+- **Real-money gambling:** uygulama gerçek parayla kumar içermez; "Simulated gambling" sorusuna evet.
+
+---
+
+## Türkçe
+
+**Uygulama adı:** Futbol Tahmin
+
+**Kısa açıklama:**
+Maç tahmin et, arkadaşlarınla ligde yarış. Ücretsiz, gerçek para yok.
+
+**Tam açıklama:**
+Futbol Tahmin, futbol bilgini arkadaşlarınla yarıştırdığın ücretsiz bir tahmin oyunudur.
+
+⚽ NASIL OYNANIR
+• Süper Lig, Premier Lig, La Liga, Şampiyonlar Ligi ve dünyanın dört bir yanından ligler
+• Maç sonucu, çifte şans, alt/üst, karşılıklı gol, doğru skor tahminleriyle kupon kur
+• Kuponları sanal kredilerle oluştur; her ligde 1000 kredi ile başla
+• Kazanan kuponlarla sıralama puanı topla, haftalık ve aylık sıralamada yüksel
+
+👥 ARKADAŞLARINLA YARIŞ
+• Özel lig kur, davet koduyla arkadaşlarını çağır
+• Açık liglere katıl, yeni rakipler bul
+• Rozet, seviye ve seri topla
+
+🚫 GERÇEK PARA YOK
+Futbol Tahmin bir bahis uygulaması değildir. Gerçek parayla bahis yapılmaz. Krediler sanaldır; satın alınamaz, satılamaz, aktarılamaz, paraya çevrilemez. Nakit ya da başka bir ödül verilmez. 18 yaş ve üzeri içindir.
+
+⭐ PREMIUM
+Ücretsiz üyelikte bir özel ve bir açık lige katılabilirsin. Premium ile sınırsız özel ve açık lig oluşturup katılabilirsin. Premium kredi ya da kazanma avantajı vermez. Aylık ve yıllık abonelik; yıllık planda yeni abonelere 7 gün ücretsiz deneme. Abonelik iptal edilene kadar otomatik yenilenir; Google Play → Ödemeler ve abonelikler bölümünden istediğin zaman iptal edebilirsin.
+
+Kullanım Koşulları: https://SITE/terms
+Gizlilik Politikası: https://SITE/privacy
+
+---
+
+## English
+
+**App name:** Futbol Tahmin – Score Picks
+
+**Short description:**
+Predict matches and compete with friends in leagues. Free, no real money.
+
+**Full description:**
+Futbol Tahmin is a free prediction game where you test your football knowledge against your friends.
+
+⚽ HOW IT WORKS
+• Süper Lig, Premier League, La Liga, Champions League and leagues from all over the world
+• Build coupons with match result, double chance, over/under, both teams to score and correct score picks
+• Use virtual credits for coupons; start every league with 1000 credits
+• Earn ranking points with winning coupons and climb the weekly and monthly rankings
+
+👥 PLAY WITH FRIENDS
+• Create a private league and invite friends with a code
+• Join public leagues and find new rivals
+• Collect badges, levels and streaks
+
+🚫 NO REAL MONEY
+Futbol Tahmin is not a betting app. There is no real-money betting. Credits are virtual; they cannot be bought, sold, transferred or exchanged for money. No cash or other prizes are awarded. For ages 18 and over.
+
+⭐ PREMIUM
+Free members can be in one private and one public league. Premium lets you create and join unlimited private and public leagues. Premium gives no credits and no winning advantage. Monthly and yearly plans; the yearly plan includes a 7-day free trial for new subscribers. Subscriptions renew automatically until cancelled; cancel anytime in Google Play → Payments & subscriptions.
+
+Terms of Use: https://SITE/terms
+Privacy Policy: https://SITE/privacy

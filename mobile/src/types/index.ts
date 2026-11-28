@@ -30,6 +30,8 @@ export interface User {
   rank: number | null;
   xp: number;
   level: number;
+  /** false: show the one-time "no real money" info screen. */
+  disclaimerAccepted?: boolean;
 }
 
 export interface UserStats {

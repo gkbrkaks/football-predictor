@@ -18,6 +18,13 @@ public class AccountController {
     private final AccountDeletionService accountDeletionService;
     private final CurrentUserService currentUserService;
 
+    /** Records that the user read the "no real money" info screen. */
+    @PostMapping("/disclaimer")
+    public ResponseEntity<Void> acceptDisclaimer(@AuthenticationPrincipal UserDetails principal) {
+        accountDeletionService.acceptDisclaimer(currentUserService.requireUser(principal));
+        return ResponseEntity.noContent().build();
+    }
+
     /** Deletes the account immediately and permanently (requires the password). */
     @PostMapping("/delete")
     public ResponseEntity<Void> delete(@AuthenticationPrincipal UserDetails principal,

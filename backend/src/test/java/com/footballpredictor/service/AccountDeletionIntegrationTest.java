@@ -39,6 +39,15 @@ class AccountDeletionIntegrationTest {
     @Autowired JdbcTemplate jdbc;
 
     @Test
+    void disclaimerAcceptanceIsStored() {
+        User u = register("disc");
+        assertThat(u.getAgeConfirmedAt()).isNotNull();
+        assertThat(u.getDisclaimerAcceptedAt()).isNull();
+        deletion.acceptDisclaimer(u);
+        assertThat(userRepository.findById(u.getId()).orElseThrow().getDisclaimerAcceptedAt()).isNotNull();
+    }
+
+    @Test
     void wrongPasswordIsRejected() {
         User u = register("wp");
         assertThatThrownBy(() -> deletion.deleteAccount(u, "nope"))

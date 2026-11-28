@@ -13,4 +13,6 @@ public class UserResponse {
     private Integer rank;
     private int xp;
     private int level;
+    /** false: the app shows the one-time "no real money" info screen. */
+    private boolean disclaimerAccepted;
 }

@@ -20,6 +20,19 @@ class EndpointSecurityTest {
     private MockMvc mockMvc;
 
     @Test
+    void registrationRequiresAgeConfirmationAndStartsWithoutDisclaimer() throws Exception {
+        String base = "{\"username\":\"agecheck\",\"email\":\"agecheck@test.dev\",\"password\":\"secret123\"";
+        mockMvc.perform(post("/api/auth/register").with(r -> { r.setRemoteAddr("10.7.7.7"); return r; })
+                        .contentType("application/json").content(base + "}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/auth/register").with(r -> { r.setRemoteAddr("10.7.7.8"); return r; })
+                        .contentType("application/json").content(base + ",\"ageConfirmed\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.user.disclaimerAccepted").value(false));
+    }
+
+    @Test
     void internalEndpointsRequireKey() throws Exception {
         mockMvc.perform(post("/api/internal/results/sync")).andExpect(status().isForbidden());
         mockMvc.perform(post("/api/internal/results/sync").header(InternalApiKeyFilter.HEADER, "wrong"))

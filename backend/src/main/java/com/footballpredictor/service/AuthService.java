@@ -64,6 +64,7 @@ public class AuthService {
                 .credits(CreditService.DEFAULT_MAX_CREDITS)
                 .maxCredits(CreditService.DEFAULT_MAX_CREDITS)
                 .creditsRefreshedAt(java.time.Instant.now())
+                .ageConfirmedAt(java.time.Instant.now())
                 .build();
         user = userRepository.save(user);
 
@@ -136,6 +137,7 @@ public class AuthService {
                 .rank(rank)
                 .xp(user.getXp())
                 .level(user.getLevel())
+                .disclaimerAccepted(user.getDisclaimerAcceptedAt() != null)
                 .build();
     }
 }

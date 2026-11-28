@@ -180,5 +180,13 @@ Profil → Ayarlar → Hesap → **Hesabı sil** (App Store 5.1.1(v) ve Google P
 - Sunulan marketler: Maç Sonucu, Çifte Şans, Alt/Üst (gol), Karşılıklı Gol, Doğru Skor, Asya Handikap. Hepsi **normal süre (90 dk)** skoruyla değerlendirilir; uzatma ve penaltılar sayılmaz.
 - Sonuçlar: kazandı / kaybetti / iade (push, ör. Üst 2.0'da 2 gol) / void (iptal maç) / yarım kazandı-kaybetti (çeyrek çizgiler). İade ve void seçimler 1.00 oran sayılır; tamamı iade olan kupon kredisini geri alır.
 
+## Gerçek para yok bilgisi ve yaş sınırı (18+)
+
+- Kayıtta "18 yaşından büyüğüm" onayı zorunlu (`ageConfirmed`, backend `@AssertTrue`); kayıt formunun altında gerçek para olmadığı notu var.
+- Her hesap ilk girişte bir kez "Gerçek para yok" bilgi ekranını görür; kabul `POST /api/account/disclaimer` ile saklanır (`/api/auth/me` → `disclaimerAccepted`).
+- Ayarlar → **Hakkında ve kurallar**: kurallar, kredilerin sanal olduğu, Premium'un avantaj vermediği, kumar sorunu için destek, koşullar ve gizlilik linkleri.
+
+Mağaza metinleri, yaş derecelendirme cevapları ve inceleme notları: [`docs/store/`](docs/store/README.md)
+
 Detaylı IDE kurulumu: `docs/IDE_SETUP.md`  
 MVP planı: `docs/MVP_PLAN.md`

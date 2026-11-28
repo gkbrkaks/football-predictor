@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { LoadingScreen } from './src/components/ui';
 import * as SecureStore from 'expo-secure-store';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -25,6 +26,8 @@ import { LeagueInviteFriendsScreen } from './src/screens/LeagueInviteFriendsScre
 import { IncomingLeagueInvitationsScreen } from './src/screens/IncomingLeagueInvitationsScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { DeleteAccountScreen } from './src/screens/DeleteAccountScreen';
+import { AboutScreen } from './src/screens/AboutScreen';
+import { IntroScreen } from './src/screens/IntroScreen';
 import { PremiumScreen } from './src/screens/PremiumScreen';
 import { PremiumProvider } from './src/premium/PremiumContext';
 import { setOnUnauthorized } from './src/services/api';
@@ -229,6 +232,11 @@ function AppNavigator({ onLogout }: { onLogout: () => void }) {
         options={{ title: t('premium.title'), headerBackTitle: t('common.back') }}
       />
       <RootStack.Screen
+        name="About"
+        component={AboutScreen}
+        options={{ title: t('nav.about'), headerBackTitle: t('common.back') }}
+      />
+      <RootStack.Screen
         name="DeleteAccount"
         options={{ title: t('nav.deleteAccount'), headerBackTitle: t('common.back') }}
       >
@@ -259,7 +267,9 @@ function AppContent({
       {token ? (
         // store connection + premium state only for logged-in users
         <PremiumProvider>
-          <AppNavigator onLogout={onLogout} />
+          <DisclaimerGate>
+            <AppNavigator onLogout={onLogout} />
+          </DisclaimerGate>
         </PremiumProvider>
       ) : (
         <AuthStack.Navigator screenOptions={{ headerShown: false }}>
@@ -280,6 +290,20 @@ function AppContent({
       )}
     </>
   );
+}
+
+/** Shows the one-time "no real money" screen until the account has accepted it. */
+function DisclaimerGate({ children }: { children: ReactNode }) {
+  const [needed, setNeeded] = useState<boolean | null>(null);
+  useEffect(() => {
+    authService
+      .me()
+      .then(({ data }) => setNeeded(data.disclaimerAccepted === false))
+      .catch(() => setNeeded(false));
+  }, []);
+  if (needed === null) return <LoadingScreen />;
+  if (needed) return <IntroScreen onAccepted={() => setNeeded(false)} />;
+  return <>{children}</>;
 }
 
 export default function App() {

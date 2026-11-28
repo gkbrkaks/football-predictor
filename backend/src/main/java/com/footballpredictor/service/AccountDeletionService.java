@@ -104,6 +104,15 @@ public class AccountDeletionService {
         log.info("Account {} deleted", id);
     }
 
+    @Transactional
+    public void acceptDisclaimer(User user) {
+        User managed = userRepository.findById(user.getId()).orElseThrow();
+        if (managed.getDisclaimerAcceptedAt() == null) {
+            managed.setDisclaimerAcceptedAt(Instant.now(clock));
+            userRepository.save(managed);
+        }
+    }
+
     /** Hands each owned league to its oldest other member; closes leagues nobody else is in. */
     private void transferOwnedLeagues(User user) {
         for (League league : leagueRepository.findByOwner(user)) {

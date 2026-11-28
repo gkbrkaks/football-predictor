@@ -48,6 +48,15 @@ export function SettingsScreen() {
       </Card>
 
       <Card style={styles.card}>
+        <TouchableOpacity style={styles.dangerRow} onPress={() => navigation.navigate('About')}>
+          <Ionicons name="information-circle-outline" size={20} color={colors.primary} />
+          <Text style={styles.aboutText}>{t('settings.about')}</Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.textLight} />
+        </TouchableOpacity>
+        <Text style={styles.hint}>{t('settings.aboutHint')}</Text>
+      </Card>
+
+      <Card style={styles.card}>
         <Text style={styles.sectionTitle}>{t('settings.account')}</Text>
         <TouchableOpacity style={styles.dangerRow} onPress={() => navigation.navigate('DeleteAccount')}>
           <Ionicons name="trash-outline" size={20} color={colors.danger} />
@@ -72,6 +81,7 @@ function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
       marginBottom: spacing.xs,
     },
     dangerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
+    aboutText: { flex: 1, color: colors.text, fontWeight: '700', fontSize: 15 },
     dangerText: { flex: 1, color: colors.danger, fontWeight: '700', fontSize: 15 },
     hint: {
       fontSize: 13,

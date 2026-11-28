@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
@@ -18,14 +18,19 @@ export function RegisterScreen({ onSuccess, onLogin }: Props) {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const register = async () => {
     setError('');
+    if (!ageConfirmed) {
+      setError(t('auth.ageRequired'));
+      return;
+    }
     setLoading(true);
     try {
-      const { data } = await authService.register(username, email, password);
+      const { data } = await authService.register(username, email, password, ageConfirmed);
       await SecureStore.setItemAsync('token', data.token);
       onSuccess();
     } catch {
@@ -51,9 +56,26 @@ export function RegisterScreen({ onSuccess, onLogin }: Props) {
             <Input placeholder={t('auth.username')} value={username} onChangeText={setUsername} />
             <Input placeholder={t('auth.email')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
             <Input placeholder={t('auth.password')} value={password} onChangeText={setPassword} secureTextEntry />
+            <TouchableOpacity
+              style={styles.checkRow}
+              onPress={() => setAgeConfirmed((v) => !v)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: ageConfirmed }}
+            >
+              <Ionicons
+                name={ageConfirmed ? 'checkbox' : 'square-outline'}
+                size={22}
+                color={ageConfirmed ? colors.primary : colors.textSecondary}
+              />
+              <Text style={styles.checkText}>{t('auth.ageConfirm')}</Text>
+            </TouchableOpacity>
             {error ? <Text style={styles.error}>{error}</Text> : null}
             <Button title={t('auth.registerBtn')} onPress={register} loading={loading} />
             <Button title={t('auth.hasAccount')} onPress={onLogin} variant="ghost" style={{ marginTop: spacing.sm }} />
+            <View style={styles.note}>
+              <Ionicons name="information-circle-outline" size={16} color={colors.textSecondary} />
+              <Text style={styles.noteText}>{t('auth.noRealMoneyNote')}</Text>
+            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -100,4 +122,8 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   error: { color: colors.danger, marginBottom: spacing.md, fontSize: 14 },
+  checkRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md },
+  checkText: { fontSize: 14, color: colors.text, fontWeight: '600' },
+  note: { flexDirection: 'row', gap: 6, marginTop: spacing.md },
+  noteText: { flex: 1, fontSize: 12, lineHeight: 17, color: colors.textSecondary },
 });

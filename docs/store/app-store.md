@@ -1,0 +1,89 @@
+# App Store metinleri
+
+Sınırlar: Ad 30, Alt başlık 30, Tanıtım metni 170, Açıklama 4000 karakter, Anahtar kelimeler 100 bayt (virgülle, boşluksuz).
+
+Kategori: **Spor** (ikincil: Oyunlar → Spor değil, uygulama tipi "App" kalmalı).
+
+---
+
+## Türkçe
+
+**Ad:** Futbol Tahmin
+
+**Alt başlık:** Skor tahmini, arkadaş ligleri
+
+**Tanıtım metni:**
+Maçları tahmin et, sanal kredilerle kupon kur, arkadaşlarınla özel liglerde yarış. Tamamen ücretsiz bir eğlence oyunu: gerçek para yok, ödül yok.
+
+**Açıklama:**
+Futbol Tahmin, futbol bilgini arkadaşlarınla yarıştırdığın ücretsiz bir tahmin oyunudur.
+
+NASIL OYNANIR
+• Dünyanın dört bir yanından ligler: Süper Lig, Premier Lig, La Liga, Şampiyonlar Ligi ve daha fazlası
+• Maç sonucu, çifte şans, alt/üst, karşılıklı gol, doğru skor gibi tahminlerle kupon kur
+• Kuponlarını sanal kredilerle oluştur; her ligde 1000 kredi ile başlarsın
+• Kazanan kuponlar sıralama puanı getirir; haftalık, aylık ve tüm zamanlar sıralamasında yüksel
+
+ARKADAŞLARINLA YARIŞ
+• Özel lig kur, davet koduyla arkadaşlarını çağır
+• Açık liglere katıl, yeni rakipler bul
+• Rozetler, seviyeler ve seriler topla
+
+GERÇEK PARA YOK
+Futbol Tahmin bir bahis uygulaması değildir. Uygulamada gerçek parayla bahis yapılmaz. Krediler sanaldır: satın alınamaz, satılamaz, aktarılamaz ve paraya çevrilemez. Hiçbir nakit ödül, hediye çeki ya da başka bir ödül verilmez. Uygulama 18 yaş ve üzeri içindir.
+
+PREMIUM
+Ücretsiz üyelikte bir özel ve bir açık lige katılabilirsin. Premium üyelik ile sınırsız özel ve açık lig oluşturup katılabilirsin. Premium kredi ya da kazanma avantajı vermez.
+• Aylık ve yıllık abonelik seçenekleri; yıllık planda 7 günlük ücretsiz deneme (yeni aboneler için)
+• Ödeme, satın alma onaylandığında Apple Kimliği hesabından alınır
+• Abonelik, dönem bitmeden en az 24 saat önce kapatılmazsa otomatik yenilenir; yenileme ücreti dönem bitmeden önceki 24 saat içinde alınır
+• Aboneliği Ayarlar → Apple Kimliği → Abonelikler bölümünden yönetebilir ve iptal edebilirsin
+• Ücretsiz denemenin kullanılmayan kısmı, abonelik satın alındığında geçersiz olur
+
+Kullanım Koşulları: https://SITE/terms
+Gizlilik Politikası: https://SITE/privacy
+
+**Anahtar kelimeler:**
+futbol,tahmin,skor,lig,süper lig,premier lig,maç,arkadaş,sıralama,kupon,quiz,taraftar
+
+---
+
+## English
+
+**Name:** Futbol Tahmin – Score Picks
+
+**Subtitle:** Football predictions & leagues
+
+**Promotional text:**
+Predict matches, build coupons with virtual credits and compete with friends in private leagues. A free game for fun: no real money, no prizes.
+
+**Description:**
+Futbol Tahmin is a free prediction game where you test your football knowledge against your friends.
+
+HOW IT WORKS
+• Leagues from all over the world: Süper Lig, Premier League, La Liga, Champions League and more
+• Build coupons with match result, double chance, over/under, both teams to score, correct score and more
+• Use virtual credits for coupons; you start every league with 1000 credits
+• Winning coupons earn ranking points; climb the weekly, monthly and all-time rankings
+
+PLAY WITH FRIENDS
+• Create a private league and invite friends with a code
+• Join public leagues and find new rivals
+• Collect badges, levels and streaks
+
+NO REAL MONEY
+Futbol Tahmin is not a betting app. There is no real-money betting in the app. Credits are virtual: they cannot be bought, sold, transferred or exchanged for money. No cash, vouchers or other prizes are awarded. The app is for ages 18 and over.
+
+PREMIUM
+Free members can be in one private and one public league. Premium lets you create and join unlimited private and public leagues. Premium gives no credits and no winning advantage.
+• Monthly and yearly plans; the yearly plan includes a 7-day free trial for new subscribers
+• Payment is charged to your Apple ID account at confirmation of purchase
+• The subscription renews automatically unless it is turned off at least 24 hours before the end of the current period; renewal is charged within 24 hours before the period ends
+• Manage or cancel in Settings → Apple ID → Subscriptions
+• Any unused part of a free trial is forfeited when a subscription is purchased
+
+Terms of Use: https://SITE/terms
+Privacy Policy: https://SITE/privacy
+
+**Keywords:**
+football,soccer,predictor,score,league,premier league,match,friends,ranking,quiz,fan,picks
