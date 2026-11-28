@@ -1,12 +1,8 @@
 package com.footballpredictor.service.odds;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.footballpredictor.dto.response.OddsMarketGroupResponse;
 import com.footballpredictor.dto.response.OddsOptionResponse;
 import com.footballpredictor.entity.Match;
 import com.footballpredictor.exception.ApiException;
-import com.footballpredictor.repository.MatchRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -16,11 +12,14 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
-import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class OddsQuoteValidatorTest {
 
@@ -33,17 +32,13 @@ class OddsQuoteValidatorTest {
 
     @BeforeEach
     void setUp() {
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
-        store = new MatchOddsStore(mapper, mock(MatchRepository.class));
+        store = mock(MatchOddsStore.class);
         validator = new OddsQuoteValidator(store, 720, Clock.fixed(NOW, ZoneOffset.UTC));
         match = Match.builder().id(1L).homeTeam("A").awayTeam("B").kickoffAt(NOW.plus(1, ChronoUnit.DAYS)).build();
-        store.persist(match, List.of(OddsMarketGroupResponse.builder()
-                .marketName("ML")
-                .options(List.of(
-                        option(KEY, "home", "2.10"),
-                        option("Bet365|ML||away", "away", "3.40")))
-                .build()));
         match.setOddsFetchedAt(NOW.minus(10, ChronoUnit.MINUTES));
+        when(store.hasOdds(match)).thenAnswer(inv -> match.getOddsFetchedAt() != null);
+        when(store.findOption(eq(match), anyString())).thenReturn(Optional.empty());
+        when(store.findOption(match, KEY)).thenReturn(Optional.of(option(KEY, "home", "2.10")));
     }
 
     @Test
@@ -78,7 +73,7 @@ class OddsQuoteValidatorTest {
 
     @Test
     void rejectsMatchWithoutOdds() {
-        match.setOddsJson(null);
+        match.setOddsFetchedAt(null);
         assertThatThrownBy(() -> validator.resolve(match, KEY, new BigDecimal("2.10")))
                 .isInstanceOf(ApiException.class)
                 .hasMessageContaining("oran bulunamadı");

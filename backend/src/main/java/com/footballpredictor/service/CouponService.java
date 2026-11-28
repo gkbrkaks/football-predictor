@@ -140,6 +140,9 @@ public class CouponService {
         if (match.getStatus() == MatchStatus.FINISHED) {
             throw new ApiException("Maç bitmiş: " + match.getHomeTeam(), HttpStatus.CONFLICT);
         }
+        if (match.getStatus().isVoid() || match.getStatus() == MatchStatus.POSTPONED) {
+            throw new ApiException("Bu maç ertelendi veya iptal edildi: " + match.getHomeTeam(), HttpStatus.CONFLICT);
+        }
 
         OddsOptionResponse option = oddsQuoteValidator.resolve(match, item.getSelectionKey(), item.getOdds());
         int[] predictedScore = OddsQuoteValidator.parseCorrectScore(option);

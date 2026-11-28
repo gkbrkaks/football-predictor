@@ -72,6 +72,17 @@ class CouponFlowIntegrationTest {
     }
 
     @Test
+    void postponedMatchCannotBeAddedToCoupon() {
+        Match match = matchWithOdds("2.00");
+        match.setStatus(MatchStatus.POSTPONED);
+        matchRepository.save(match);
+
+        assertThatThrownBy(() -> couponService.submitGlobal(user, coupon(match, "home", "2.00")))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("ertelendi");
+    }
+
+    @Test
     void winningCouponPaysServerOdds() {
         Match m1 = matchWithOdds("2.00");
         Match m2 = matchWithOdds("1.50");

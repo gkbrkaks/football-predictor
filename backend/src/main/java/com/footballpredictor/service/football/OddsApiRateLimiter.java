@@ -9,6 +9,11 @@ import java.util.Deque;
 import java.util.EnumMap;
 import java.util.Map;
 
+/**
+ * Per-channel sliding-window limiter for Odds-API.io.
+ * The next free slot is reserved under a short lock and the caller sleeps <b>outside</b> it,
+ * so one waiting thread (e.g. a 2-minute events wait) never blocks callers of other channels.
+ */
 @Component
 @ConditionalOnProperty(name = "football.data.provider", havingValue = "odds-api")
 public class OddsApiRateLimiter {
@@ -19,12 +24,16 @@ public class OddsApiRateLimiter {
         ODDS
     }
 
+    private static final long WINDOW_MS = 60_000L;
+
     private final Map<Channel, Integer> limits;
     private final Map<Channel, Long> minIntervalMs;
-    private final Map<Channel, Deque<Long>> timestamps = new EnumMap<>(Channel.class);
-    private final Map<Channel, Long> lastRequestAt = new EnumMap<>(Channel.class);
     private final long globalMinIntervalMs;
-    private long lastGlobalRequestAt = 0L;
+
+    private final Object lock = new Object();
+    /** Reserved request times per channel (may lie in the future). */
+    private final Map<Channel, Deque<Long>> reserved = new EnumMap<>(Channel.class);
+    private long lastGlobalSlot = 0L;
 
     public OddsApiRateLimiter(OddsApiProperties properties) {
         globalMinIntervalMs = Math.max(1000, properties.getMinRequestIntervalMs());
@@ -39,79 +48,65 @@ public class OddsApiRateLimiter {
                 Channel.ODDS, (long) Math.max(500, properties.getOddsMinRequestIntervalMs())
         );
         for (Channel channel : Channel.values()) {
-            timestamps.put(channel, new ArrayDeque<>());
-            lastRequestAt.put(channel, 0L);
+            reserved.put(channel, new ArrayDeque<>());
         }
     }
 
-    public synchronized void acquire(Channel channel) {
-        long waitMs = requiredWaitMs(channel);
-        if (waitMs > 0) {
-            sleep(waitMs);
-        }
-        recordAcquire(channel);
+    public void acquire(Channel channel) {
+        sleepUntil(reserve(channel, Long.MAX_VALUE));
     }
 
-    public synchronized boolean tryAcquire(Channel channel, long maxWaitMs) {
-        long waitMs = requiredWaitMs(channel);
-        if (waitMs > maxWaitMs) {
+    /** @return false (and reserves nothing) if the wait would exceed {@code maxWaitMs}. */
+    public boolean tryAcquire(Channel channel, long maxWaitMs) {
+        long slot = reserve(channel, maxWaitMs);
+        if (slot < 0) {
             return false;
         }
-        if (waitMs > 0) {
-            sleep(waitMs);
-        }
-        recordAcquire(channel);
+        sleepUntil(slot);
         return true;
     }
 
-    private long requiredWaitMs(Channel channel) {
-        long now = System.currentTimeMillis();
-        long waitMs = 0L;
+    /** @return the reserved slot time, or -1 if it is further away than {@code maxWaitMs}. */
+    long reserve(Channel channel, long maxWaitMs) {
+        synchronized (lock) {
+            long now = System.currentTimeMillis();
+            Deque<Long> window = reserved.get(channel);
+            while (!window.isEmpty() && now - window.peekFirst() >= WINDOW_MS) {
+                window.pollFirst();
+            }
 
-        if (channel != Channel.ODDS
-                && lastGlobalRequestAt > 0
-                && now - lastGlobalRequestAt < globalMinIntervalMs) {
-            waitMs = Math.max(waitMs, globalMinIntervalMs - (now - lastGlobalRequestAt));
+            long slot = now;
+            if (!window.isEmpty()) {
+                slot = Math.max(slot, window.peekLast() + minIntervalMs.get(channel));
+            }
+            if (window.size() >= limits.get(channel)) {
+                // the oldest request in the window must expire first
+                Long[] times = window.toArray(new Long[0]);
+                long expiring = times[window.size() - limits.get(channel)];
+                slot = Math.max(slot, expiring + WINDOW_MS + 50L);
+            }
+            if (channel != Channel.ODDS && lastGlobalSlot > 0) {
+                slot = Math.max(slot, lastGlobalSlot + globalMinIntervalMs);
+            }
+
+            if (slot - now > maxWaitMs) {
+                return -1;
+            }
+            window.addLast(slot);
+            if (channel != Channel.ODDS) {
+                lastGlobalSlot = slot;
+            }
+            return slot;
         }
-
-        now += waitMs;
-        Deque<Long> window = timestamps.get(channel);
-        int limit = limits.get(channel);
-        long channelMinInterval = minIntervalMs.get(channel);
-
-        while (!window.isEmpty() && now - window.peekFirst() >= 60_000L) {
-            window.pollFirst();
-        }
-
-        if (window.size() >= limit) {
-            waitMs = Math.max(waitMs, 60_000L - (now - window.peekFirst()) + 50L);
-            now += 60_000L - (now - window.peekFirst()) + 50L;
-        }
-
-        long sinceLast = now - lastRequestAt.get(channel);
-        if (lastRequestAt.get(channel) > 0 && sinceLast < channelMinInterval) {
-            waitMs = Math.max(waitMs, channelMinInterval - sinceLast);
-        }
-
-        return waitMs;
     }
 
-    private void recordAcquire(Channel channel) {
-        long now = System.currentTimeMillis();
-        Deque<Long> window = timestamps.get(channel);
-
-        while (!window.isEmpty() && now - window.peekFirst() >= 60_000L) {
-            window.pollFirst();
+    private void sleepUntil(long slot) {
+        long waitMs = slot - System.currentTimeMillis();
+        if (waitMs <= 0) {
+            return;
         }
-
-        window.addLast(now);
-        lastRequestAt.put(channel, now);
-        lastGlobalRequestAt = now;
-    }
-
-    private void sleep(long ms) {
         try {
-            Thread.sleep(Math.max(1, ms));
+            Thread.sleep(waitMs);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }

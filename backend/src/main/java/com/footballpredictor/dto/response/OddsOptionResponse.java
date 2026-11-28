@@ -21,4 +21,6 @@ public class OddsOptionResponse {
     private String lineValue;
     private BigDecimal odds;
     private PredictionPick pick;
+    /** Previous price when the odds moved, otherwise null. */
+    private BigDecimal previousOdds;
 }

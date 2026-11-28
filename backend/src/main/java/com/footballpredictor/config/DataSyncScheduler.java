@@ -9,6 +9,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -37,17 +38,20 @@ public class DataSyncScheduler {
 
     @Scheduled(initialDelayString = "${football.sync.fixtures-interval-ms:43200000}",
             fixedDelayString = "${football.sync.fixtures-interval-ms:43200000}")
+    @SchedulerLock(name = "sync-fixtures")
     public void syncFixtures() {
         runSafely("fixtures", matchSyncService::syncUpcomingMatches);
     }
 
     @Scheduled(initialDelayString = "${football.sync.odds-interval-ms:10800000}",
             fixedDelayString = "${football.sync.odds-interval-ms:10800000}")
+    @SchedulerLock(name = "sync-odds")
     public void syncOdds() {
         runSafely("odds", oddsSyncService::syncOddsBatch);
     }
 
     @Scheduled(initialDelayString = "60000", fixedDelayString = "${football.sync.results-interval-ms:900000}")
+    @SchedulerLock(name = "sync-results", lockAtMostFor = "PT14M")
     public void syncResults() {
         runSafely("results", matchResultSyncService::syncPendingResults);
     }
