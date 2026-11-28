@@ -10,7 +10,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -32,7 +31,11 @@ public class OddsSyncService {
     private final Clock clock;
     private final Duration window;
     private final Duration refreshAfter;
+    private final Duration refreshAfterSoon;
+    private final Duration soonWindow;
     private final Duration retryCooldown;
+    private final int onDemandLimit;
+    private final com.footballpredictor.config.ActiveDataProvider activeProvider;
 
     /** Last attempt per match, so missing odds do not trigger a provider call on every request. */
     private final Map<Long, Instant> lastAttempt = new ConcurrentHashMap<>();
@@ -41,32 +44,41 @@ public class OddsSyncService {
                            MatchOddsStore matchOddsStore,
                            Optional<OddsProvider> oddsProvider,
                            Clock clock,
+                           com.footballpredictor.config.ActiveDataProvider activeProvider,
                            @Value("${football.odds.window-hours:72}") long windowHours,
                            @Value("${football.odds.refresh-after-minutes:180}") long refreshAfterMinutes,
-                           @Value("${football.odds.retry-cooldown-minutes:30}") long retryCooldownMinutes) {
+                           @Value("${football.odds.refresh-after-minutes-soon:60}") long refreshAfterSoonMinutes,
+                           @Value("${football.odds.soon-window-hours:24}") long soonWindowHours,
+                           @Value("${football.odds.retry-cooldown-minutes:30}") long retryCooldownMinutes,
+                           @Value("${football.odds.on-demand-limit:200}") int onDemandLimit) {
         this.matchRepository = matchRepository;
         this.matchOddsStore = matchOddsStore;
         this.oddsProvider = oddsProvider;
         this.clock = clock;
         this.window = Duration.ofHours(windowHours);
         this.refreshAfter = Duration.ofMinutes(refreshAfterMinutes);
+        this.refreshAfterSoon = Duration.ofMinutes(refreshAfterSoonMinutes);
+        this.soonWindow = Duration.ofHours(soonWindowHours);
         this.retryCooldown = Duration.ofMinutes(retryCooldownMinutes);
+        this.onDemandLimit = onDemandLimit;
+        this.activeProvider = activeProvider;
     }
 
     public boolean isEnabled() {
         return oddsProvider.map(OddsProvider::isConfigured).orElse(false);
     }
 
-    /** Refreshes missing odds first, then stale ones, for upcoming matches inside the window. */
-    @Transactional
+    /**
+     * Refreshes missing odds first, then stale ones, for upcoming matches inside the window.
+     * Not transactional: provider calls run outside DB transactions and every match's odds are
+     * committed as soon as they arrive, so the match list shows them immediately.
+     */
     public int syncOddsBatch() {
         if (!isEnabled()) {
             return 0;
         }
         Instant now = Instant.now(clock);
-        List<Match> due = matchRepository.findByStatusIn(List.of(MatchStatus.SCHEDULED)).stream()
-                .filter(m -> hasExternalId(m) && m.getKickoffAt().isAfter(now)
-                        && m.getKickoffAt().isBefore(now.plus(window)))
+        List<Match> due = upcoming(now).stream()
                 .filter(m -> needsRefresh(m, now) && !inCooldown(m, now))
                 .sorted(Comparator.comparing((Match m) -> matchOddsStore.hasOdds(m))
                         .thenComparing(Match::getKickoffAt))
@@ -97,15 +109,15 @@ public class OddsSyncService {
         Instant now = Instant.now(clock);
         List<Match> matches = matchRepository.findAllById(matchIds).stream()
                 .filter(m -> hasExternalId(m) && !matchOddsStore.hasOdds(m) && !inCooldown(m, now))
-                .limit(oddsProvider.get().batchSize())
+                .limit(onDemandLimit)
                 .toList();
-        if (!matches.isEmpty()) {
-            fetchAndStore(matches, now);
+        int batchSize = oddsProvider.get().batchSize();
+        for (int i = 0; i < matches.size(); i += batchSize) {
+            fetchAndStore(matches.subList(i, Math.min(matches.size(), i + batchSize)), now);
         }
     }
 
     /** Returns stored odds, refreshing them from the provider when missing or stale. */
-    @Transactional
     public List<OddsMarketGroupResponse> fetchAndPersistOdds(Match match) {
         List<OddsMarketGroupResponse> existing = matchOddsStore.readMarkets(match);
         Instant now = Instant.now(clock);
@@ -137,10 +149,19 @@ public class OddsSyncService {
         return saved;
     }
 
+    private List<Match> upcoming(Instant now) {
+        return matchRepository.findByDataProviderAndStatusInAndKickoffAtBetweenOrderByKickoffAtAsc(
+                        activeProvider.name(), List.of(MatchStatus.SCHEDULED), now, now.plus(window))
+                .stream().filter(OddsSyncService::hasExternalId).toList();
+    }
+
+    /** Odds of matches kicking off soon are refreshed more often. */
     private boolean needsRefresh(Match match, Instant now) {
-        return !matchOddsStore.hasOdds(match)
-                || match.getOddsFetchedAt() == null
-                || match.getOddsFetchedAt().isBefore(now.minus(refreshAfter));
+        if (!matchOddsStore.hasOdds(match) || match.getOddsFetchedAt() == null) {
+            return true;
+        }
+        Duration maxAge = match.getKickoffAt().isBefore(now.plus(soonWindow)) ? refreshAfterSoon : refreshAfter;
+        return match.getOddsFetchedAt().isBefore(now.minus(maxAge));
     }
 
     private boolean inCooldown(Match match, Instant now) {

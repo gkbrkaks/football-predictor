@@ -27,6 +27,9 @@ public class ApiFootballProperties {
     /** Low-priority calls (odds) are skipped when the remaining daily quota drops to this value. */
     private int dailyRequestReserve = 10;
 
+    /** When a league+date odds call misses a fixture, ask for that fixture directly (costs 1 request each). */
+    private boolean fixtureFallback = true;
+
     public boolean isConfigured() {
         return apiKey != null && !apiKey.isBlank();
     }

@@ -97,6 +97,7 @@ public class MatchOddsStore {
         Map<String, MatchOdds> existing = matchOddsRepository.findByMatchIdOrderBySortOrderAsc(match.getId())
                 .stream().collect(Collectors.toMap(MatchOdds::getSelectionKey, Function.identity(), (a, b) -> a));
 
+        Match matchRef = matchRepository.getReferenceById(match.getId()); // match may be detached
         Set<String> keep = new HashSet<>();
         List<MatchOdds> toSave = new ArrayList<>();
         int order = 0;
@@ -110,7 +111,7 @@ public class MatchOddsStore {
                 }
                 MatchOdds row = existing.get(option.getKey());
                 if (row == null) {
-                    row = MatchOdds.builder().match(match).selectionKey(option.getKey()).build();
+                    row = MatchOdds.builder().match(matchRef).selectionKey(option.getKey()).build();
                 } else if (row.getOdds().compareTo(option.getOdds()) != 0) {
                     row.setPreviousOdds(row.getOdds());
                 }

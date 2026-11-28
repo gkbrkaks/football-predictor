@@ -359,6 +359,8 @@ export interface OddsOption {
   lineValue?: string | null;
   odds: number;
   pick?: PredictionPick | null;
+  /** Price before the last change (null when unchanged). */
+  previousOdds?: number | null;
 }
 
 export interface OddsMarketGroup {

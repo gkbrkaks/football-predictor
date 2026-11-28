@@ -21,7 +21,7 @@ football:
   demo-cycle:
     enabled: false
   sync:
-    odds-interval-ms: 21600000       # 6h — save quota while developing
+    odds-interval-ms: 3600000        # 1h while developing
 
 logging:
   level:

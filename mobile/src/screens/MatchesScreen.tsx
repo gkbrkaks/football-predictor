@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  RefreshControl,
+  ScrollView,
   SectionList,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
@@ -27,6 +30,19 @@ type MatchSection = {
   title: string;
   data: Match[];
 };
+
+const FAST_POLL_MS = 5_000;
+const SLOW_POLL_MS = 30_000;
+/** Stop showing a spinner for a match whose odds did not arrive within this time. */
+const ODDS_PENDING_MAX_MS = 90_000;
+
+function hasMlOdds(match: Match): boolean {
+  return !!(match.mlOdds?.home || match.mlOdds?.draw || match.mlOdds?.away);
+}
+
+function isBettable(match: Match): boolean {
+  return match.status === 'SCHEDULED' && new Date(match.kickoffAt).getTime() > Date.now();
+}
 
 export function MatchesScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<MatchesStackParamList>>();
@@ -55,6 +71,10 @@ export function MatchesScreen() {
   const [matches, setMatches] = useState<Match[]>([]);
   const [demoStatus, setDemoStatus] = useState<DemoStatus | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [leagueFilter, setLeagueFilter] = useState<string | null>(null);
+  /** When we first saw each match without odds (to time out the spinner). */
+  const missingSince = useRef<Map<number, number>>(new Map());
 
   const canBet = !demoStatus?.enabled || demoStatus.phase === 'BETTING';
 
@@ -76,23 +96,64 @@ export function MatchesScreen() {
       return;
     }
     const { data } = await matchService.list('SCHEDULED');
-    const cutoff = Date.now() + 72 * 60 * 60 * 1000;
-    setMatches(
-      data.filter(
-        (m) => m.status !== 'FINISHED' && new Date(m.kickoffAt).getTime() <= cutoff
-      )
-    );
+    const now = Date.now();
+    for (const m of data) {
+      if (hasMlOdds(m)) missingSince.current.delete(m.id);
+      else if (!missingSince.current.has(m.id)) missingSince.current.set(m.id, now);
+    }
+    setMatches(data.filter((m) => m.status !== 'FINISHED'));
   }, [refreshStatus, loadCredits]);
+
+  const isOddsPending = useCallback((m: Match) => {
+    if (hasMlOdds(m) || !isBettable(m)) return false;
+    const since = missingSince.current.get(m.id);
+    return since == null || Date.now() - since < ODDS_PENDING_MAX_MS;
+  }, []);
+
+  // Poll fast while the server is still fetching odds for some rows, slowly otherwise.
+  const anyPending = matches.some(isOddsPending);
 
   useEffect(() => {
     loadMatches().finally(() => setLoading(false));
-    const interval = setInterval(loadMatches, 15_000);
-    return () => clearInterval(interval);
   }, [loadMatches]);
+
+  useEffect(() => {
+    const interval = setInterval(loadMatches, anyPending ? FAST_POLL_MS : SLOW_POLL_MS);
+    return () => clearInterval(interval);
+  }, [loadMatches, anyPending]);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await loadMatches();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [loadMatches]);
+
+  /** Leagues present in the list, most matches first. */
+  const leagues = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const m of matches) {
+      if (m.competitionName) counts.set(m.competitionName, (counts.get(m.competitionName) ?? 0) + 1);
+    }
+    return Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
+  }, [matches]);
+
+  useEffect(() => {
+    if (leagueFilter && !leagues.some(([name]) => name === leagueFilter)) {
+      setLeagueFilter(null);
+    }
+  }, [leagues, leagueFilter]);
+
+  const visibleMatches = useMemo(
+    () => (leagueFilter ? matches.filter((m) => m.competitionName === leagueFilter) : matches),
+    [matches, leagueFilter]
+  );
 
   const sections = useMemo((): MatchSection[] => {
     const groups = new Map<string, Match[]>();
-    for (const match of matches) {
+    for (const match of visibleMatches) {
       const day = new Date(match.kickoffAt).toLocaleDateString(dateLocale, {
         weekday: 'short',
         day: 'numeric',
@@ -108,7 +169,7 @@ export function MatchesScreen() {
       groups.set(key, list);
     }
     return Array.from(groups.entries()).map(([title, data]) => ({ title, data }));
-  }, [matches, dateLocale]);
+  }, [visibleMatches, dateLocale]);
 
   const handleSelectMl = (match: Match, option: OddsOption) => {
     if (match.predictionLocked || match.submitted) return;
@@ -156,6 +217,33 @@ export function MatchesScreen() {
         <Text style={styles.empty}>{t('matches.noMatches')}</Text>
       ) : (
         <SectionList
+          ListHeaderComponent={
+            leagues.length > 1 ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.chips}
+              >
+                {[[null, matches.length] as [string | null, number], ...leagues].map(([name, count]) => {
+                  const active = leagueFilter === name;
+                  return (
+                    <TouchableOpacity
+                      key={name ?? '__all'}
+                      style={[styles.chip, active && styles.chipActive]}
+                      onPress={() => setLeagueFilter(name)}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={[styles.chipText, active && styles.chipTextActive]} numberOfLines={1}>
+                        {name ?? t('matches.allLeagues')} ({count})
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            ) : null
+          }
+          ListEmptyComponent={<Text style={styles.empty}>{t('matches.noMatchesInLeague')}</Text>}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           sections={sections}
           keyExtractor={(m) => String(m.id)}
           contentContainerStyle={{ paddingBottom: listPaddingBottom }}
@@ -170,6 +258,7 @@ export function MatchesScreen() {
               match={item}
               selectedSelection={selections[item.id]}
               onSelectMl={(option) => handleSelectMl(item, option)}
+              oddsPending={isOddsPending(item)}
               onOpenDetail={() =>
                 navigation.navigate('MatchDetail', { matchId: item.id, couponMode: true })
               }
@@ -238,4 +327,17 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
     waitTitle: { fontSize: 18, fontWeight: '700', marginBottom: spacing.sm, color: colors.text },
     waitText: { color: colors.textSecondary, lineHeight: 22 },
     empty: { color: colors.textLight, marginTop: spacing.xxl, textAlign: 'center' },
+    chips: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: spacing.xs },
+    chip: {
+      paddingHorizontal: spacing.md,
+      paddingVertical: 6,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+      maxWidth: 220,
+    },
+    chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipText: { fontSize: 12, fontWeight: '600', color: colors.text },
+    chipTextActive: { color: colors.textInverse },
   });

@@ -149,6 +149,8 @@ export const en: TranslationSchema = {
     maxWin: 'Max Win',
     stakeLabel: 'Stake (credits)',
     allOdds: 'All',
+    allLeagues: 'All leagues',
+    noMatchesInLeague: 'No matches in this league within 72 hours.',
     removeFromCoupon: 'Remove',
     couponContext: '{{context}} coupon',
     cannotPlay: 'Cannot place coupon right now.',

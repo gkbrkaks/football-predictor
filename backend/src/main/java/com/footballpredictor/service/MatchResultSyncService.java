@@ -9,7 +9,6 @@ import com.footballpredictor.service.football.FootballDataProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -39,14 +38,16 @@ public class MatchResultSyncService {
     private final ScoringService scoringService;
     private final com.footballpredictor.repository.CouponSelectionRepository couponSelectionRepository;
     private final Clock clock;
+    private final com.footballpredictor.config.ActiveDataProvider activeProvider;
 
-    @Transactional
+    /** Not transactional on purpose: provider calls happen outside DB transactions, writes commit per chunk. */
     public int syncPendingResults() {
         predictionService.lockStartedMatches();
         scoreCatchUp();
 
         Instant now = Instant.now(clock);
-        List<Match> pending = matchRepository.findByStatusInAndKickoffAtBeforeOrderByKickoffAtAsc(
+        List<Match> pending = matchRepository.findByDataProviderAndStatusInAndKickoffAtBeforeOrderByKickoffAtAsc(
+                activeProvider.name(),
                 List.of(MatchStatus.SCHEDULED, MatchStatus.LIVE, MatchStatus.POSTPONED),
                 now.minus(EARLIEST_RESULT_AFTER_KICKOFF));
         if (pending.isEmpty()) {
@@ -97,7 +98,7 @@ public class MatchResultSyncService {
         LocalDate today = LocalDate.ofInstant(now, ZoneOffset.UTC);
         int synced = 0;
         for (ExternalMatchResultDto result : footballDataProvider.fetchFinishedMatches(today.minusDays(3), today)) {
-            Match match = matchRepository.findByExternalId(result.getExternalId()).orElse(null);
+            Match match = matchSyncService.findOwn(result.getExternalId()).orElse(null);
             if (match != null && (match.getStatus() != MatchStatus.FINISHED || match.getResult() == null)) {
                 matchSyncService.applyResult(result);
                 synced++;

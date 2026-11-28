@@ -147,6 +147,8 @@ export const tr = {
     maxWin: 'Maks. Kazanç',
     stakeLabel: 'Misli (kredi)',
     allOdds: 'Tümü',
+    allLeagues: 'Tüm ligler',
+    noMatchesInLeague: 'Bu ligde 72 saat içinde maç yok.',
     removeFromCoupon: 'Çıkar',
     couponContext: '{{context}} kuponu',
     cannotPlay: 'Şu an kupon yapılamaz.',

@@ -59,8 +59,18 @@ class ResultSyncIntegrationTest {
                 .isEqualTo(MatchStatus.CANCELLED);
     }
 
+    @Test
+    void matchesOfAnotherProviderAreNeverLookedUp() {
+        when(provider.supportsLookupByIds()).thenReturn(true);
+        matchRepository.save(Match.builder().externalId("12345").dataProvider("legacy").homeTeam("H").awayTeam("A")
+                .kickoffAt(Instant.now().minus(3, ChronoUnit.HOURS)).status(MatchStatus.SCHEDULED).build());
+
+        assertThat(resultSync.syncPendingResults()).isZero();
+        verify(provider, never()).fetchMatchesByIds(anyList());
+    }
+
     private Match save(String externalId, Instant kickoff) {
-        return matchRepository.save(Match.builder().externalId(externalId).homeTeam("H").awayTeam("A")
+        return matchRepository.save(Match.builder().externalId(externalId).dataProvider("mock").homeTeam("H").awayTeam("A")
                 .kickoffAt(kickoff).status(MatchStatus.SCHEDULED).build());
     }
 

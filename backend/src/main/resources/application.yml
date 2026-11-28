@@ -91,8 +91,12 @@ football:
       # Season start year; empty = automatic (July+ => current year)
       season: ${API_FOOTBALL_SEASON:}
       bookmaker-id: 8           # Bet365
-      min-request-interval-ms: 6500   # free plan: 10 requests/minute
-      daily-request-reserve: 10       # odds calls stop when this many daily requests remain
+      # Spacing between requests. Free plan (10/min): 6500. Paid plans allow 300-900/min: 150-200.
+      min-request-interval-ms: ${API_FOOTBALL_MIN_INTERVAL_MS:200}
+      # Odds calls stop when this many daily requests remain (results/fixtures continue)
+      daily-request-reserve: ${API_FOOTBALL_DAILY_RESERVE:500}
+      # Ask single fixtures directly when a league+date odds call misses them
+      fixture-fallback: true
   odds:
     # Coupons are rejected when the stored odds are older than this
     max-age-minutes: 720
@@ -100,19 +104,27 @@ football:
     window-hours: 72
     # Stored odds older than this are refreshed by the odds job / on demand
     refresh-after-minutes: 180
+    # ...and for matches kicking off within soon-window-hours
+    refresh-after-minutes-soon: 60
+    soon-window-hours: 24
+    # Max matches a single list request may queue for an async odds fetch
+    on-demand-limit: 200
     # Do not retry a match whose odds fetch returned nothing for this long
     retry-cooldown-minutes: 30
+  retention:
+    # Matches without coupons/predictions are deleted this long after kickoff (other providers' at once)
+    unused-match-days: 30
   demo-cycle:
     enabled: false
     wait-seconds: 60
     show-seconds: 60
-  # Tuned for the API-Football free plan (100 requests/day). With N leagues roughly:
-  # fixtures 2*N/day + odds ~(N * match days in window)/3h + results ~1 per finished match cluster.
+  # Rough daily cost with N leagues: fixtures 4*N, odds ~ N * days-in-window * (24h / refresh age),
+  # results ~1 per 20 finished matches. 20 leagues stays well under a few thousand requests/day.
   sync:
     enabled: true
     days-ahead: 7
-    fixtures-interval-ms: 43200000   # 12h
-    odds-interval-ms: 10800000       # 3h (API-Football updates pre-match odds every ~3h)
+    fixtures-interval-ms: 21600000   # 6h
+    odds-interval-ms: 1800000        # 30m: only picks matches whose odds are missing or older than refresh age
     results-interval-ms: 900000      # 15m, only calls the API when a match is past kickoff + 105m
 
 logging:

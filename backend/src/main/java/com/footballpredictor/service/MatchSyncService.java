@@ -1,58 +1,81 @@
 package com.footballpredictor.service;
 
+import com.footballpredictor.config.ActiveDataProvider;
 import com.footballpredictor.entity.Match;
 import com.footballpredictor.enums.MatchStatus;
 import com.footballpredictor.repository.MatchRepository;
 import com.footballpredictor.service.football.ExternalMatchDto;
 import com.footballpredictor.service.football.ExternalMatchResultDto;
 import com.footballpredictor.service.football.FootballDataProvider;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class MatchSyncService {
+
+    /** Upserts are committed in chunks so a large sync never holds one huge transaction. */
+    static final int UPSERT_CHUNK = 200;
 
     private final FootballDataProvider footballDataProvider;
     private final MatchRepository matchRepository;
     private final ScoringService scoringService;
+    private final ActiveDataProvider activeProvider;
+    private final TransactionTemplate tx;
+    private final int daysAhead;
 
-    @org.springframework.beans.factory.annotation.Value("${football.sync.days-ahead:7}")
-    private int daysAhead = 7;
+    public MatchSyncService(FootballDataProvider footballDataProvider,
+                            MatchRepository matchRepository,
+                            ScoringService scoringService,
+                            ActiveDataProvider activeProvider,
+                            PlatformTransactionManager transactionManager,
+                            @Value("${football.sync.days-ahead:7}") int daysAhead) {
+        this.footballDataProvider = footballDataProvider;
+        this.matchRepository = matchRepository;
+        this.scoringService = scoringService;
+        this.activeProvider = activeProvider;
+        this.tx = new TransactionTemplate(transactionManager);
+        this.daysAhead = daysAhead;
+    }
 
-    @Transactional
-    public List<Match> syncUpcomingMatches() {
-        LocalDate today = LocalDate.now();
+    /** Fetches fixtures (outside any transaction) and upserts them in small committed chunks. */
+    public int syncUpcomingMatches() {
+        LocalDate today = LocalDate.now(ZoneOffset.UTC);
         List<ExternalMatchDto> external = footballDataProvider.fetchUpcomingMatches(today, today.plusDays(daysAhead));
-
-        List<Match> saved = external.stream()
-                .map(this::upsertMatch)
-                .filter(java.util.Objects::nonNull)
-                .toList();
-        log.info("Synced {} matches from odds provider", saved.size());
+        int saved = upsertAll(external);
+        log.info("Fixtures sync: {} of {} fixtures saved", saved, external.size());
         return saved;
     }
 
     /** Applies provider state (status, score, metadata) to known or new matches; returns how many were saved. */
-    @Transactional
     public int upsertAll(List<ExternalMatchDto> fixtures) {
-        return (int) fixtures.stream().map(this::upsertMatch).filter(java.util.Objects::nonNull).count();
+        int saved = 0;
+        for (int i = 0; i < fixtures.size(); i += UPSERT_CHUNK) {
+            List<ExternalMatchDto> chunk = fixtures.subList(i, Math.min(fixtures.size(), i + UPSERT_CHUNK));
+            Integer count = tx.execute(status ->
+                    (int) chunk.stream().map(this::upsertMatch).filter(Objects::nonNull).count());
+            saved += count != null ? count : 0;
+        }
+        return saved;
     }
 
-    @Transactional
     public void syncMatchResult(String externalId) {
         footballDataProvider.fetchMatchResult(externalId).ifPresent(this::applyResult);
     }
 
     @Transactional
     public void applyResult(ExternalMatchResultDto result) {
-        matchRepository.findByExternalId(result.getExternalId()).ifPresent(match -> {
+        findOwn(result.getExternalId()).ifPresent(match -> {
             if (match.getStatus() == MatchStatus.FINISHED
                     && match.getHomeScore() != null
                     && match.getHomeScore().equals(result.getHomeScore())
@@ -76,14 +99,20 @@ public class MatchSyncService {
         scoringService.scoreFinishedMatch(match);
     }
 
+    /** Only matches owned by the active provider: ids of other providers are a different namespace. */
+    public Optional<Match> findOwn(String externalId) {
+        return matchRepository.findByDataProviderAndExternalId(activeProvider.name(), externalId);
+    }
+
     private Match upsertMatch(ExternalMatchDto dto) {
-        java.util.Optional<Match> existing = matchRepository.findByExternalId(dto.getExternalId());
+        Optional<Match> existing = findOwn(dto.getExternalId());
         if (existing.isEmpty() && dto.getStatus() != null
                 && (dto.getStatus().isVoid() || dto.getStatus() == MatchStatus.POSTPONED)) {
             return null; // never import matches that are already off
         }
         Match match = existing.orElse(Match.builder()
                 .externalId(dto.getExternalId())
+                .dataProvider(activeProvider.name())
                 .status(MatchStatus.SCHEDULED)
                 .build());
         if (match.getStatus() != null && match.getStatus().isVoid()) {

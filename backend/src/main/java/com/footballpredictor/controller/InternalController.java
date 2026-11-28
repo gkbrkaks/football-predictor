@@ -14,10 +14,25 @@ public class InternalController {
 
     private final MatchSyncService matchSyncService;
     private final MatchResultSyncService matchResultSyncService;
+    private final com.footballpredictor.service.MatchRetentionService matchRetentionService;
+    private final com.footballpredictor.service.OddsSyncService oddsSyncService;
+
+    /** Runs the daily cleanup now (old/unused matches, odds of started matches). */
+    @PostMapping("/maintenance/cleanup")
+    public Map<String, Object> cleanup() {
+        var result = matchRetentionService.cleanup();
+        return Map.of("oddsRowsDeleted", result.oddsRowsDeleted(), "matchesDeleted", result.matchesDeleted());
+    }
+
+    /** Refreshes due odds now instead of waiting for the scheduler. */
+    @PostMapping("/odds/sync")
+    public Map<String, Object> syncOdds() {
+        return Map.of("saved", oddsSyncService.syncOddsBatch());
+    }
 
     @PostMapping("/matches/sync")
     public Map<String, Object> syncMatches() {
-        int count = matchSyncService.syncUpcomingMatches().size();
+        int count = matchSyncService.syncUpcomingMatches();
         return Map.of("synced", count);
     }
 

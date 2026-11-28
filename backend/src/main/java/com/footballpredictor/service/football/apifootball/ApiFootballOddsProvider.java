@@ -39,7 +39,7 @@ public class ApiFootballOddsProvider implements OddsProvider {
 
     @Override
     public int batchSize() {
-        return 100;
+        return 50;
     }
 
     @Override
@@ -77,6 +77,12 @@ public class ApiFootballOddsProvider implements OddsProvider {
             params.put("date", entry.getKey().date().toString());
             params.put("bookmaker", properties.getBookmakerId());
             collect(client.odds(params), wanted, result);
+            if (properties.isFixtureFallback()) {
+                // the league/date listing can miss fixtures (e.g. date boundary): ask for those directly
+                entry.getValue().stream()
+                        .filter(m -> !result.containsKey(m.getExternalId()))
+                        .forEach(singles::add);
+            }
         }
         for (Match match : singles) {
             Map<String, Object> params = new LinkedHashMap<>();

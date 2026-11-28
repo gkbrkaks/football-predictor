@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from '../i18n';
 import { radius, spacing, useTheme } from '../theme';
 import type { CouponSelectionInput, Match, OddsOption } from '../types';
@@ -9,6 +9,8 @@ interface Props {
   selectedSelection?: CouponSelectionInput | null;
   onSelectMl: (option: OddsOption) => void;
   onOpenDetail: () => void;
+  /** Odds are being fetched in the background: show a spinner instead of "-". */
+  oddsPending?: boolean;
 }
 
 type MlSide = 'home' | 'draw' | 'away';
@@ -19,7 +21,13 @@ const ML_LABELS: Record<MlSide, string> = {
   away: 'MS 2',
 };
 
-export function CompactMatchRow({ match, selectedSelection, onSelectMl, onOpenDetail }: Props) {
+export function CompactMatchRow({
+  match,
+  selectedSelection,
+  onSelectMl,
+  onOpenDetail,
+  oddsPending = false,
+}: Props) {
   const { t, dateLocale } = useTranslation();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -42,12 +50,23 @@ export function CompactMatchRow({ match, selectedSelection, onSelectMl, onOpenDe
 
     if (!option) {
       return (
-        <View key={side} style={[styles.oddsBtn, styles.oddsBtnDisabled]}>
+        <View key={side} style={[styles.oddsBtn, !oddsPending && styles.oddsBtnDisabled]}>
           <Text style={styles.oddsBtnLabel}>{ML_LABELS[side]}</Text>
-          <Text style={styles.oddsBtnValue}>-</Text>
+          {oddsPending ? (
+            <ActivityIndicator size="small" color={colors.textMuted} style={{ marginTop: 2 }} />
+          ) : (
+            <Text style={styles.oddsBtnValue}>-</Text>
+          )}
         </View>
       );
     }
+
+    const movement =
+      option.previousOdds != null && option.previousOdds !== option.odds
+        ? option.odds > option.previousOdds
+          ? 'up'
+          : 'down'
+        : null;
 
     return (
       <TouchableOpacity
@@ -61,6 +80,11 @@ export function CompactMatchRow({ match, selectedSelection, onSelectMl, onOpenDe
           {ML_LABELS[side]}
         </Text>
         <Text style={[styles.oddsBtnValue, selected && styles.oddsBtnValueSelected]}>
+          {movement && (
+            <Text style={movement === 'up' ? styles.moveUp : styles.moveDown}>
+              {movement === 'up' ? '▲ ' : '▼ '}
+            </Text>
+          )}
           {option.odds.toFixed(2)}
         </Text>
       </TouchableOpacity>
@@ -70,6 +94,12 @@ export function CompactMatchRow({ match, selectedSelection, onSelectMl, onOpenDe
   return (
     <View style={[styles.row, selectedSelection && styles.rowSelected]}>
       <TouchableOpacity style={styles.infoArea} onPress={onOpenDetail} activeOpacity={0.85}>
+        {!!match.competitionName && (
+          <Text style={styles.competition} numberOfLines={1}>
+            {match.competitionCountry ? `${match.competitionCountry} · ` : ''}
+            {match.competitionName}
+          </Text>
+        )}
         <View style={styles.infoTop}>
           <Text style={styles.teams} numberOfLines={1}>
             {match.homeTeam} - {match.awayTeam}
@@ -124,6 +154,20 @@ function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
       fontSize: 11,
       fontWeight: '600',
       color: colors.textMuted,
+    },
+    competition: {
+      fontSize: 10,
+      fontWeight: '600',
+      color: colors.textMuted,
+      marginBottom: 2,
+    },
+    moveUp: {
+      fontSize: 9,
+      color: colors.success,
+    },
+    moveDown: {
+      fontSize: 9,
+      color: colors.danger,
     },
     oddsRow: {
       flexDirection: 'row',

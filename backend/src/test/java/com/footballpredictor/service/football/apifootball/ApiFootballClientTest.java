@@ -109,6 +109,7 @@ class ApiFootballClientTest {
 
     @Test
     void oddsProviderGroupsByLeagueAndDate() throws Exception {
+        properties.setFixtureFallback(false);
         server.expect(requestTo(org.hamcrest.Matchers.startsWith("https://v3.football.api-sports.io/odds")))
                 .andExpect(queryParam("league", "203"))
                 .andExpect(queryParam("date", "2026-11-29"))
@@ -130,6 +131,23 @@ class ApiFootballClientTest {
         assertThat(home.getKey()).isEqualTo("Bet365|Match Winner||home");
         assertThat(home.getPick()).isEqualTo(PredictionPick.H);
         assertThat(home.getOdds()).isEqualByComparingTo("2.10");
+    }
+
+    @Test
+    void fixturesMissingFromLeagueDateCallAreFetchedDirectly() throws Exception {
+        server.expect(requestTo(org.hamcrest.Matchers.containsString("/odds?league=203")))
+                .andRespond(withSuccess(json("apifootball/odds.json"), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(org.hamcrest.Matchers.containsString("/odds?fixture=1005")))
+                .andRespond(withSuccess(json("apifootball/odds.json").replace("\"id\": 1001", "\"id\": 1005"),
+                        MediaType.APPLICATION_JSON));
+
+        ApiFootballOddsProvider provider = new ApiFootballOddsProvider(client, properties, CLOCK);
+        Map<String, List<OddsMarketGroupResponse>> odds = provider.fetchOdds(List.of(
+                match(1L, "1001", "2026-11-29T17:00:00Z"),
+                match(2L, "1005", "2026-11-29T20:00:00Z")));
+        server.verify();
+
+        assertThat(odds).containsOnlyKeys("1001", "1005");
     }
 
     private static Match match(Long id, String externalId, String kickoff) {

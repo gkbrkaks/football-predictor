@@ -81,21 +81,8 @@ public class PredictionService {
             return;
         }
         Instant now = Instant.now();
-        List<Match> started = matchRepository.findByStatusNotAndKickoffAtBefore(
-                com.footballpredictor.enums.MatchStatus.FINISHED, now);
-
-        for (Match match : started) {
-            if (match.getStatus() == com.footballpredictor.enums.MatchStatus.SCHEDULED) {
-                match.setStatus(com.footballpredictor.enums.MatchStatus.LIVE);
-                matchRepository.save(match);
-            }
-            predictionRepository.findByMatchIdAndLockedFalse(match.getId()).forEach(p -> {
-                if (p.isSubmitted()) {
-                    p.setLocked(true);
-                    predictionRepository.save(p);
-                }
-            });
-        }
+        matchRepository.markStartedAsLive(now);
+        predictionRepository.lockSubmittedForMatchesStartedBefore(now);
     }
 
     private PredictionResponse savePrediction(User user, PredictionRequest request, int stakeAmount) {

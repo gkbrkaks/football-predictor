@@ -1,0 +1,82 @@
+package com.footballpredictor.service;
+
+import com.footballpredictor.dto.response.MatchResponse;
+import com.footballpredictor.dto.response.OddsMarketGroupResponse;
+import com.footballpredictor.dto.response.OddsOptionResponse;
+import com.footballpredictor.entity.Match;
+import com.footballpredictor.entity.User;
+import com.footballpredictor.enums.MatchStatus;
+import com.footballpredictor.repository.MatchOddsRepository;
+import com.footballpredictor.repository.MatchRepository;
+import com.footballpredictor.service.odds.MatchOddsStore;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest(properties = "football.sync.enabled=false")
+@ActiveProfiles("test")
+@Transactional
+class MatchListAndRetentionIntegrationTest {
+
+    @Autowired MatchService matchService;
+    @Autowired MatchRetentionService retentionService;
+    @Autowired MatchRepository matchRepository;
+    @Autowired MatchOddsRepository matchOddsRepository;
+    @Autowired MatchOddsStore matchOddsStore;
+
+    private final User guest = User.builder().id(-1L).username("guest").email("g@g").build();
+
+    @Test
+    void listShowsOnlyActiveProviderWithinWindowWithMlOdds() {
+        Match own = save("mock", "l-1", Instant.now().plus(5, ChronoUnit.HOURS));
+        save("legacy", "l-2", Instant.now().plus(5, ChronoUnit.HOURS));     // previous provider
+        save("mock", "l-3", Instant.now().plus(5, ChronoUnit.DAYS));        // outside 72h window
+        matchOddsStore.persist(own, List.of(OddsMarketGroupResponse.builder().marketName("Match Winner")
+                .options(List.of(option("home", "1.80"), option("draw", "3.40"), option("away", "4.50"))).build()));
+
+        List<MatchResponse> list = matchService.listMatches(MatchStatus.SCHEDULED, guest);
+
+        assertThat(list).extracting(MatchResponse::getId).containsExactly(own.getId());
+        assertThat(list.get(0).getMlOdds().getHome().getOdds()).isEqualByComparingTo("1.80");
+    }
+
+    @Test
+    void retentionDeletesUnusedLegacyAndOldMatchesAndOddsOfStartedMatches() {
+        Match legacyFuture = save("legacy", "r-1", Instant.now().plus(1, ChronoUnit.DAYS));
+        Match oldOwn = save("mock", "r-2", Instant.now().minus(40, ChronoUnit.DAYS));
+        Match recentOwn = save("mock", "r-3", Instant.now().minus(2, ChronoUnit.HOURS));
+        Match upcomingOwn = save("mock", "r-4", Instant.now().plus(2, ChronoUnit.HOURS));
+        for (Match m : List.of(recentOwn, upcomingOwn)) {
+            matchOddsStore.persist(m, List.of(OddsMarketGroupResponse.builder().marketName("Match Winner")
+                    .options(List.of(option("home", "2.00"))).build()));
+        }
+
+        MatchRetentionService.Result result = retentionService.cleanup();
+
+        assertThat(matchRepository.findById(legacyFuture.getId())).isEmpty();
+        assertThat(matchRepository.findById(oldOwn.getId())).isEmpty();
+        assertThat(matchRepository.findById(recentOwn.getId())).isPresent();
+        assertThat(matchOddsRepository.findByMatchIdOrderBySortOrderAsc(recentOwn.getId())).isEmpty();
+        assertThat(matchOddsRepository.findByMatchIdOrderBySortOrderAsc(upcomingOwn.getId())).hasSize(1);
+        assertThat(result.matchesDeleted()).isGreaterThanOrEqualTo(2);
+    }
+
+    private Match save(String provider, String externalId, Instant kickoff) {
+        return matchRepository.save(Match.builder().dataProvider(provider).externalId(externalId)
+                .homeTeam("H").awayTeam("A").kickoffAt(kickoff).status(MatchStatus.SCHEDULED).build());
+    }
+
+    private static OddsOptionResponse option(String outcome, String odds) {
+        return OddsOptionResponse.builder().key("B|Match Winner||" + outcome).bookmaker("B")
+                .marketName("Match Winner").outcome(outcome).label(outcome).odds(new BigDecimal(odds)).build();
+    }
+}

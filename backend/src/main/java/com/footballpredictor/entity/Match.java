@@ -25,6 +25,10 @@ public class Match {
     @Column(name = "external_id", length = 100)
     private String externalId;
 
+    /** Provider that owns {@link #externalId} (api-football, odds-api, legacy, ...). */
+    @Column(name = "data_provider", length = 30)
+    private String dataProvider;
+
     @Column(name = "home_team", nullable = false, length = 100)
     private String homeTeam;
 

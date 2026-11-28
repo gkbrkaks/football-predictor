@@ -92,16 +92,30 @@ CI (`.github/workflows/ci.yml`) her push/PR'da backend testlerini, PostgreSQL ü
 
 ## Veri senkronu ve API-Football kotası
 
-Tüm senkron işleri `DataSyncScheduler`'da, aralıklar `football.sync.*` ile ayarlanır (ücretsiz plan: günde 100 istek, dakikada 10):
+Tüm senkron işleri `DataSyncScheduler`'da, aralıklar `football.sync.*` ile ayarlanır. Varsayılanlar ücretli plana göre (istekler arası 200 ms; ücretsiz planda `API_FOOTBALL_MIN_INTERVAL_MS=6500` yap).
 
 | İş | Varsayılan | Not |
 |---|---|---|
-| Fikstür | 12 saatte bir | Lig başına 1 istek, `days-ahead` (7) gün ileri |
-| Oranlar | 3 saatte bir | Lig + gün başına 1 `/odds` isteği, sadece 72 saat içindeki maçlar |
+| Fikstür | 6 saatte bir | Lig başına 1 istek, `days-ahead` (7) gün ileri |
+| Oranlar | 30 dakikada bir | Sadece oranı eksik ya da bayat maçlar: 24 saat içindekiler 1 saatte, diğerleri 3 saatte bir yenilenir. Lig + gün başına 1 `/odds` isteği; kaçan maçlar tek tek sorulur |
+| Anlık oran | Liste açılınca | Oranı olmayan maçlar arka planda toplu çekilir (maç başına 30 dk bekleme), mobil liste 5 sn'de bir yenilenir |
 | Sonuçlar | 15 dakikada bir | Sadece başlama + 105 dk geçmiş, bitmemiş maç varsa; 20 maç / istek |
 | Gecikmiş maçlar | Saatlik | 48 saat ertelenmiş ya da 72 saattir sonuçsuz maçlar iptal edilir, seçimler iade |
+| Temizlik | Her gün 04:10 | Başlamış maçların oran satırları silinir; kupon/tahmin bağlı olmayan 30 günden eski maçlar ve eski sağlayıcıdan kalan maçlar silinir |
 
-Günlük kota `daily-request-reserve` (10) seviyesine inince oran çağrıları durur, sonuç çağrıları devam eder. Kalan kota: `GET /actuator/health` (header `X-Internal-Key`) → `footballData.remainingDailyRequests`.
+Maçlar `data_provider` ile etiketlidir: başka sağlayıcıdan kalan maçlar listede görünmez ve id'leri API-Football'a sorulmaz.
+
+Yönetim endpoint'leri (header `X-Internal-Key`):
+
+```bash
+curl -X POST -H "X-Internal-Key: $INTERNAL_API_KEY" http://localhost:8080/api/internal/maintenance/cleanup
+```
+
+```bash
+curl -X POST -H "X-Internal-Key: $INTERNAL_API_KEY" http://localhost:8080/api/internal/odds/sync
+```
+
+Kalan günlük kota: `GET /actuator/health` (header `X-Internal-Key`) → `footballData.remainingDailyRequests`. Kota `daily-request-reserve` (500) seviyesine inince oran çağrıları durur, sonuç çağrıları devam eder.
 
 ## Kupon kuralları
 

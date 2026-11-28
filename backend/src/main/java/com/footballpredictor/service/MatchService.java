@@ -16,11 +16,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-import java.util.Comparator;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Stream;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -31,46 +31,64 @@ public class MatchService {
     private final DemoRoundService demoRoundService;
     private final OddsSyncService oddsSyncService;
     private final MatchOddsStore matchOddsStore;
+    private final com.footballpredictor.config.ActiveDataProvider activeProvider;
+
+    /** Bettable list: upcoming matches of the active provider within the odds window (+ ones live right now). */
+    static final Duration UPCOMING_WINDOW = Duration.ofHours(72);
+    static final Duration LIVE_LOOKBACK = Duration.ofHours(3);
+    static final Duration HISTORY_WINDOW = Duration.ofDays(7);
 
     @Transactional(readOnly = true)
     public List<MatchResponse> listMatches(MatchStatus status, User user) {
-        List<Match> matches;
-        if (status == null) {
-            matches = matchRepository.findAll();
-        } else if (status == MatchStatus.SCHEDULED) {
-            matches = Stream.of(MatchStatus.SCHEDULED, MatchStatus.LIVE)
-                    .flatMap(s -> matchRepository.findByStatusOrderByKickoffAtAsc(s).stream())
-                    .sorted(Comparator.comparing(Match::getKickoffAt))
-                    .toList();
+        Instant now = Instant.now();
+        List<MatchStatus> statuses;
+        Instant from;
+        Instant to;
+        if (status == MatchStatus.SCHEDULED) {
+            statuses = List.of(MatchStatus.SCHEDULED, MatchStatus.LIVE);
+            from = now.minus(LIVE_LOOKBACK);
+            to = now.plus(UPCOMING_WINDOW);
+        } else if (status == null) {
+            statuses = List.of(MatchStatus.values());
+            from = now.minus(HISTORY_WINDOW);
+            to = now.plus(UPCOMING_WINDOW);
         } else {
-            matches = matchRepository.findByStatusOrderByKickoffAtAsc(status);
+            statuses = List.of(status);
+            from = now.minus(HISTORY_WINDOW);
+            to = now.plus(HISTORY_WINDOW);
         }
+        List<Match> matches = matchRepository.findByDataProviderAndStatusInAndKickoffAtBetweenOrderByKickoffAtAsc(
+                activeProvider.name(), statuses, from, to);
 
         if (status == MatchStatus.SCHEDULED) {
-            Instant cutoff = Instant.now().plus(72, ChronoUnit.HOURS);
-            matches = matches.stream()
-                    .filter(m -> !m.getKickoffAt().isAfter(cutoff))
-                    .toList();
             List<Long> missingOddsIds = matches.stream()
+                    .filter(m -> m.getStatus() == MatchStatus.SCHEDULED && m.getKickoffAt().isAfter(now))
                     .filter(m -> !matchOddsStore.hasOdds(m))
-                    .limit(10)
                     .map(Match::getId)
                     .toList();
-            oddsSyncService.syncMissingForMatchIds(missingOddsIds);
+            if (!missingOddsIds.isEmpty()) {
+                oddsSyncService.syncMissingForMatchIds(missingOddsIds); // async, batched, with cooldown
+            }
         }
 
-        return matches.stream().map(match -> toResponse(match, user)).toList();
+        Map<Long, Prediction> predictions = user.getId() == null || user.getId() < 0 || matches.isEmpty()
+                ? Map.of()
+                : predictionRepository.findByUserAndMatchIdIn(user, matches.stream().map(Match::getId).toList())
+                        .stream().collect(Collectors.toMap(p -> p.getMatch().getId(), p -> p, (a, b) -> a));
+
+        return matches.stream()
+                .map(match -> toResponse(match, Optional.ofNullable(predictions.get(match.getId()))))
+                .toList();
     }
 
     @Transactional(readOnly = true)
     public MatchResponse getMatch(Long id, User user) {
         Match match = matchRepository.findById(id)
                 .orElseThrow(() -> new ApiException("Match not found", HttpStatus.NOT_FOUND));
-        return toResponse(match, user);
+        return toResponse(match, predictionRepository.findByUserAndMatchId(user, match.getId()));
     }
 
-    private MatchResponse toResponse(Match match, User user) {
-        Optional<Prediction> prediction = predictionRepository.findByUserAndMatchId(user, match.getId());
+    private MatchResponse toResponse(Match match, Optional<Prediction> prediction) {
         boolean locked = prediction.map(Prediction::isSubmitted).orElse(false)
                 && !demoRoundService.isBettingOpen();
         if (!demoRoundService.isEnabled()) {
