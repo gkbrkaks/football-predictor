@@ -49,7 +49,7 @@ public class ApiFootballClient {
                 .build();
         if (properties.isConfigured()) {
             log.info("API-Football client ready (leagues={}, bookmaker={})",
-                    properties.getLeagues(), properties.getBookmakerId());
+                    properties.isAllLeagues() ? "all" : properties.leagueIds(), properties.getBookmakerId());
         } else {
             log.warn("API-Football key missing — set API_FOOTBALL_KEY in backend/.env");
         }
@@ -61,6 +61,10 @@ public class ApiFootballClient {
 
     public int remainingToday() {
         return rateLimiter.remainingToday();
+    }
+
+    public List<ApiFootballDtos.LeagueItem> leagues(Map<String, Object> params) {
+        return get("/leagues", params, ApiFootballDtos.LeagueItem.class, Priority.HIGH).items();
     }
 
     public List<FixtureItem> fixtures(Map<String, Object> params) {

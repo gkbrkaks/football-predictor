@@ -43,6 +43,9 @@ function leagueKey(m: Match): string {
 }
 
 const FAST_POLL_MS = 5_000;
+/** With many leagues only the first ones (priority order) start expanded. */
+const DEFAULT_EXPANDED_SECTIONS = 5;
+const MAX_LEAGUE_CHIPS = 15;
 const SLOW_POLL_MS = 30_000;
 /** Stop showing a spinner for a match whose odds did not arrive within this time. */
 const ODDS_PENDING_MAX_MS = 90_000;
@@ -152,6 +155,8 @@ export function MatchesScreen() {
     return Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
   }, [matches]);
 
+  const chipLeagues = useMemo(() => leagues.slice(0, MAX_LEAGUE_CHIPS), [leagues]);
+
   useEffect(() => {
     if (leagueFilter && !leagues.some(([name]) => name === leagueFilter)) {
       setLeagueFilter(null);
@@ -206,17 +211,32 @@ export function MatchesScreen() {
     );
   }, [visibleMatches, t, dateLocale]);
 
+  /** Explicit user choice wins; otherwise only the first sections are expanded (single league: always). */
+  const isSectionCollapsed = useCallback(
+    (key: string, index: number) =>
+      collapsed[key] ?? (!leagueFilter && index >= DEFAULT_EXPANDED_SECTIONS),
+    [collapsed, leagueFilter]
+  );
+
   const sections = useMemo(
-    () => allSections.map((section) => (collapsed[section.key] ? { ...section, data: [] } : section)),
-    [allSections, collapsed]
+    () =>
+      allSections.map((section, index) =>
+        isSectionCollapsed(section.key, index) ? { ...section, data: [] } : section
+      ),
+    [allSections, isSectionCollapsed]
+  );
+
+  const collapsedKeys = useMemo(
+    () => new Set(allSections.filter((sec, i) => isSectionCollapsed(sec.key, i)).map((sec) => sec.key)),
+    [allSections, isSectionCollapsed]
   );
 
   const toggleSection = (key: string) =>
-    setCollapsed((prev) => ({ ...prev, [key]: !prev[key] }));
+    setCollapsed((prev) => ({ ...prev, [key]: !collapsedKeys.has(key) }));
 
-  const allCollapsed = allSections.length > 0 && allSections.every((sec) => collapsed[sec.key]);
+  const allCollapsed = allSections.length > 0 && collapsedKeys.size === allSections.length;
   const toggleAll = () =>
-    setCollapsed(allCollapsed ? {} : Object.fromEntries(allSections.map((sec) => [sec.key, true])));
+    setCollapsed(Object.fromEntries(allSections.map((sec) => [sec.key, !allCollapsed])));
 
   const formatKickoffLabel = (match: Match) =>
     new Date(match.kickoffAt).toLocaleString(dateLocale, {
@@ -281,7 +301,7 @@ export function MatchesScreen() {
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.chips}
               >
-                {[[null, matches.length] as [string | null, number], ...leagues].map(([name, count]) => {
+                {[[null, matches.length] as [string | null, number], ...chipLeagues].map(([name, count]) => {
                   const active = leagueFilter === name;
                   return (
                     <TouchableOpacity
@@ -314,7 +334,7 @@ export function MatchesScreen() {
           contentContainerStyle={{ paddingBottom: listPaddingBottom }}
           stickySectionHeadersEnabled
           renderSectionHeader={({ section }) => {
-            const isCollapsed = !!collapsed[section.key];
+            const isCollapsed = collapsedKeys.has(section.key);
             return (
               <TouchableOpacity
                 style={styles.sectionHeader}

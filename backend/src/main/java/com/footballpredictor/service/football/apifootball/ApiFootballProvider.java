@@ -13,10 +13,14 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,11 +38,45 @@ public class ApiFootballProvider implements FootballDataProvider {
     private final ApiFootballProperties properties;
     private final Clock clock;
 
+    static final Duration COVERAGE_TTL = Duration.ofHours(12);
+    private volatile Set<String> coverageCache;
+    private volatile Instant coverageCachedAt;
+
     @Override
     public List<ExternalMatchDto> fetchUpcomingMatches(LocalDate from, LocalDate to) {
+        return properties.isAllLeagues() ? fetchAllLeagues(from, to) : fetchConfiguredLeagues(from, to);
+    }
+
+    /** "all" mode: one /fixtures?date= request per day, optionally limited to leagues with odds coverage. */
+    private List<ExternalMatchDto> fetchAllLeagues(LocalDate from, LocalDate to) {
+        Optional<Set<String>> allowed = properties.isOnlyLeaguesWithOdds() ? leaguesWithOdds() : Optional.empty();
+        List<ExternalMatchDto> result = new ArrayList<>();
+        int skipped = 0;
+        for (LocalDate day = from; !day.isAfter(to); day = day.plusDays(1)) {
+            Map<String, Object> params = new LinkedHashMap<>();
+            params.put("date", day.toString());
+            params.put("timezone", "UTC");
+            for (FixtureItem item : client.fixtures(params)) {
+                Optional<ExternalMatchDto> dto = toExternalMatch(item);
+                if (dto.isEmpty()) {
+                    continue;
+                }
+                if (allowed.isPresent() && !allowed.get().contains(dto.get().getCompetitionExternalId())) {
+                    skipped++;
+                    continue;
+                }
+                result.add(dto.get());
+            }
+        }
+        log.info("API-Football: {} fixtures from all leagues ({} → {}), {} skipped (no odds coverage)",
+                result.size(), from, to, skipped);
+        return result;
+    }
+
+    private List<ExternalMatchDto> fetchConfiguredLeagues(LocalDate from, LocalDate to) {
         int season = properties.resolveSeason(LocalDate.now(clock));
         List<ExternalMatchDto> result = new ArrayList<>();
-        for (Long league : properties.getLeagues()) {
+        for (Long league : properties.leagueIds()) {
             Map<String, Object> params = new LinkedHashMap<>();
             params.put("league", league);
             params.put("season", season);
@@ -51,8 +89,39 @@ public class ApiFootballProvider implements FootballDataProvider {
                     .forEach(result::add);
         }
         log.info("API-Football: {} fixtures for leagues {} season {} ({} → {})",
-                result.size(), properties.getLeagues(), season, from, to);
+                result.size(), properties.leagueIds(), season, from, to);
         return result;
+    }
+
+    /**
+     * Ids of leagues whose current season has odds coverage, cached for {@link #COVERAGE_TTL}.
+     * Empty optional (= no filtering) if the list could not be loaded, so fixtures are never lost.
+     */
+    Optional<Set<String>> leaguesWithOdds() {
+        Instant now = Instant.now(clock);
+        if (coverageCache != null && coverageCachedAt != null && coverageCachedAt.plus(COVERAGE_TTL).isAfter(now)) {
+            return Optional.of(coverageCache);
+        }
+        List<ApiFootballDtos.LeagueItem> leagues = client.leagues(Map.of("current", "true"));
+        if (leagues.isEmpty()) {
+            return Optional.ofNullable(coverageCache);
+        }
+        Set<String> ids = new HashSet<>();
+        for (ApiFootballDtos.LeagueItem item : leagues) {
+            if (item.league() == null || item.league().id() == null || item.seasons() == null) {
+                continue;
+            }
+            boolean odds = item.seasons().stream()
+                    .anyMatch(season -> Boolean.TRUE.equals(season.current())
+                            && season.coverage() != null && Boolean.TRUE.equals(season.coverage().odds()));
+            if (odds) {
+                ids.add(String.valueOf(item.league().id()));
+            }
+        }
+        coverageCache = ids;
+        coverageCachedAt = now;
+        log.info("API-Football: {} of {} current leagues have odds coverage", ids.size(), leagues.size());
+        return Optional.of(ids);
     }
 
     @Override

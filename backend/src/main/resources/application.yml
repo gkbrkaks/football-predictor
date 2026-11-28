@@ -86,8 +86,14 @@ football:
     api-football:
       base-url: https://v3.football.api-sports.io
       api-key: ${API_FOOTBALL_KEY:}
-      # League ids: 203 Süper Lig, 39 Premier League, 140 La Liga, 135 Serie A, 78 Bundesliga, 2 Champions League
-      leagues: ${API_FOOTBALL_LEAGUES:203}
+      # "all" = every league (one fixtures request per day), or comma separated ids:
+      # 203 Süper Lig, 39 Premier League, 140 La Liga, 135 Serie A, 78 Bundesliga, 2 Champions League
+      leagues: ${API_FOOTBALL_LEAGUES:all}
+      # "all" mode: skip leagues whose current season has no odds coverage
+      only-leagues-with-odds: true
+      # Display order on the matches screen (others follow by kickoff):
+      # Süper Lig, 1. Lig, Türkiye Kupası, UCL, UEL, UECL, PL, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Primeira, Pro League
+      priority-leagues: ${API_FOOTBALL_PRIORITY_LEAGUES:203,204,206,2,3,848,39,140,135,78,61,88,94,144}
       # Season start year; empty = automatic (July+ => current year)
       season: ${API_FOOTBALL_SEASON:}
       bookmaker-id: 8           # Bet365
@@ -95,8 +101,9 @@ football:
       min-request-interval-ms: ${API_FOOTBALL_MIN_INTERVAL_MS:200}
       # Odds calls stop when this many daily requests remain (results/fixtures continue)
       daily-request-reserve: ${API_FOOTBALL_DAILY_RESERVE:500}
-      # Ask single fixtures directly when a league+date odds call misses them
-      fixture-fallback: true
+      # Ask single fixtures directly when a league+date odds call misses them.
+      # Off by default: with all leagues many fixtures simply have no odds and would cost 1 request each.
+      fixture-fallback: false
   odds:
     # Coupons are rejected when the stored odds are older than this
     max-age-minutes: 720
@@ -111,6 +118,9 @@ football:
     on-demand-limit: 200
     # Do not retry a match whose odds fetch returned nothing for this long
     retry-cooldown-minutes: 30
+  matches:
+    # The bettable list only shows matches that already have odds (others cannot be put on a coupon)
+    list-only-with-odds: true
   retention:
     # Matches without coupons/predictions are deleted this long after kickoff (other providers' at once)
     unused-match-days: 30
@@ -122,7 +132,7 @@ football:
   # results ~1 per 20 finished matches. 20 leagues stays well under a few thousand requests/day.
   sync:
     enabled: true
-    days-ahead: 7
+    days-ahead: 3                    # = odds window; the list shows the next 72h
     fixtures-interval-ms: 21600000   # 6h
     odds-interval-ms: 1800000        # 30m: only picks matches whose odds are missing or older than refresh age
     results-interval-ms: 900000      # 15m, only calls the API when a match is past kickoff + 105m

@@ -37,7 +37,8 @@ cp backend/.env.example backend/.env
 | Değişken | Açıklama |
 |---|---|
 | `API_FOOTBALL_KEY` | API-Football anahtarı (dashboard.api-football.com) |
-| `API_FOOTBALL_LEAGUES` | Takip edilecek lig id'leri, virgülle: `203` Süper Lig, `39` Premier League, `140` La Liga, `2` Şampiyonlar Ligi |
+| `API_FOOTBALL_LEAGUES` | `all` (varsayılan): oran kapsamı olan tüm ligler. Ya da virgülle lig id'leri: `203` Süper Lig, `39` Premier League, `140` La Liga, `2` Şampiyonlar Ligi |
+| `API_FOOTBALL_PRIORITY_LEAGUES` | Maçlar ekranında en üstte gösterilecek ligler, sırayla (varsayılan: Süper Lig, 1. Lig, Türkiye Kupası, UEFA kupaları, büyük 5 lig…) |
 | `JWT_SECRET` | En az 32 byte rastgele değer (`openssl rand -base64 48`). Dev dışında zorunlu, yoksa uygulama açılmaz |
 | `INTERNAL_API_KEY` | `/api/internal/**`, `POST /api/demo/**` ve actuator detayları için `X-Internal-Key` header'ı |
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL bağlantısı (varsayılan: localhost / postgres) |
@@ -96,12 +97,14 @@ Tüm senkron işleri `DataSyncScheduler`'da, aralıklar `football.sync.*` ile ay
 
 | İş | Varsayılan | Not |
 |---|---|---|
-| Fikstür | 6 saatte bir | Lig başına 1 istek, `days-ahead` (7) gün ileri |
+| Fikstür | 6 saatte bir | `all` modunda gün başına 1 istek (`days-ahead` = 3 gün), oran kapsamı olmayan ligler atlanır (`/leagues?current=true`, 12 saat önbellek). Lig listesi verilirse lig başına 1 istek |
 | Oranlar | 30 dakikada bir | Sadece oranı eksik ya da bayat maçlar: 24 saat içindekiler 1 saatte, diğerleri 3 saatte bir yenilenir. Lig + gün başına 1 `/odds` isteği; kaçan maçlar tek tek sorulur |
 | Anlık oran | Liste açılınca | Oranı olmayan maçlar arka planda toplu çekilir (maç başına 30 dk bekleme), mobil liste 5 sn'de bir yenilenir |
 | Sonuçlar | 15 dakikada bir | Sadece başlama + 105 dk geçmiş, bitmemiş maç varsa; 20 maç / istek |
 | Gecikmiş maçlar | Saatlik | 48 saat ertelenmiş ya da 72 saattir sonuçsuz maçlar iptal edilir, seçimler iade |
 | Temizlik | Her gün 04:10 | Başlamış maçların oran satırları silinir; kupon/tahmin bağlı olmayan 30 günden eski maçlar ve eski sağlayıcıdan kalan maçlar silinir |
+
+Maçlar ekranı sadece oranı gelmiş maçları gösterir (`football.matches.list-only-with-odds`), maçlar lig başlıkları altında öncelik sırasıyla listelenir.
 
 Maçlar `data_provider` ile etiketlidir: başka sağlayıcıdan kalan maçlar listede görünmez ve id'leri API-Football'a sorulmaz.
 

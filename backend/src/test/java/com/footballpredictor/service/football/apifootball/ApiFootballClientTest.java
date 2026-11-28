@@ -40,7 +40,7 @@ class ApiFootballClientTest {
     void setUp() {
         properties = new ApiFootballProperties();
         properties.setApiKey("secret-key");
-        properties.setLeagues(List.of(203L));
+        properties.setLeagues(List.of("203"));
         properties.setMinRequestIntervalMs(0);
         properties.setDailyRequestReserve(10);
         RestClient.Builder builder = RestClient.builder();
@@ -137,6 +137,7 @@ class ApiFootballClientTest {
 
     @Test
     void fixturesMissingFromLeagueDateCallAreFetchedDirectly() throws Exception {
+        properties.setFixtureFallback(true);
         server.expect(requestTo(org.hamcrest.Matchers.containsString("/odds?league=203")))
                 .andRespond(withSuccess(json("apifootball/odds.json"), MediaType.APPLICATION_JSON));
         server.expect(requestTo(org.hamcrest.Matchers.containsString("/odds?fixture=1005")))
@@ -150,6 +151,46 @@ class ApiFootballClientTest {
         server.verify();
 
         assertThat(odds).containsOnlyKeys("1001", "1005");
+    }
+
+    @Test
+    void allLeaguesModeFetchesPerDayAndSkipsLeaguesWithoutOddsCoverage() throws Exception {
+        properties.setLeagues(List.of("all"));
+        server.expect(requestTo(org.hamcrest.Matchers.containsString("/leagues?current=true")))
+                .andRespond(withSuccess("""
+                        {"errors": [], "results": 2, "paging": {"current": 1, "total": 1}, "response": [
+                          {"league": {"id": 203, "name": "Süper Lig"}, "country": {"name": "Turkey"},
+                           "seasons": [{"year": 2026, "current": true, "coverage": {"odds": true}}]},
+                          {"league": {"id": 999, "name": "Amateur"}, "country": {"name": "X"},
+                           "seasons": [{"year": 2026, "current": true, "coverage": {"odds": false}}]}
+                        ]}
+                        """, MediaType.APPLICATION_JSON));
+        String otherLeague = json("apifootball/fixtures.json").replace("\"id\": 1004", "\"id\": 1099")
+                .replaceFirst("\"league\": \\{\"id\": 203", "\"league\": {\"id\": 999");
+        server.expect(requestTo(org.hamcrest.Matchers.containsString("/fixtures?date=2026-11-28")))
+                .andRespond(withSuccess(json("apifootball/fixtures.json"), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(org.hamcrest.Matchers.containsString("/fixtures?date=2026-11-29")))
+                .andRespond(withSuccess(otherLeague, MediaType.APPLICATION_JSON));
+
+        ApiFootballProvider provider = new ApiFootballProvider(client, properties, CLOCK);
+        List<ExternalMatchDto> matches = provider.fetchUpcomingMatches(
+                LocalDate.parse("2026-11-28"), LocalDate.parse("2026-11-29"));
+        server.verify();
+
+        // day 1: 4 fixtures of league 203; day 2: first fixture moved to league 999 (no odds) => skipped
+        assertThat(matches).hasSize(7);
+        assertThat(matches).allMatch(m -> "203".equals(m.getCompetitionExternalId()));
+    }
+
+    @Test
+    void leagueModeFlagsAndDisplayOrder() {
+        properties.setLeagues(List.of("203", " 39"));
+        assertThat(properties.isAllLeagues()).isFalse();
+        assertThat(properties.leagueIds()).containsExactly(203L, 39L);
+        properties.setLeagues(List.of("all"));
+        assertThat(properties.isAllLeagues()).isTrue();
+        properties.setPriorityLeagues(List.of("39", "203"));
+        assertThat(properties.displayOrder()).containsExactly("39", "203");
     }
 
     private static Match match(Long id, String externalId, String kickoff) {

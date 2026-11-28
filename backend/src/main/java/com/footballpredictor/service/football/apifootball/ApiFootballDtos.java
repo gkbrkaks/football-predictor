@@ -59,6 +59,20 @@ public final class ApiFootballDtos {
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Score(Goals halftime, Goals fulltime, Goals extratime, Goals penalty) {}
 
+    // ---- /leagues ----
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record LeagueItem(League league, Country country, List<Season> seasons) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Country(String name, String code, String flag) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Season(Integer year, Boolean current, Coverage coverage) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Coverage(Boolean odds) {}
+
     // ---- /odds ----
 
     @JsonIgnoreProperties(ignoreUnknown = true)

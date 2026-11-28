@@ -16,8 +16,16 @@ import java.util.List;
 public class ApiFootballProperties {
     private String baseUrl = "https://v3.football.api-sports.io";
     private String apiKey = "";
-    /** League ids to follow, e.g. 203 = Süper Lig, 39 = Premier League. */
-    private List<Long> leagues = new ArrayList<>(List.of(203L));
+    /**
+     * League ids to follow (e.g. 203 = Süper Lig, 39 = Premier League), or {@code all} for every league.
+     * In "all" mode fixtures are fetched per day (/fixtures?date=), one request per day.
+     */
+    private List<String> leagues = new ArrayList<>(List.of("all"));
+    /** "all" mode: only import leagues whose current season has odds coverage (/leagues?current=true). */
+    private boolean onlyLeaguesWithOdds = true;
+    /** Display order on the matches screen; leagues not listed follow, by kickoff. */
+    private List<String> priorityLeagues = new ArrayList<>(
+            List.of("203", "204", "206", "2", "3", "848", "39", "140", "135", "78", "61", "88", "94", "144"));
     /** Season start year. Null = derived from the date (July or later => this year, else last year). */
     private Integer season;
     /** Bookmaker id used for odds (8 = Bet365). */
@@ -29,6 +37,26 @@ public class ApiFootballProperties {
 
     /** When a league+date odds call misses a fixture, ask for that fixture directly (costs 1 request each). */
     private boolean fixtureFallback = true;
+
+    public boolean isAllLeagues() {
+        return leagueIds().isEmpty()
+                || leagues.stream().map(String::trim).anyMatch(l -> l.equalsIgnoreCase("all") || l.equals("*"));
+    }
+
+    /** Explicit league ids (empty in "all" mode). */
+    public List<Long> leagueIds() {
+        return leagues.stream()
+                .map(String::trim)
+                .filter(l -> l.matches("\\d+"))
+                .map(Long::valueOf)
+                .toList();
+    }
+
+    /** Leagues in display order: the priority list, or the explicit league list when no priority is set. */
+    public List<String> displayOrder() {
+        List<String> order = priorityLeagues.stream().map(String::trim).filter(l -> !l.isEmpty()).toList();
+        return !order.isEmpty() ? order : leagueIds().stream().map(String::valueOf).toList();
+    }
 
     public boolean isConfigured() {
         return apiKey != null && !apiKey.isBlank();

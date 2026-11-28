@@ -22,7 +22,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(properties = {"football.sync.enabled=false", "football.data.api-football.leagues=39, 203"})
+@SpringBootTest(properties = {"football.sync.enabled=false", "football.data.provider=api-football",
+        "football.data.api-football.priority-leagues=39, 203"})
 @ActiveProfiles("test")
 @Transactional
 class MatchListAndRetentionIntegrationTest {
@@ -37,12 +38,13 @@ class MatchListAndRetentionIntegrationTest {
 
     @Test
     void listShowsOnlyActiveProviderWithinWindowWithMlOdds() {
-        Match own = save("mock", "l-1", Instant.now().plus(5, ChronoUnit.HOURS));
+        Match own = save("api-football", "l-1", Instant.now().plus(5, ChronoUnit.HOURS));
         own.setCompetitionExternalId("203");
         own.setCompetitionName("Süper Lig");
         matchRepository.save(own);
         save("legacy", "l-2", Instant.now().plus(5, ChronoUnit.HOURS));     // previous provider
-        save("mock", "l-3", Instant.now().plus(5, ChronoUnit.DAYS));        // outside 72h window
+        save("api-football", "l-3", Instant.now().plus(5, ChronoUnit.DAYS));        // outside 72h window
+        save("api-football", "l-4", Instant.now().plus(6, ChronoUnit.HOURS));     // no odds => hidden
         matchOddsStore.persist(own, List.of(OddsMarketGroupResponse.builder().marketName("Match Winner")
                 .options(List.of(option("home", "1.80"), option("draw", "3.40"), option("away", "4.50"))).build()));
 
@@ -56,9 +58,9 @@ class MatchListAndRetentionIntegrationTest {
     @Test
     void retentionDeletesUnusedLegacyAndOldMatchesAndOddsOfStartedMatches() {
         Match legacyFuture = save("legacy", "r-1", Instant.now().plus(1, ChronoUnit.DAYS));
-        Match oldOwn = save("mock", "r-2", Instant.now().minus(40, ChronoUnit.DAYS));
-        Match recentOwn = save("mock", "r-3", Instant.now().minus(2, ChronoUnit.HOURS));
-        Match upcomingOwn = save("mock", "r-4", Instant.now().plus(2, ChronoUnit.HOURS));
+        Match oldOwn = save("api-football", "r-2", Instant.now().minus(40, ChronoUnit.DAYS));
+        Match recentOwn = save("api-football", "r-3", Instant.now().minus(2, ChronoUnit.HOURS));
+        Match upcomingOwn = save("api-football", "r-4", Instant.now().plus(2, ChronoUnit.HOURS));
         for (Match m : List.of(recentOwn, upcomingOwn)) {
             matchOddsStore.persist(m, List.of(OddsMarketGroupResponse.builder().marketName("Match Winner")
                     .options(List.of(option("home", "2.00"))).build()));

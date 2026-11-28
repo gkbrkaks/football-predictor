@@ -33,8 +33,11 @@ public class MatchService {
     private final MatchOddsStore matchOddsStore;
     private final com.footballpredictor.config.ActiveDataProvider activeProvider;
 
-    @org.springframework.beans.factory.annotation.Value("#{'${football.data.api-football.leagues:}'.split(',')}")
-    private List<String> configuredLeagues = List.of();
+    private final Optional<com.footballpredictor.service.football.apifootball.ApiFootballProperties> apiFootballProperties;
+
+    /** Hide matches without odds from the bettable list (they cannot be put on a coupon). */
+    @org.springframework.beans.factory.annotation.Value("${football.matches.list-only-with-odds:true}")
+    private boolean listOnlyWithOdds = true;
 
     /** Bettable list: upcoming matches of the active provider within the odds window (+ ones live right now). */
     static final Duration UPCOMING_WINDOW = Duration.ofHours(72);
@@ -71,6 +74,12 @@ public class MatchService {
                     .toList();
             if (!missingOddsIds.isEmpty()) {
                 oddsSyncService.syncMissingForMatchIds(missingOddsIds); // async, batched, with cooldown
+            }
+            if (listOnlyWithOdds) {
+                // matches appear as soon as their odds arrive; live ones stay visible
+                matches = matches.stream()
+                        .filter(m -> m.getStatus() == MatchStatus.LIVE || matchOddsStore.hasOdds(m))
+                        .toList();
             }
         }
 
@@ -122,17 +131,13 @@ public class MatchService {
                 .build();
     }
 
-    /** Leagues are shown in the order they are configured (football.data.api-football.leagues). */
+    /** Position of the league in football.data.api-football.priority-leagues (or the explicit league list). */
     private Integer competitionOrder(String competitionId) {
-        if (competitionId == null) {
+        if (competitionId == null || apiFootballProperties.isEmpty()) {
             return null;
         }
-        for (int i = 0; i < configuredLeagues.size(); i++) {
-            if (competitionId.equals(configuredLeagues.get(i).trim())) {
-                return i;
-            }
-        }
-        return null;
+        int index = apiFootballProperties.get().displayOrder().indexOf(competitionId);
+        return index >= 0 ? index : null;
     }
 
     private MlOddsSummaryResponse extractMlOdds(Match match) {
