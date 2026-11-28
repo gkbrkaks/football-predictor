@@ -22,4 +22,8 @@ public class MatchResponse {
     private boolean predictionLocked;
     private boolean submitted;
     private MlOddsSummaryResponse mlOdds;
+    private String competitionName;
+    private String competitionCountry;
+    private String homeLogo;
+    private String awayLogo;
 }

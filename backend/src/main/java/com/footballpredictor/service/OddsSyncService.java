@@ -1,62 +1,86 @@
 package com.footballpredictor.service;
 
-import com.footballpredictor.dto.response.MlOddsSummaryResponse;
 import com.footballpredictor.dto.response.OddsMarketGroupResponse;
 import com.footballpredictor.entity.Match;
-import com.footballpredictor.service.odds.MatchOddsStore;
 import com.footballpredictor.enums.MatchStatus;
 import com.footballpredictor.repository.MatchRepository;
-import com.footballpredictor.service.football.OddsApiClient;
-import com.footballpredictor.service.football.OddsOptionParser;
-import com.footballpredictor.service.football.oddsapi.OddsEventOdds;
-import lombok.RequiredArgsConstructor;
+import com.footballpredictor.service.odds.MatchOddsStore;
+import com.footballpredictor.service.odds.OddsProvider;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
+import java.util.concurrent.ConcurrentHashMap;
 
+/** Provider-agnostic odds refresh. Works with whichever {@link OddsProvider} is active (if any). */
 @Service
-@RequiredArgsConstructor
-@ConditionalOnProperty(name = "football.data.provider", havingValue = "odds-api")
 @Slf4j
 public class OddsSyncService {
 
-    private static final int BATCH_SIZE = 10;
-    private static final int PRIORITY_HOURS = 72;
-
     private final MatchRepository matchRepository;
-    private final OddsApiClient oddsApiClient;
-    private final OddsOptionParser oddsOptionParser;
     private final MatchOddsStore matchOddsStore;
+    private final Optional<OddsProvider> oddsProvider;
+    private final Clock clock;
+    private final Duration window;
+    private final Duration refreshAfter;
+    private final Duration retryCooldown;
 
-    private int batchOffset = 0;
+    /** Last attempt per match, so missing odds do not trigger a provider call on every request. */
+    private final Map<Long, Instant> lastAttempt = new ConcurrentHashMap<>();
 
+    public OddsSyncService(MatchRepository matchRepository,
+                           MatchOddsStore matchOddsStore,
+                           Optional<OddsProvider> oddsProvider,
+                           Clock clock,
+                           @Value("${football.odds.window-hours:72}") long windowHours,
+                           @Value("${football.odds.refresh-after-minutes:180}") long refreshAfterMinutes,
+                           @Value("${football.odds.retry-cooldown-minutes:30}") long retryCooldownMinutes) {
+        this.matchRepository = matchRepository;
+        this.matchOddsStore = matchOddsStore;
+        this.oddsProvider = oddsProvider;
+        this.clock = clock;
+        this.window = Duration.ofHours(windowHours);
+        this.refreshAfter = Duration.ofMinutes(refreshAfterMinutes);
+        this.retryCooldown = Duration.ofMinutes(retryCooldownMinutes);
+    }
+
+    public boolean isEnabled() {
+        return oddsProvider.map(OddsProvider::isConfigured).orElse(false);
+    }
+
+    /** Refreshes missing odds first, then stale ones, for upcoming matches inside the window. */
     @Transactional
     public int syncOddsBatch() {
-        if (!oddsApiClient.isConfigured()) {
-            log.warn("Odds sync skipped — ODDS_API_KEY not configured");
+        if (!isEnabled()) {
+            return 0;
+        }
+        Instant now = Instant.now(clock);
+        List<Match> due = matchRepository.findByStatusIn(List.of(MatchStatus.SCHEDULED)).stream()
+                .filter(m -> hasExternalId(m) && m.getKickoffAt().isAfter(now)
+                        && m.getKickoffAt().isBefore(now.plus(window)))
+                .filter(m -> needsRefresh(m, now) && !inCooldown(m, now))
+                .sorted(Comparator.comparing((Match m) -> matchOddsStore.hasOdds(m))
+                        .thenComparing(Match::getKickoffAt))
+                .toList();
+        if (due.isEmpty()) {
             return 0;
         }
 
-        List<Match> listable = listableMatches();
-        if (listable.isEmpty()) {
-            log.info("Odds sync: no listable matches");
-            return 0;
+        int batchSize = oddsProvider.get().batchSize();
+        int saved = 0;
+        for (int i = 0; i < due.size(); i += batchSize) {
+            saved += fetchAndStore(due.subList(i, Math.min(due.size(), i + batchSize)), now);
         }
-
-        List<Match> batch = selectBatch(listable);
-        int saved = syncOddsForMatches(batch);
-        log.info("Odds sync: saved {} / {} matches", saved, batch.size());
+        log.info("Odds sync: saved {} / {} due matches", saved, due.size());
         return saved;
     }
 
@@ -67,126 +91,64 @@ public class OddsSyncService {
 
     @Async
     public void syncMissingForMatchIds(List<Long> matchIds) {
-        if (!oddsApiClient.isConfigured() || matchIds == null || matchIds.isEmpty()) {
+        if (!isEnabled() || matchIds == null || matchIds.isEmpty()) {
             return;
         }
-
+        Instant now = Instant.now(clock);
         List<Match> matches = matchRepository.findAllById(matchIds).stream()
-                .filter(m -> m.getExternalId() != null && !m.getExternalId().isBlank())
-                .filter(m -> m.getOddsJson() == null || m.getOddsJson().isBlank())
-                .limit(BATCH_SIZE)
+                .filter(m -> hasExternalId(m) && !matchOddsStore.hasOdds(m) && !inCooldown(m, now))
+                .limit(oddsProvider.get().batchSize())
                 .toList();
-
-        if (matches.isEmpty()) {
-            return;
+        if (!matches.isEmpty()) {
+            fetchAndStore(matches, now);
         }
-
-        int saved = syncOddsForMatches(matches);
-        log.info("On-demand list sync: saved {} / {} matches", saved, matches.size());
     }
 
+    /** Returns stored odds, refreshing them from the provider when missing or stale. */
     @Transactional
     public List<OddsMarketGroupResponse> fetchAndPersistOdds(Match match) {
-        if (!oddsApiClient.isConfigured()) {
-            return List.of();
-        }
-        if (match.getExternalId() == null || match.getExternalId().isBlank()) {
-            return List.of();
-        }
-
-        List<OddsMarketGroupResponse> existing = readMarkets(match);
-        if (!existing.isEmpty()) {
+        List<OddsMarketGroupResponse> existing = matchOddsStore.readMarkets(match);
+        Instant now = Instant.now(clock);
+        if (!isEnabled() || !hasExternalId(match) || !needsRefresh(match, now) || inCooldown(match, now)) {
             return existing;
         }
-
-        Optional<OddsEventOdds> odds = oddsApiClient.fetchOdds(match.getExternalId());
-        if (odds.isEmpty()) {
-            log.warn("No odds returned from API for match {} (eventId={})", match.getId(), match.getExternalId());
-            return List.of();
-        }
-
-        List<OddsMarketGroupResponse> markets = oddsOptionParser.parse(odds.get());
-        persistOdds(match, markets);
-        log.info("On-demand odds saved for match {} ({} markets)", match.getId(), markets.size());
-        return markets;
+        fetchAndStore(List.of(match), now);
+        List<OddsMarketGroupResponse> refreshed = matchOddsStore.readMarkets(match);
+        return refreshed.isEmpty() ? existing : refreshed;
     }
 
-    private List<Match> listableMatches() {
-        Instant cutoff = Instant.now().plus(PRIORITY_HOURS, ChronoUnit.HOURS);
-        return matchRepository.findByStatusIn(List.of(MatchStatus.SCHEDULED, MatchStatus.LIVE))
-                .stream()
-                .filter(m -> m.getExternalId() != null && !m.getExternalId().isBlank())
-                .filter(m -> !m.getKickoffAt().isAfter(cutoff))
-                .sorted(Comparator.comparing(Match::getKickoffAt))
-                .toList();
-    }
-
-    private List<Match> selectBatch(List<Match> listable) {
-        Instant staleBefore = Instant.now().minus(5, ChronoUnit.MINUTES);
-
-        List<Match> missingOdds = listable.stream()
-                .filter(m -> m.getOddsJson() == null || m.getOddsJson().isBlank())
-                .limit(BATCH_SIZE)
-                .toList();
-        if (!missingOdds.isEmpty()) {
-            return missingOdds;
-        }
-
-        List<Match> stale = listable.stream()
-                .filter(m -> m.getOddsFetchedAt() == null || m.getOddsFetchedAt().isBefore(staleBefore))
-                .limit(BATCH_SIZE)
-                .toList();
-        if (!stale.isEmpty()) {
-            return stale;
-        }
-
-        int start = batchOffset % listable.size();
-        batchOffset = (batchOffset + BATCH_SIZE) % listable.size();
-
-        List<Match> batch = new ArrayList<>(BATCH_SIZE);
-        for (int i = 0; i < BATCH_SIZE && i < listable.size(); i++) {
-            batch.add(listable.get((start + i) % listable.size()));
-        }
-        return batch;
-    }
-
-    MlOddsSummaryResponse readMlOdds(Match match) {
-        return matchOddsStore.readMlOdds(match);
-    }
-
-    void persistOdds(Match match, List<OddsMarketGroupResponse> markets) {
-        matchOddsStore.persist(match, markets);
-    }
-
-    List<OddsMarketGroupResponse> readMarkets(Match match) {
-        return matchOddsStore.readMarkets(match);
-    }
-
-    private int syncOddsForMatches(List<Match> batch) {
-        if (batch.isEmpty()) {
+    private int fetchAndStore(List<Match> matches, Instant now) {
+        matches.forEach(m -> lastAttempt.put(m.getId(), now));
+        Map<String, List<OddsMarketGroupResponse>> odds;
+        try {
+            odds = oddsProvider.get().fetchOdds(matches);
+        } catch (Exception e) {
+            log.warn("Odds provider failed for {} matches: {}", matches.size(), e.getMessage());
             return 0;
         }
-
-        List<String> eventIds = batch.stream().map(Match::getExternalId).toList();
-        Map<String, Match> matchByEventId = batch.stream()
-                .collect(Collectors.toMap(Match::getExternalId, m -> m, (a, b) -> a));
-
-        List<OddsEventOdds> oddsList = oddsApiClient.fetchOddsMulti(eventIds);
         int saved = 0;
-
-        for (OddsEventOdds odds : oddsList) {
-            if (odds.getId() == null) {
-                continue;
+        for (Match match : matches) {
+            List<OddsMarketGroupResponse> markets = odds.get(match.getExternalId());
+            if (markets != null && !markets.isEmpty()) {
+                matchOddsStore.persist(match, markets);
+                saved++;
             }
-            Match match = matchByEventId.get(String.valueOf(odds.getId()));
-            if (match == null) {
-                continue;
-            }
-            List<OddsMarketGroupResponse> markets = oddsOptionParser.parse(odds);
-            persistOdds(match, markets);
-            saved++;
         }
-
         return saved;
+    }
+
+    private boolean needsRefresh(Match match, Instant now) {
+        return !matchOddsStore.hasOdds(match)
+                || match.getOddsFetchedAt() == null
+                || match.getOddsFetchedAt().isBefore(now.minus(refreshAfter));
+    }
+
+    private boolean inCooldown(Match match, Instant now) {
+        Instant last = lastAttempt.get(match.getId());
+        return last != null && last.isAfter(now.minus(retryCooldown));
+    }
+
+    private static boolean hasExternalId(Match match) {
+        return match.getExternalId() != null && !match.getExternalId().isBlank();
     }
 }

@@ -36,7 +36,8 @@ jwt:
 
 football:
   data:
-    provider: odds-api
+    # api-football | odds-api | football-data | mock
+    provider: ${FOOTBALL_DATA_PROVIDER:api-football}
     odds-api:
       base-url: https://api.odds-api.io/v3
       api-key: ${ODDS_API_KEY:}
@@ -59,16 +60,34 @@ football:
     api-football:
       base-url: https://v3.football.api-sports.io
       api-key: ${API_FOOTBALL_KEY:}
+      # League ids: 203 Süper Lig, 39 Premier League, 140 La Liga, 135 Serie A, 78 Bundesliga, 2 Champions League
+      leagues: ${API_FOOTBALL_LEAGUES:203}
+      # Season start year; empty = automatic (July+ => current year)
+      season: ${API_FOOTBALL_SEASON:}
+      bookmaker-id: 8           # Bet365
+      min-request-interval-ms: 6500   # free plan: 10 requests/minute
+      daily-request-reserve: 10       # odds calls stop when this many daily requests remain
   odds:
     # Coupons are rejected when the stored odds are older than this
     max-age-minutes: 720
+    # Only matches kicking off within this window get odds
+    window-hours: 72
+    # Stored odds older than this are refreshed by the odds job / on demand
+    refresh-after-minutes: 180
+    # Do not retry a match whose odds fetch returned nothing for this long
+    retry-cooldown-minutes: 30
   demo-cycle:
     enabled: false
     wait-seconds: 60
     show-seconds: 60
+  # Tuned for the API-Football free plan (100 requests/day). With N leagues roughly:
+  # fixtures 2*N/day + odds ~(N * match days in window)/3h + results ~1 per finished match cluster.
   sync:
-    interval-ms: 120000
-    matches-interval-ms: 120000
+    enabled: true
+    days-ahead: 7
+    fixtures-interval-ms: 43200000   # 12h
+    odds-interval-ms: 10800000       # 3h (API-Football updates pre-match odds every ~3h)
+    results-interval-ms: 900000      # 15m, only calls the API when a match is past kickoff + 105m
 
 logging:
   level:

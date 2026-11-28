@@ -93,6 +93,10 @@ export interface Match {
   predictionLocked: boolean;
   submitted: boolean;
   mlOdds?: MlOddsSummary | null;
+  competitionName?: string | null;
+  competitionCountry?: string | null;
+  homeLogo?: string | null;
+  awayLogo?: string | null;
 }
 
 export interface MlOddsSummary {

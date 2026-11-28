@@ -29,7 +29,7 @@ public class MatchService {
     private final MatchRepository matchRepository;
     private final PredictionRepository predictionRepository;
     private final DemoRoundService demoRoundService;
-    private final Optional<OddsSyncService> oddsSyncService;
+    private final OddsSyncService oddsSyncService;
     private final MatchOddsStore matchOddsStore;
 
     @Transactional(readOnly = true)
@@ -56,7 +56,7 @@ public class MatchService {
                     .limit(10)
                     .map(Match::getId)
                     .toList();
-            oddsSyncService.ifPresent(service -> service.syncMissingForMatchIds(missingOddsIds));
+            oddsSyncService.syncMissingForMatchIds(missingOddsIds);
         }
 
         return matches.stream().map(match -> toResponse(match, user)).toList();
@@ -90,6 +90,10 @@ public class MatchService {
                 .predictionLocked(locked)
                 .submitted(prediction.map(Prediction::isSubmitted).orElse(false))
                 .mlOdds(extractMlOdds(match))
+                .competitionName(match.getCompetitionName())
+                .competitionCountry(match.getCompetitionCountry())
+                .homeLogo(match.getHomeLogo())
+                .awayLogo(match.getAwayLogo())
                 .build();
     }
 

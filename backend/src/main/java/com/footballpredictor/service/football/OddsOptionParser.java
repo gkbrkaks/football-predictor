@@ -131,7 +131,7 @@ public class OddsOptionParser {
     }
 
     /** Stable across refreshes: does not depend on the position of the market/line in the provider payload. */
-    static String selectionKey(String bookmaker, String marketName, String lineValue, String outcome) {
+    public static String selectionKey(String bookmaker, String marketName, String lineValue, String outcome) {
         return String.join("|", bookmaker, marketName, lineValue == null ? "" : lineValue, outcome);
     }
 

@@ -1,0 +1,42 @@
+{
+  "get": "fixtures",
+  "parameters": {"league": "203", "season": "2026"},
+  "errors": [],
+  "results": 4,
+  "paging": {"current": 1, "total": 1},
+  "response": [
+    {
+      "fixture": {"id": 1001, "date": "2026-11-29T17:00:00+00:00", "status": {"long": "Not Started", "short": "NS", "elapsed": null}},
+      "league": {"id": 203, "name": "Süper Lig", "country": "Turkey", "logo": "https://media.api-sports.io/football/leagues/203.png", "season": 2026},
+      "teams": {"home": {"id": 645, "name": "Galatasaray", "logo": "https://media.api-sports.io/football/teams/645.png"},
+                "away": {"id": 611, "name": "Fenerbahçe", "logo": "https://media.api-sports.io/football/teams/611.png"}},
+      "goals": {"home": null, "away": null},
+      "score": {"halftime": {"home": null, "away": null}, "fulltime": {"home": null, "away": null},
+                "extratime": {"home": null, "away": null}, "penalty": {"home": null, "away": null}}
+    },
+    {
+      "fixture": {"id": 1002, "date": "2026-11-27T17:00:00+00:00", "status": {"long": "Match Finished After Extra Time", "short": "AET", "elapsed": 120}},
+      "league": {"id": 203, "name": "Süper Lig", "country": "Turkey", "logo": null, "season": 2026},
+      "teams": {"home": {"id": 1, "name": "Beşiktaş", "logo": null}, "away": {"id": 2, "name": "Trabzonspor", "logo": null}},
+      "goals": {"home": 2, "away": 1},
+      "score": {"halftime": {"home": 0, "away": 1}, "fulltime": {"home": 1, "away": 1},
+                "extratime": {"home": 1, "away": 0}, "penalty": {"home": null, "away": null}}
+    },
+    {
+      "fixture": {"id": 1003, "date": "2026-11-28T17:00:00+00:00", "status": {"long": "Match Postponed", "short": "PST", "elapsed": null}},
+      "league": {"id": 203, "name": "Süper Lig", "country": "Turkey", "logo": null, "season": 2026},
+      "teams": {"home": {"id": 3, "name": "Göztepe", "logo": null}, "away": {"id": 4, "name": "Samsunspor", "logo": null}},
+      "goals": {"home": null, "away": null},
+      "score": {"halftime": {"home": null, "away": null}, "fulltime": {"home": null, "away": null},
+                "extratime": {"home": null, "away": null}, "penalty": {"home": null, "away": null}}
+    },
+    {
+      "fixture": {"id": 1004, "date": "2026-11-26T17:00:00+00:00", "status": {"long": "Match Finished", "short": "FT", "elapsed": 90}},
+      "league": {"id": 203, "name": "Süper Lig", "country": "Turkey", "logo": null, "season": 2026},
+      "teams": {"home": {"id": 5, "name": "Kasımpaşa", "logo": null}, "away": {"id": 6, "name": "Rizespor", "logo": null}},
+      "goals": {"home": 0, "away": 2},
+      "score": {"halftime": {"home": 0, "away": 1}, "fulltime": {"home": 0, "away": 2},
+                "extratime": {"home": null, "away": null}, "penalty": {"home": null, "away": null}}
+    }
+  ]
+}

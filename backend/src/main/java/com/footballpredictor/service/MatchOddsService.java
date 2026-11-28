@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -22,7 +21,7 @@ public class MatchOddsService {
 
     private final MatchRepository matchRepository;
     private final MatchOddsStore matchOddsStore;
-    private final Optional<OddsSyncService> oddsSyncService;
+    private final OddsSyncService oddsSyncService;
 
     @Transactional(readOnly = true)
     public MatchOddsResponse getMatchOdds(Long matchId) {
@@ -34,9 +33,7 @@ public class MatchOddsService {
         }
 
         List<OddsMarketGroupResponse> markets = matchOddsStore.readMarkets(match);
-        if (markets.isEmpty()) {
-            oddsSyncService.ifPresent(service -> service.scheduleOddsFetch(matchId));
-        }
+        oddsSyncService.scheduleOddsFetch(matchId); // no-op unless missing/stale and not in cooldown
 
         return MatchOddsResponse.builder()
                 .matchId(match.getId())

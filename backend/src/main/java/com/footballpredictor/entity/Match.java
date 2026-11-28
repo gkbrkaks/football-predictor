@@ -64,6 +64,24 @@ public class Match {
     @Column(name = "ml_odds_json", columnDefinition = "TEXT")
     private String mlOddsJson;
 
+    @Column(name = "competition_external_id", length = 50)
+    private String competitionExternalId;
+
+    @Column(name = "competition_name", length = 100)
+    private String competitionName;
+
+    @Column(name = "competition_country", length = 100)
+    private String competitionCountry;
+
+    @Column(name = "competition_season")
+    private Integer competitionSeason;
+
+    @Column(name = "home_logo", length = 255)
+    private String homeLogo;
+
+    @Column(name = "away_logo", length = 255)
+    private String awayLogo;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

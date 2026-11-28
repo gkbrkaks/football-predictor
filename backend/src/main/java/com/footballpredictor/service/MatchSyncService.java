@@ -23,10 +23,13 @@ public class MatchSyncService {
     private final MatchRepository matchRepository;
     private final ScoringService scoringService;
 
+    @org.springframework.beans.factory.annotation.Value("${football.sync.days-ahead:7}")
+    private int daysAhead = 7;
+
     @Transactional
     public List<Match> syncUpcomingMatches() {
         LocalDate today = LocalDate.now();
-        List<ExternalMatchDto> external = footballDataProvider.fetchUpcomingMatches(today, today.plusDays(30));
+        List<ExternalMatchDto> external = footballDataProvider.fetchUpcomingMatches(today, today.plusDays(daysAhead));
 
         List<Match> saved = external.stream()
                 .map(this::upsertMatch)
@@ -34,6 +37,12 @@ public class MatchSyncService {
                 .toList();
         log.info("Synced {} matches from odds provider", saved.size());
         return saved;
+    }
+
+    /** Applies provider state (status, score, metadata) to known or new matches; returns how many were saved. */
+    @Transactional
+    public int upsertAll(List<ExternalMatchDto> fixtures) {
+        return (int) fixtures.stream().map(this::upsertMatch).filter(java.util.Objects::nonNull).count();
     }
 
     @Transactional
@@ -90,6 +99,18 @@ public class MatchSyncService {
 
         match.setHomeTeam(dto.getHomeTeam());
         match.setAwayTeam(dto.getAwayTeam());
+        if (dto.getCompetitionExternalId() != null) {
+            match.setCompetitionExternalId(dto.getCompetitionExternalId());
+            match.setCompetitionName(dto.getCompetitionName());
+            match.setCompetitionCountry(dto.getCompetitionCountry());
+            match.setCompetitionSeason(dto.getCompetitionSeason());
+        }
+        if (dto.getHomeLogo() != null) {
+            match.setHomeLogo(dto.getHomeLogo());
+        }
+        if (dto.getAwayLogo() != null) {
+            match.setAwayLogo(dto.getAwayLogo());
+        }
         match.setKickoffAt(dto.getKickoffAt());
         if (dto.getStatus() != null) {
             match.setStatus(dto.getStatus());

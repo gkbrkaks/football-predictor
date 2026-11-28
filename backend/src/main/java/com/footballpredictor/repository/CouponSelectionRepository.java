@@ -19,6 +19,16 @@ public interface CouponSelectionRepository extends JpaRepository<CouponSelection
 
     List<CouponSelection> findByCouponIdOrderByCreatedAtAsc(Long couponId);
 
+    /** Settled matches that still have unscored selections (missed scoring run). */
+    @Query("""
+            SELECT DISTINCT s.match FROM CouponSelection s
+            WHERE s.scored = false
+            AND s.match.status IN (com.footballpredictor.enums.MatchStatus.FINISHED,
+                                   com.footballpredictor.enums.MatchStatus.CANCELLED,
+                                   com.footballpredictor.enums.MatchStatus.ABANDONED)
+            """)
+    List<com.footballpredictor.entity.Match> findSettledMatchesWithUnscoredSelections();
+
     @Query("""
             SELECT s FROM CouponSelection s
             JOIN FETCH s.match

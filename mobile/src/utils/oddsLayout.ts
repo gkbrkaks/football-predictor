@@ -37,7 +37,9 @@ function normalizeMarket(name: string): string {
 
 export function marketCategory(marketName: string): MarketFilter {
   const n = normalizeMarket(marketName);
-  if (n === 'ml' || n.includes('match result') || n.includes('1x2')) return 'ms';
+  if (n === 'ml' || n.includes('match result') || n.includes('match winner') || n.includes('1x2') || n.includes('double chance')) {
+    return 'ms';
+  }
   if (n.includes('handicap') || n.includes('spread')) return 'handicap';
   if (
     n.includes('over') ||
@@ -46,7 +48,8 @@ export function marketCategory(marketName: string): MarketFilter {
     n.includes('goal') ||
     n.includes('btts') ||
     n.includes('both teams') ||
-    n.includes('correct score')
+    n.includes('correct score') ||
+    n.includes('exact score')
   ) {
     return 'goals';
   }
@@ -55,7 +58,9 @@ export function marketCategory(marketName: string): MarketFilter {
 
 export function displayMarketName(marketName: string): string {
   const n = normalizeMarket(marketName);
-  if (n === 'ml' || n.includes('match result')) return 'Maç Sonucu';
+  if (n === 'ml' || n.includes('match result') || n === 'match winner') return 'Maç Sonucu';
+  if (n === 'double chance') return 'Çifte Şans';
+  if (n === 'correct score' || n === 'exact score') return 'Doğru Skor';
   if (n.includes('both teams') || n.includes('btts')) return 'Karşılıklı Gol';
   if (n.includes('asian handicap') || n.includes('spread')) return 'Handikap';
   if (n.includes('over') || n.includes('under') || n.includes('total')) {

@@ -1,0 +1,196 @@
+package com.footballpredictor.service.football.apifootball;
+
+import com.footballpredictor.enums.MatchStatus;
+import com.footballpredictor.enums.PredictionPick;
+import com.footballpredictor.service.football.ExternalMatchDto;
+import com.footballpredictor.service.football.ExternalMatchResultDto;
+import com.footballpredictor.service.football.FootballDataProvider;
+import com.footballpredictor.service.football.apifootball.ApiFootballDtos.FixtureItem;
+import com.footballpredictor.service.football.apifootball.ApiFootballDtos.Goals;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Service;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+@Service
+@ConditionalOnProperty(name = "football.data.provider", havingValue = "api-football")
+@RequiredArgsConstructor
+@Slf4j
+public class ApiFootballProvider implements FootballDataProvider {
+
+    static final int MAX_IDS_PER_CALL = 20;
+
+    private final ApiFootballClient client;
+    private final ApiFootballProperties properties;
+    private final Clock clock;
+
+    @Override
+    public List<ExternalMatchDto> fetchUpcomingMatches(LocalDate from, LocalDate to) {
+        int season = properties.resolveSeason(LocalDate.now(clock));
+        List<ExternalMatchDto> result = new ArrayList<>();
+        for (Long league : properties.getLeagues()) {
+            Map<String, Object> params = new LinkedHashMap<>();
+            params.put("league", league);
+            params.put("season", season);
+            params.put("from", from.toString());
+            params.put("to", to.toString());
+            params.put("timezone", "UTC");
+            client.fixtures(params).stream()
+                    .map(ApiFootballProvider::toExternalMatch)
+                    .flatMap(Optional::stream)
+                    .forEach(result::add);
+        }
+        log.info("API-Football: {} fixtures for leagues {} season {} ({} → {})",
+                result.size(), properties.getLeagues(), season, from, to);
+        return result;
+    }
+
+    @Override
+    public List<ExternalMatchResultDto> fetchFinishedMatches(LocalDate from, LocalDate to) {
+        // Not used by results sync (supportsLookupByIds), kept for completeness.
+        return fetchUpcomingMatches(from, to).stream()
+                .filter(m -> m.getStatus() == MatchStatus.FINISHED && m.getHomeScore() != null)
+                .map(ApiFootballProvider::toResult)
+                .toList();
+    }
+
+    @Override
+    public Optional<ExternalMatchResultDto> fetchMatchResult(String externalId) {
+        return fetchMatchesByIds(List.of(externalId)).stream()
+                .filter(m -> m.getStatus() == MatchStatus.FINISHED && m.getHomeScore() != null)
+                .map(ApiFootballProvider::toResult)
+                .findFirst();
+    }
+
+    @Override
+    public boolean supportsLookupByIds() {
+        return true;
+    }
+
+    @Override
+    public List<ExternalMatchDto> fetchMatchesByIds(List<String> externalIds) {
+        List<ExternalMatchDto> result = new ArrayList<>();
+        for (int i = 0; i < externalIds.size(); i += MAX_IDS_PER_CALL) {
+            List<String> chunk = externalIds.subList(i, Math.min(externalIds.size(), i + MAX_IDS_PER_CALL));
+            Map<String, Object> params = new LinkedHashMap<>();
+            if (chunk.size() == 1) {
+                params.put("id", chunk.get(0));
+            } else {
+                params.put("ids", String.join("-", chunk));
+            }
+            params.put("timezone", "UTC");
+            client.fixtures(params).stream()
+                    .map(ApiFootballProvider::toExternalMatch)
+                    .flatMap(Optional::stream)
+                    .forEach(result::add);
+        }
+        return result;
+    }
+
+    // ---- mapping ----
+
+    static Optional<ExternalMatchDto> toExternalMatch(FixtureItem item) {
+        if (item == null || item.fixture() == null || item.fixture().id() == null
+                || item.teams() == null || item.teams().home() == null || item.teams().away() == null) {
+            return Optional.empty();
+        }
+        OffsetDateTime kickoff;
+        try {
+            kickoff = OffsetDateTime.parse(item.fixture().date());
+        } catch (DateTimeParseException | NullPointerException e) {
+            log.warn("API-Football fixture {} has invalid date {}", item.fixture().id(), item.fixture().date());
+            return Optional.empty();
+        }
+
+        String statusCode = item.fixture().status() != null ? item.fixture().status().shortCode() : null;
+        MatchStatus status = mapStatus(statusCode);
+
+        ExternalMatchDto.ExternalMatchDtoBuilder builder = ExternalMatchDto.builder()
+                .externalId(String.valueOf(item.fixture().id()))
+                .homeTeam(item.teams().home().name())
+                .awayTeam(item.teams().away().name())
+                .homeLogo(item.teams().home().logo())
+                .awayLogo(item.teams().away().logo())
+                .kickoffAt(kickoff.toInstant())
+                .status(status);
+
+        if (item.league() != null && item.league().id() != null) {
+            builder.competitionExternalId(String.valueOf(item.league().id()))
+                    .competitionName(item.league().name())
+                    .competitionCountry(item.league().country())
+                    .competitionSeason(item.league().season());
+        }
+
+        if (status == MatchStatus.FINISHED) {
+            regularTimeScore(item, statusCode).ifPresent(score -> builder
+                    .homeScore(score.home())
+                    .awayScore(score.away())
+                    .result(pick(score.home(), score.away())));
+            if (regularTimeScore(item, statusCode).isEmpty()) {
+                log.warn("API-Football fixture {} is {} but has no score", item.fixture().id(), statusCode);
+                builder.status(MatchStatus.LIVE); // wait for the score instead of settling without one
+            }
+        }
+        return Optional.of(builder.build());
+    }
+
+    /**
+     * Bets are settled on regular time (90 min + stoppage). For AET/PEN the "fulltime" score
+     * is the score after 90 minutes; extra time and penalties are reported separately.
+     */
+    static Optional<Goals> regularTimeScore(FixtureItem item, String statusCode) {
+        Goals fulltime = item.score() != null ? item.score().fulltime() : null;
+        if (fulltime != null && fulltime.home() != null && fulltime.away() != null) {
+            return Optional.of(fulltime);
+        }
+        if ("FT".equals(statusCode) && item.goals() != null
+                && item.goals().home() != null && item.goals().away() != null) {
+            return Optional.of(item.goals());
+        }
+        return Optional.empty();
+    }
+
+    /** https://www.api-football.com/documentation-v3#tag/Fixtures — fixture status short codes. */
+    static MatchStatus mapStatus(String code) {
+        if (code == null) {
+            return MatchStatus.SCHEDULED;
+        }
+        return switch (code) {
+            case "TBD", "NS" -> MatchStatus.SCHEDULED;
+            case "1H", "HT", "2H", "ET", "BT", "P", "SUSP", "INT", "LIVE" -> MatchStatus.LIVE;
+            case "FT", "AET", "PEN" -> MatchStatus.FINISHED;
+            case "PST" -> MatchStatus.POSTPONED;
+            case "CANC" -> MatchStatus.CANCELLED;
+            // abandoned, technical loss (awarded) and walkover: not decided on the pitch => void
+            case "ABD", "AWD", "WO" -> MatchStatus.ABANDONED;
+            default -> {
+                log.warn("Unknown API-Football status '{}', treating as SCHEDULED", code);
+                yield MatchStatus.SCHEDULED;
+            }
+        };
+    }
+
+    private static PredictionPick pick(int home, int away) {
+        return home > away ? PredictionPick.H : home < away ? PredictionPick.A : PredictionPick.D;
+    }
+
+    private static ExternalMatchResultDto toResult(ExternalMatchDto m) {
+        return ExternalMatchResultDto.builder()
+                .externalId(m.getExternalId())
+                .homeScore(m.getHomeScore())
+                .awayScore(m.getAwayScore())
+                .result(m.getResult())
+                .build();
+    }
+
+}
