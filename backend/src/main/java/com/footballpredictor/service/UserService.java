@@ -36,7 +36,7 @@ public class UserService {
                 .orElse(0);
         Integer rank = userScoreRepository
                 .findGlobalAllTimeByUserId(fresh.getId(), fresh.getLeague().getId())
-                .map(UserScore::getRank)
+                .map(userScoreRepository::liveRank)
                 .orElse(null);
 
         return UserProfileResponse.builder()

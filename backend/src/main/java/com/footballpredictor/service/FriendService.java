@@ -163,7 +163,7 @@ public class FriendService {
 
         Integer rank = userScoreRepository
                 .findGlobalAllTimeByUserId(target.getId(), target.getLeague().getId())
-                .map(UserScore::getRank)
+                .map(userScoreRepository::liveRank)
                 .orElse(null);
         int totalPoints = userScoreRepository
                 .findGlobalAllTimeByUserId(target.getId(), target.getLeague().getId())

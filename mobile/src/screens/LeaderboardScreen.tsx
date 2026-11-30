@@ -134,6 +134,9 @@ export function LeaderboardScreen() {
           keyExtractor={(e) => `${e.userId}-${e.rank}`}
           refreshControl={<RefreshControl refreshing={false} onRefresh={load} tintColor={colors.primary} />}
           ListEmptyComponent={<EmptyState title={t('leaderboard.empty')} />}
+          ListFooterComponent={
+            entries.length >= 100 ? <Text style={styles.topNote}>{t('leaderboard.topNote')}</Text> : null
+          }
           contentContainerStyle={{ paddingBottom: tabBarHeight + spacing.lg }}
           renderItem={({ item }) => {
             const isMe = item.userId === myUserId;
@@ -161,6 +164,7 @@ export function LeaderboardScreen() {
 
 function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
   return StyleSheet.create({
+    topNote: { textAlign: 'center', color: colors.textSecondary, fontSize: 12.5, paddingVertical: spacing.lg },
     container: { flex: 1, padding: spacing.lg, backgroundColor: colors.background, width: '100%', maxWidth: 760, alignSelf: 'center' },
     periodSection: { marginBottom: spacing.sm },
     filterLabel: {

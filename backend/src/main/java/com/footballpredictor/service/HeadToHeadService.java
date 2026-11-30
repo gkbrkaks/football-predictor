@@ -142,7 +142,7 @@ public class HeadToHeadService {
                 .username(user.getUsername())
                 .premium(premium)
                 .totalPoints(score.map(UserScore::getTotalPoints).orElse(0))
-                .globalRank(score.map(UserScore::getRank).orElse(null))
+                .globalRank(score.map(userScoreRepository::liveRank).orElse(null))
                 .settledPicks(settled)
                 .wonPicks(won)
                 .hitRate(hitRate)

@@ -229,6 +229,12 @@ Profil → Ayarlar → Hesap → **Hesabı sil** (App Store 5.1.1(v) ve Google P
 - Sahibi olunan ligler en eski üyeye devredilir (bildirim gider), kimse yoksa lig kapatılır.
 - Mağaza aboneliği **iptal edilmez**; uygulama silmeden önce bunu belirtip "Aboneliği yönet" bağlantısını gösterir.
 
+## Sıralama
+
+- Her aktif oyuncu global ligin üyesidir (kayıtta eklenir; V30 eski hesapları tamamlar).
+- Sıralama uç noktası (`GET /api/leaderboard`) en fazla **ilk 100** oyuncuyu döndürür. Sıra: puan, eşitlikte önce üye olan.
+- Her oyuncu kendi sırasını `GET /api/leaderboard/me` ile görür; 100'ün dışında olsa da canlı hesaplanır (ana sayfa, profil ve arkadaş profilindeki global sıra da aynı hesabı kullanır).
+
 ## Krediler
 
 Herkes aynı kurallarla oynar (premium kredi vermez):

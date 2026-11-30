@@ -250,6 +250,7 @@ export const tr = {
     selectLeague: 'Lig seç',
     privateLeague: 'Özel: {{name}}',
     yourRank: 'Senin sıran',
+    topNote: 'İlk 100 oyuncu gösteriliyor. Kendi sıran yukarıda.',
     rankPoints: '{{rank}} · {{points}} puan',
     empty: 'Henüz sıralama yok',
   },

@@ -129,7 +129,7 @@ public class AuthService {
                 .map(UserScore::getTotalPoints)
                 .orElse(0);
         Integer rank = userScoreRepository.findByUserId(user.getId())
-                .map(UserScore::getRank)
+                .map(userScoreRepository::liveRank)
                 .orElse(null);
 
         return UserResponse.builder()

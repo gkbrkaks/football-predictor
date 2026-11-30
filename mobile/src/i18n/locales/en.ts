@@ -252,6 +252,7 @@ export const en: TranslationSchema = {
     selectLeague: 'Select league',
     privateLeague: 'Private: {{name}}',
     yourRank: 'Your rank',
+    topNote: 'Showing the top 100 players. Your own rank is above.',
     rankPoints: '{{rank}} · {{points}} pts',
     empty: 'No rankings yet',
   },

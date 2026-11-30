@@ -29,12 +29,15 @@ public class LeaderboardService {
         return getLeaderboard(null, PeriodType.ALL_TIME, "");
     }
 
+    /** The leaderboard shows the top 100; everyone else sees their own rank via {@link #getMyRank}. */
+    public static final int TOP_LIMIT = 100;
+
     @Transactional(readOnly = true)
     public List<LeaderboardEntryResponse> getLeaderboard(Long leagueId, PeriodType periodType, String periodKey) {
         League league = globalLeagueService.resolveLeague(leagueId);
         String key = resolvePeriodKey(periodType, periodKey);
-        List<UserScore> scores = userScoreRepository
-                .findByLeagueAndPeriodTypeAndPeriodKeyOrderByTotalPointsDesc(league, periodType, key);
+        List<UserScore> scores = userScoreRepository.findByLeagueAndPeriodTypeAndPeriodKeyOrderByTotalPointsDescUserIdAsc(
+                league, periodType, key, org.springframework.data.domain.PageRequest.of(0, TOP_LIMIT));
 
         List<LeaderboardEntryResponse> entries = new ArrayList<>();
         int rank = 1;
@@ -60,7 +63,7 @@ public class LeaderboardService {
         League league = globalLeagueService.resolveLeague(leagueId);
         String key = resolvePeriodKey(periodType, periodKey);
         List<UserScore> scores = userScoreRepository
-                .findByLeagueAndPeriodTypeAndPeriodKeyOrderByTotalPointsDesc(league, periodType, key);
+                .findByLeagueAndPeriodTypeAndPeriodKeyOrderByTotalPointsDescUserIdAsc(league, periodType, key);
 
         int rank = 1;
         for (UserScore score : scores) {
@@ -78,7 +81,7 @@ public class LeaderboardService {
                 .findByUserIdAndLeagueIdAndPeriodTypeAndPeriodKey(
                         user.getId(), league.getId(), periodType, key)
                 .map(score -> LeaderboardMeResponse.builder()
-                        .rank(score.getRank())
+                        .rank(userScoreRepository.liveRank(score))
                         .totalPoints(score.getTotalPoints())
                         .leagueId(league.getId())
                         .periodType(periodType)

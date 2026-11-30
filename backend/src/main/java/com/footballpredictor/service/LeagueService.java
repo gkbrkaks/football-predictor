@@ -79,7 +79,7 @@ public class LeagueService {
                             .orElse(0);
                     Integer rank = userScoreRepository
                             .findGlobalAllTimeByUserId(member.getUser().getId(), league.getId())
-                            .map(UserScore::getRank)
+                            .map(userScoreRepository::liveRank)
                             .orElse(null);
                     return LeagueMemberResponse.builder()
                             .userId(member.getUser().getId())

@@ -110,7 +110,7 @@ public class HomeService {
     private Integer getRank(User user, League league) {
         return userScoreRepository
                 .findGlobalAllTimeByUserId(user.getId(), league.getId())
-                .map(UserScore::getRank)
+                .map(userScoreRepository::liveRank)
                 .orElse(null);
     }
 
