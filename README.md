@@ -170,6 +170,15 @@ Deneme süresince kullanıcı tam premium'dur; deneme ücretli döneme geçmezse
 
 Test: iOS'ta Sandbox hesabı / TestFlight, Android'de Play Console "License testing" hesapları ve internal testing kanalı. Kullanıcının üyelik durumu: Profil → Ayarlar → Üyelik.
 
+## Uygulamayı paylaş
+
+Profil → **Arkadaş ekle** ekranının üstündeki "Arkadaşlarını davet et" kartı (ve profildeki kod paylaşma) telefonun paylaşım menüsünü açar. Mesajda kısa bir davet, kullanıcının arkadaş kodu ve iki mağaza linki bulunur:
+
+- Google Play: `https://play.google.com/store/apps/details?id=<android.package>` (app.json'dan)
+- App Store: `https://apps.apple.com/app/id<EXPO_PUBLIC_APPLE_APP_ID>` (App Store Connect'te uygulama oluşturulunca verilen sayısal Apple ID; tanımlı değilse iPhone linki mesaja eklenmez)
+
+Tam adresleri `EXPO_PUBLIC_APP_STORE_URL` / `EXPO_PUBLIC_PLAY_STORE_URL` ile de verebilirsin.
+
 ## Push bildirimleri (Firebase Cloud Messaging)
 
 Push giden olaylar ve kullanıcının Ayarlar → Bildirimler'den açıp kapatabildiği gruplar:

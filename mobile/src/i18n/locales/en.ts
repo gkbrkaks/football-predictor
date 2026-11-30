@@ -489,6 +489,16 @@ export const en: TranslationSchema = {
     typeSystem: 'System',
     typeCredit: 'Credits',
   },
+  share: {
+    title: 'Futbol Tahmin',
+    message: 'Compete with me on Futbol Tahmin! ⚽ Predict matches and challenge your friends in leagues. Free, no real money.',
+    code: 'Find me with my code: {{code}} (Profile → Add friend)',
+    ios: 'iPhone: {{url}}',
+    android: 'Android: {{url}}',
+    cardTitle: 'Invite your friends',
+    cardText: 'Share the app; they can find you with your code and play in the same league.',
+    button: 'Share the app',
+  },
   push: {
     askTitle: 'Get notified when your coupon is settled?',
     askText: 'We will notify you about coupon results, the weekly credit top-up, friend requests and league invitations. You can turn this off in Settings any time.',

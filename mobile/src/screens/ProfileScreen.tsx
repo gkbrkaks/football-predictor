@@ -2,7 +2,6 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'reac
 import {
   RefreshControl,
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -21,6 +20,7 @@ import type { RootStackParamList } from '../navigation/types';
 import { Avatar, IconButton, LoadingScreen } from '../components/ui';
 import { Ionicons } from '@expo/vector-icons';
 import { PremiumBadge } from '../components/PremiumBadge';
+import { shareApp } from '../utils/shareApp';
 
 interface Props {
   onLogout: () => void;
@@ -79,9 +79,8 @@ export function ProfileScreen({ onLogout }: Props) {
 
   const shareCode = async () => {
     if (!social?.publicUserCode) return;
-    await Share.share({
-      message: t('profile.shareCode', { code: social.publicUserCode }),
-    });
+    // same invite as "Arkadaş ekle": code + store links
+    await shareApp(t, social.publicUserCode);
   };
 
   return (

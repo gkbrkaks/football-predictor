@@ -36,6 +36,7 @@ Ardından `E-mail via ...` satırı ve `Apple/Google ... configured` uyarıları
 ## 5. Mobil sürüm
 - `mobile/app.json`: `ios.bundleIdentifier` (şu an `com.anonymous.football-predictor`) ve `android.package` (şu an `com.anonymous.footballpredictor`) gerçek değerlerle değiştirilmeli; `version` artırılmalı. Firebase uygulamaları da bu kimliklerle oluşturulmalı.
 - Push için `mobile/firebase/` altında Firebase dosyaları olmalı; mağaza derlemesinde `aps-environment` Xcode/EAS tarafından otomatik `production` yapılır.
+- "Uygulamayı paylaş" linkleri: `EXPO_PUBLIC_APPLE_APP_ID` = App Store Connect → App Information → **Apple ID** (sayısal; yoksa mesajda iPhone linki çıkmaz). Google Play linki `android.package`'tan oluşur. İstersen tam adresleri `EXPO_PUBLIC_APP_STORE_URL` / `EXPO_PUBLIC_PLAY_STORE_URL` ile ver.
 - Derleme ortamında `EXPO_PUBLIC_API_URL=https://SUNUCU/api` tanımlı olmalı (yoksa uygulama `localhost`'a bağlanır; release derlemesi log'a uyarı yazar). `EXPO_PUBLIC_TERMS_URL`, `EXPO_PUBLIC_PRIVACY_URL` gerçek sayfalar olmalı.
 - Mağaza metinleri, yaş derecelendirme ve inceleme notları: `docs/store/`.
 - Sezon otomatik ilerler (1 Temmuz – 30 Haziran); elle bir şey yapmak gerekmez.

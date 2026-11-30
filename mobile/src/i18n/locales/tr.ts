@@ -487,6 +487,16 @@ export const tr = {
     typeSystem: 'Sistem',
     typeCredit: 'Kredi',
   },
+  share: {
+    title: 'Futbol Tahmin',
+    message: 'Futbol Tahmin\'de benimle yarış! ⚽ Maçları tahmin et, arkadaşlarınla liglerde yarış. Ücretsiz, gerçek para yok.',
+    code: 'Beni bulmak için kodum: {{code}} (Profil → Arkadaş ekle)',
+    ios: 'iPhone: {{url}}',
+    android: 'Android: {{url}}',
+    cardTitle: 'Arkadaşlarını davet et',
+    cardText: 'Uygulamayı paylaş; kodunla seni hemen bulsunlar ve aynı ligde yarışın.',
+    button: 'Uygulamayı paylaş',
+  },
   push: {
     askTitle: 'Kuponun sonuçlanınca haber verelim mi?',
     askText: 'Kupon sonuçları, haftalık kredi yüklemesi, arkadaşlık istekleri ve lig davetleri için bildirim gönderelim. Ayarlar\'dan istediğin zaman kapatabilirsin.',
