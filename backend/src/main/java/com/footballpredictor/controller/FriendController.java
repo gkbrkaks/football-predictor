@@ -25,6 +25,7 @@ import java.util.Map;
 public class FriendController {
 
     private final com.footballpredictor.service.HeadToHeadService headToHeadService;
+    private final com.footballpredictor.service.CouponService couponService;
 
     private final FriendService friendService;
     private final BlockService blockService;
@@ -48,6 +49,13 @@ public class FriendController {
     @GetMapping("/api/friends/suggestions")
     public List<UserSearchResultResponse> getSuggestions(@AuthenticationPrincipal UserDetails userDetails) {
         return friendService.getFriendSuggestions(currentUserService.requireUser(userDetails), 20);
+    }
+
+    /** Premium: a friend's coupons (global league and leagues you share). */
+    @GetMapping("/api/friends/{userId}/coupons")
+    public List<com.footballpredictor.dto.response.CouponResponse> friendCoupons(
+            @AuthenticationPrincipal UserDetails userDetails, @PathVariable Long userId) {
+        return couponService.getFriendCoupons(currentUserService.requireUser(userDetails), userId);
     }
 
     /** Premium: head-to-head comparison with a friend. */

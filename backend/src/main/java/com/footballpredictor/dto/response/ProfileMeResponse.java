@@ -15,6 +15,8 @@ public class ProfileMeResponse {
   private String avatarUrl;
   private String publicUserCode;
   private boolean searchableByCode;
+  /** Friends with premium may see my coupons. */
+  private boolean shareCoupons;
   private int friendCount;
   private long incomingFriendRequestCount;
   private long outgoingFriendRequestCount;

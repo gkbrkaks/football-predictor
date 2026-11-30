@@ -277,6 +277,7 @@ export const tr = {
     benefitPublic: 'Sınırsız açık lig oluştur ve katıl',
     benefitBadge: 'Profilinde ve sıralamalarda Premium rozeti',
     benefitH2h: 'Arkadaşlarınla kafa kafaya karşılaştırma',
+    benefitFriendCoupons: 'Arkadaşlarının kuponlarını gör',
     badgeLabel: 'Premium üye',
     benefitDevices: 'iPhone ve Android’de aynı hesapla geçerli',
     benefitNoMoney: 'Gerçek para yok: premium kredi ya da kazanma avantajı vermez',
@@ -498,6 +499,20 @@ export const tr = {
     cardTitle: 'Arkadaşlarını davet et',
     cardText: 'Uygulamayı paylaş; kodunla seni hemen bulsunlar ve aynı ligde yarışın.',
     button: 'Uygulamayı paylaş',
+  },
+  friendCoupons: {
+    title: 'Kuponları',
+    screenTitle: '{{username}} kuponları',
+    openText: '{{username}} adlı arkadaşının son 30 günlük kuponlarını, bekleyenler dahil gör.',
+    lockedText: '{{username}} adlı arkadaşının kuponlarını ve seçimlerini Premium ile görebilirsin.',
+    hidden: '{{username}} kuponlarını gizli tutuyor.',
+    hint: 'Global lig ve {{username}} ile ortak olduğun liglerdeki son 30 günün kuponları.',
+    empty: 'Son 30 günde görebileceğin kupon yok.',
+  },
+  privacy: {
+    title: 'Gizlilik',
+    shareCoupons: 'Kuponlarımı arkadaşlarım görebilsin',
+    shareCouponsHint: 'Premium arkadaşların global ligdeki ve ortak liglerinizdeki kuponlarını görebilir.',
   },
   push: {
     askTitle: 'Kuponun sonuçlanınca haber verelim mi?',

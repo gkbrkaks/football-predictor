@@ -49,6 +49,10 @@ public class CouponService {
     private final GamificationService gamificationService;
     private final OddsQuoteValidator oddsQuoteValidator;
     private final com.footballpredictor.service.premium.LeagueAccessService leagueAccessService;
+    private final com.footballpredictor.service.premium.PremiumService premiumService;
+    private final com.footballpredictor.repository.UserRepository userRepository;
+    private final com.footballpredictor.repository.FriendLinkRepository friendLinkRepository;
+    private final com.footballpredictor.repository.BlockedUserRepository blockedUserRepository;
 
     @Transactional(readOnly = true)
     public List<CouponResponse> getHistory(User user) {
@@ -60,6 +64,41 @@ public class CouponService {
 
     public int getHistoryDays() {
         return historyDays;
+    }
+
+    /**
+     * Premium: a friend's coupons of the last {@code historyDays} days (open ones included), from the
+     * global league and from leagues both players are in. The friend can switch this off.
+     */
+    @Transactional(readOnly = true)
+    public List<CouponResponse> getFriendCoupons(User viewer, Long friendId) {
+        if (!premiumService.isPremium(viewer)) {
+            throw new ApiException("Arkadaşlarının kuponlarını görmek Premium özelliğidir",
+                    HttpStatus.FORBIDDEN, com.footballpredictor.service.premium.PremiumService.PREMIUM_REQUIRED);
+        }
+        User friend = userRepository.findById(friendId)
+                .filter(u -> u.getDeletedAt() == null)
+                .orElseThrow(() -> new ApiException("Kullanıcı bulunamadı", HttpStatus.NOT_FOUND));
+        if (friend.getId().equals(viewer.getId())
+                || !friendLinkRepository.areFriends(viewer.getId(), friend.getId())
+                || blockedUserRepository.isBlockedEitherWay(viewer.getId(), friend.getId())) {
+            throw new ApiException("Sadece arkadaşlarının kuponlarını görebilirsin", HttpStatus.FORBIDDEN, "NOT_FRIENDS");
+        }
+        if (!friend.isShareCoupons()) {
+            throw new ApiException(friend.getUsername() + " kuponlarını gizli tutuyor", HttpStatus.FORBIDDEN, "COUPONS_HIDDEN");
+        }
+        java.util.Set<Long> sharedLeagueIds = new HashSet<>();
+        leagueMemberRepository.findByUser(viewer).forEach(m -> sharedLeagueIds.add(m.getLeague().getId()));
+        java.util.Set<Long> friendLeagueIds = new HashSet<>();
+        leagueMemberRepository.findByUser(friend).forEach(m -> friendLeagueIds.add(m.getLeague().getId()));
+        sharedLeagueIds.retainAll(friendLeagueIds);
+
+        Instant since = Instant.now().minus(historyDays, ChronoUnit.DAYS);
+        return couponRepository.findByUserAndCreatedAtAfterOrderByCreatedAtDesc(friend, since).stream()
+                .filter(c -> c.getContext() == CouponContext.GLOBAL
+                        || (c.getLeague() != null && sharedLeagueIds.contains(c.getLeague().getId())))
+                .map(this::toResponse)
+                .toList();
     }
 
     @Transactional

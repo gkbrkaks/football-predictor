@@ -23,6 +23,8 @@ public class FriendProfileResponse {
   private boolean blocked;
   private List<LeagueResponse> sharedLeagues;
   private Instant friendsSince;
+  /** The friend lets friends with premium see their coupons. */
+  private boolean couponsShared;
   /** Shows the premium badge next to the name. */
   private boolean premium;
 }

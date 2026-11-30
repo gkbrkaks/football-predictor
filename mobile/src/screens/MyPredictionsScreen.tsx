@@ -80,7 +80,8 @@ function SelectionLine({ sel, styles }: { sel: CouponSelection; styles: ReturnTy
   );
 }
 
-function CouponCard({ item, styles }: { item: Coupon; styles: ReturnType<typeof createStyles> }) {
+/** Also used for a friend's coupons (FriendCouponsScreen). */
+export function CouponCard({ item, styles }: { item: Coupon; styles: ReturnType<typeof createStyles> }) {
   const { t, dateLocale } = useTranslation();
   const { colors } = useTheme();
   const pending = isPending(item);
@@ -246,7 +247,7 @@ export function MyPredictionsScreen() {
   );
 }
 
-const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
+export const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
   StyleSheet.create({
   container: { flex: 1, padding: 16, backgroundColor: colors.background, width: '100%', maxWidth: 760, alignSelf: 'center' },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },

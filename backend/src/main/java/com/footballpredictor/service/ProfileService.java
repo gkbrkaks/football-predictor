@@ -49,6 +49,7 @@ public class ProfileService {
                 .avatarUrl(fresh.getAvatarUrl())
                 .publicUserCode(fresh.getPublicUserCode())
                 .searchableByCode(fresh.isSearchableByCode())
+                .shareCoupons(fresh.isShareCoupons())
                 .friendCount((int) friendService.countFriends(fresh.getId()))
                 .incomingFriendRequestCount(friendService.countIncomingPending(fresh))
                 .outgoingFriendRequestCount(friendRequestRepository.countBySenderAndStatus(
@@ -96,5 +97,13 @@ public class ProfileService {
                 .pendingIncoming(pending.map(p -> p.getReceiver().getId().equals(viewer.getId())).orElse(false))
                 .blocked(blockedUserRepository.isBlockedEitherWay(viewer.getId(), target.getId()))
                 .build();
+    }
+
+    @Transactional
+    public ProfileMeResponse updateShareCoupons(User user, boolean shareCoupons) {
+        User fresh = userRepository.findById(user.getId()).orElseThrow();
+        fresh.setShareCoupons(shareCoupons);
+        userRepository.save(fresh);
+        return getMyProfile(fresh);
     }
 }

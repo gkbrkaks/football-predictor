@@ -131,6 +131,9 @@ Uygulamada gerçek parayla oyun yoktur; premium kredi, puan ya da kazanma avanta
 | Açık lig (oluşturma veya katılma) | 1 | Sınırsız |
 | Premium rozeti (profil, sıralama, lig üyeleri, arkadaşlar) | - | Var |
 | Arkadaşla kafa kafaya karşılaştırma | Kilitli tanıtım | Var |
+| Arkadaşların kuponlarını görme (son 30 gün, bekleyenler dahil) | Kilitli tanıtım | Var |
+
+Arkadaş kuponları (`GET /api/friends/{id}/coupons`): premium kullanıcı, arkadaşının global lig kuponlarını ve ikisinin de üyesi olduğu liglerdeki kuponlarını görür (son 30 gün, bekleyen seçimler dahil). Üyesi olmadığı özel liglerin kuponları görünmez. Her kullanıcı Ayarlar → Gizlilik → "Kuponlarımı arkadaşlarım görebilsin" ile kapatabilir (`PATCH /api/profile/share-coupons`); kapalıysa `403 COUPONS_HIDDEN`.
 
 Kafa kafaya karşılaştırma (`GET /api/friends/{id}/head-to-head`) sadece arkadaşlar arasında ve sadece sonuçlanmış maçlardaki seçimlerle yapılır; açık kuponlar gösterilmez. Void/iade seçimler sayılmaz.
 

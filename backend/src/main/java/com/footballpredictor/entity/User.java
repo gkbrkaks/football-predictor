@@ -83,6 +83,11 @@ public class User {
     @Column(name = "push_leagues", nullable = false)
     private boolean pushLeagues = true;
 
+    /** Friends with premium may see this player's coupons. */
+    @Builder.Default
+    @Column(name = "share_coupons", nullable = false)
+    private boolean shareCoupons = true;
+
     @Column(name = "searchable_by_code", nullable = false)
     private boolean searchableByCode = true;
 

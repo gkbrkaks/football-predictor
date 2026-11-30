@@ -279,6 +279,7 @@ export const en: TranslationSchema = {
     benefitPublic: 'Create and join unlimited public leagues',
     benefitBadge: 'Premium badge on your profile and in rankings',
     benefitH2h: 'Head-to-head comparison with friends',
+    benefitFriendCoupons: "See your friends' coupons",
     badgeLabel: 'Premium member',
     benefitDevices: 'Works on iPhone and Android with the same account',
     benefitNoMoney: 'No real money: premium gives no credits or winning advantage',
@@ -500,6 +501,20 @@ export const en: TranslationSchema = {
     cardTitle: 'Invite your friends',
     cardText: 'Share the app; they can find you with your code and play in the same league.',
     button: 'Share the app',
+  },
+  friendCoupons: {
+    title: 'Coupons',
+    screenTitle: "{{username}}'s coupons",
+    openText: "See {{username}}'s coupons of the last 30 days, open ones included.",
+    lockedText: "See {{username}}'s coupons and picks with Premium.",
+    hidden: '{{username}} keeps their coupons private.',
+    hint: 'Coupons of the last 30 days in the global league and in leagues you share with {{username}}.',
+    empty: 'No coupons you can see in the last 30 days.',
+  },
+  privacy: {
+    title: 'Privacy',
+    shareCoupons: 'Friends can see my coupons',
+    shareCouponsHint: 'Friends with Premium can see your coupons in the global league and in leagues you share.',
   },
   push: {
     askTitle: 'Get notified when your coupon is settled?',

@@ -6,6 +6,7 @@ import { spacing, useTheme, type ThemePreference } from '../theme';
 import { Card, SegmentedControl } from '../components/ui';
 import { MembershipCard } from '../components/MembershipCard';
 import { NotificationSettingsCard } from '../components/NotificationSettingsCard';
+import { PrivacySettingsCard } from '../components/PrivacySettingsCard';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../navigation/types';
@@ -22,6 +23,8 @@ export function SettingsScreen() {
       <MembershipCard onOpenPremium={() => navigation.navigate('Premium')} />
 
       <NotificationSettingsCard />
+
+      <PrivacySettingsCard />
 
       <Card style={styles.card}>
         <Text style={styles.sectionTitle}>{t('settings.appearance')}</Text>

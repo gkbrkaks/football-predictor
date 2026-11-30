@@ -20,6 +20,7 @@ import { friendService } from '../services/friendService';
 import type { FriendProfile } from '../types';
 import { PremiumBadge } from '../components/PremiumBadge';
 import { HeadToHeadCard } from '../components/HeadToHeadCard';
+import { FriendCouponsCard } from '../components/FriendCouponsCard';
 import type { RootStackParamList } from '../navigation/types';
 import { leagueDisplayName } from '../utils/leagueName';
 
@@ -123,6 +124,15 @@ export function FriendProfileScreen() {
         <HeadToHeadCard friendId={userId} onOpenPremium={() => navigation.navigate('Premium')} />
       )}
 
+      {profile.friend && !profile.blocked && (
+        <FriendCouponsCard
+          username={profile.displayName ?? profile.username}
+          shared={profile.couponsShared !== false}
+          onOpen={() => navigation.navigate('FriendCoupons', { userId, username: profile.displayName ?? profile.username })}
+          onPremium={() => navigation.navigate('Premium')}
+        />
+      )}
+
       {profile.sharedLeagues.length > 0 && (
         <>
           <Text style={styles.section}>{t('friends.mutualLeagues')}</Text>
@@ -135,8 +145,8 @@ export function FriendProfileScreen() {
               <Text style={styles.leagueName}>{leagueDisplayName(l.name, l.leagueType, t)}</Text>
               <View style={styles.leagueMetaRow}>
                 <Badge
-                  label={l.leagueType === 'PRIVATE' ? t('common.private') : t('common.public')}
-                  variant={l.leagueType === 'PRIVATE' ? 'default' : 'accent'}
+                  label={l.leagueType === 'GLOBAL' ? 'Global' : l.leagueType === 'PRIVATE' ? t('common.private') : t('common.public')}
+                  variant={l.leagueType === 'GLOBAL' ? 'success' : l.leagueType === 'PRIVATE' ? 'default' : 'accent'}
                 />
                 <Text style={styles.leagueMeta}>{l.memberCount} {t('common.members')}</Text>
               </View>

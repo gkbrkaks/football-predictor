@@ -7,6 +7,7 @@ export type RootStackParamList = {
   FriendRequests: undefined;
   Friends: undefined;
   FriendProfile: { userId: number };
+  FriendCoupons: { userId: number; username: string };
   LeagueInviteFriends: {
     leagueId?: number;
     leagueName?: string;

@@ -195,6 +195,7 @@ public class FriendService {
                 .blocked(blocked)
                 .sharedLeagues(sharedLeagues)
                 .friendsSince(friendsSince)
+                .couponsShared(target.isShareCoupons())
                 .premium(premiumBadgeService.isPremium(target.getId()))
                 .build();
     }

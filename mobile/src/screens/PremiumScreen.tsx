@@ -56,6 +56,7 @@ export function PremiumScreen() {
     { icon: 'people', text: t('premium.benefitPublic') },
     { icon: 'star', text: t('premium.benefitBadge') },
     { icon: 'git-compare', text: t('premium.benefitH2h') },
+    { icon: 'receipt', text: t('premium.benefitFriendCoupons') },
     { icon: 'phone-portrait', text: t('premium.benefitDevices') },
     { icon: 'shield-checkmark', text: t('premium.benefitNoMoney') },
   ];

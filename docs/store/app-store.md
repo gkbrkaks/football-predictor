@@ -37,6 +37,7 @@ PREMIUM
 • Sınırsız özel ve açık lig oluştur, katıl
 • Profilinde ve sıralamalarda Premium rozeti
 • Arkadaşlarınla kafa kafaya karşılaştırma: aynı maçlarda kim daha iyi tahmin etti
+• Arkadaşlarının kuponlarını gör (arkadaşın izin veriyorsa)
 Premium kredi ya da kazanma avantajı vermez.
 • Aylık ve yıllık abonelik seçenekleri; yıllık planda 7 günlük ücretsiz deneme (yeni aboneler için)
 • Ödeme, satın alma onaylandığında Apple Kimliği hesabından alınır
@@ -83,6 +84,7 @@ Free members can be in one private and one public league. With Premium you get:
 • Unlimited private and public leagues
 • A Premium badge on your profile and in rankings
 • Head-to-head comparisons with friends: who predicted the same matches better
+• See your friends' coupons (if they allow it)
 Premium gives no credits and no winning advantage.
 • Monthly and yearly plans; the yearly plan includes a 7-day free trial for new subscribers
 • Payment is charged to your Apple ID account at confirmation of purchase

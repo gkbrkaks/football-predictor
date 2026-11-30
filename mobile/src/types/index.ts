@@ -218,6 +218,8 @@ export interface ProfileMe {
   avatarUrl: string | null;
   publicUserCode: string;
   searchableByCode: boolean;
+  /** Friends with premium may see my coupons. */
+  shareCoupons?: boolean;
   friendCount: number;
   incomingFriendRequestCount: number;
   outgoingFriendRequestCount: number;
@@ -282,6 +284,8 @@ export interface FriendProfile {
   blocked: boolean;
   sharedLeagues: League[];
   friendsSince: string | null;
+  /** The friend lets premium friends see their coupons. */
+  couponsShared?: boolean;
 }
 
 export interface LeagueInvitation {

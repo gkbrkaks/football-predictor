@@ -33,6 +33,7 @@ import { FriendProfileScreen } from './src/screens/FriendProfileScreen';
 import { LeagueInviteFriendsScreen } from './src/screens/LeagueInviteFriendsScreen';
 import { IncomingLeagueInvitationsScreen } from './src/screens/IncomingLeagueInvitationsScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
+import { FriendCouponsScreen } from './src/screens/FriendCouponsScreen';
 import { DeleteAccountScreen } from './src/screens/DeleteAccountScreen';
 import { AboutScreen } from './src/screens/AboutScreen';
 import { IntroScreen } from './src/screens/IntroScreen';
@@ -219,6 +220,11 @@ function AppNavigator({ onLogout }: { onLogout: () => void }) {
         name="FriendProfile"
         component={FriendProfileScreen}
         options={{ title: t('nav.friendProfile'), headerBackTitle: t('nav.friends') }}
+      />
+      <RootStack.Screen
+        name="FriendCoupons"
+        component={FriendCouponsScreen}
+        options={({ route }) => ({ title: t('friendCoupons.screenTitle', { username: route.params.username }), headerBackTitle: t('common.back') })}
       />
       <RootStack.Screen
         name="LeagueInviteFriends"
