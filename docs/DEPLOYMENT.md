@@ -47,9 +47,9 @@ Ardından `E-mail via ...` satırı ve `Apple/Google ... configured` uyarıları
 
 ## 7. Web sitesi (ninetyduel.com)
 `site/` klasörü düz HTML'dir (derleme yok): ana sayfa, `/privacy/`, `/terms/`, `/kvkk/`, `/delete-account/`, `/support/`.
-Cloudflare Pages ile yayınlanır:
-1. Cloudflare → **Workers & Pages → Create → Pages → Connect to Git** → `gkbrkaks/football-predictor`.
-2. Production branch: `main` · Framework preset: **None** · Build command: boş · Build output directory: `site`.
-3. **Custom domains** → `ninetyduel.com` ve `www.ninetyduel.com`.
-`main`'e her push'ta site kendiliğinden güncellenir. `_headers` güvenlik başlıklarını, `_redirects` kısa adresleri tanımlar.
+Cloudflare **Workers** (statik dosyalar) ile yayınlanır; ayarlar repo kökündeki `wrangler.jsonc` dosyasındadır:
+1. Cloudflare → **Workers & Pages** → `football-predictor` Worker'ı GitHub'daki `gkbrkaks/football-predictor` reposuna bağlı.
+   Build ayarları: Build command boş · Deploy command `npx wrangler deploy` · Root directory `/` · branch `main`.
+2. **Settings → Domains & Routes → Add → Custom domain** → `ninetyduel.com` ve `www.ninetyduel.com`.
+`main`'e her push'ta site kendiliğinden güncellenir. `site/_headers` güvenlik başlıklarını, `site/_redirects` kısa adresleri tanımlar.
 Metinlerdeki `[VERİ SORUMLUSU AD SOYAD]`, `[DATA CONTROLLER NAME]` ve `[ADRES]` yer tutucuları yayından önce doldurulmalı; metinler yayından önce bir hukukçuya gösterilmeli.

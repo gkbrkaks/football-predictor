@@ -1,0 +1,14 @@
+// Cloudflare Workers: ninetyduel.com web sitesi (site/ klasöründeki statik sayfalar).
+// Cloudflare, main dalına her push'ta "npx wrangler deploy" ile bunu yayınlar.
+// "name", Cloudflare panelindeki Worker adıyla aynı olmalı.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "football-predictor",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./site",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  }
+}
