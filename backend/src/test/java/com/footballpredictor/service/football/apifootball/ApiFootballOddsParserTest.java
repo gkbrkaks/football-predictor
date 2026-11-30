@@ -62,6 +62,22 @@ class ApiFootballOddsParserTest {
     }
 
     @Test
+    void perSideHandicapWithLinesOnOneSideOnlyIsKept() {
+        // real feeds often miss a line on one side: still clearly per-side
+        Bet bet = new Bet(4L, "Asian Handicap", List.of(
+                new BetValue("Home -0.5", "1.90"), new BetValue("Away +0.5", "1.95"),
+                new BetValue("Home -1", "2.40"), new BetValue("Away +1", "1.55"),
+                new BetValue("Home -1.5", "3.10")));
+        Map<String, OddsOptionResponse> byKey = flatten(ApiFootballOddsParser.parse(
+                new OddsItem(new FixtureRef(1L, null), null, null, List.of(new Bookmaker(8L, "Bet365", List.of(bet))))));
+        assertThat(byKey).containsKeys("Bet365|Asian Handicap|-0.5|home", "Bet365|Asian Handicap|-0.5|away",
+                "Bet365|Asian Handicap|-1.0|away", "Bet365|Asian Handicap|-1.5|home");
+        // labels show each side's own line
+        assertThat(byKey.get("Bet365|Asian Handicap|-0.5|home").getLabel()).isEqualTo("1 (-0.5) @ 1.9");
+        assertThat(byKey.get("Bet365|Asian Handicap|-1.0|away").getLabel()).isEqualTo("2 (+1.0) @ 1.55");
+    }
+
+    @Test
     void ambiguousHandicapIsSkipped() {
         assertThat(ApiFootballOddsParser.parse(handicap("Home -1", "Away +0.5"))).isEmpty();
     }

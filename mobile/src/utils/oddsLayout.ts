@@ -12,10 +12,11 @@ export interface DisplayMarket {
   pairs?: OddsPair[];
 }
 
+/** One row of a line market: Alt | Üst for totals, Ev | Deplasman for handicaps. */
 export interface OddsPair {
   lineLabel: string;
-  under?: OddsOption;
-  over?: OddsOption;
+  left?: OddsOption;
+  right?: OddsOption;
 }
 
 const FILTER_LABELS: Record<MarketFilter, string> = {
@@ -112,6 +113,22 @@ function formatLine(value?: string | null): string {
   return value.replace('.', ',');
 }
 
+function lineNumber(value?: string | null): number {
+  const n = Number((value ?? '').replace(',', '.'));
+  return Number.isFinite(n) ? n : 0;
+}
+
+/** Handicap line of the away side: the stored line is always the home team's. */
+function awayLine(value?: string | null): string {
+  const n = -lineNumber(value);
+  return (n > 0 ? '+' : '') + formatLine(String(n === 0 ? 0 : n));
+}
+
+function signedLine(value?: string | null): string {
+  const n = lineNumber(value);
+  return (n > 0 ? '+' : '') + formatLine(String(n));
+}
+
 function buildPairs(options: OddsOption[]): OddsPair[] {
   const lines = new Map<string, OddsPair>();
 
@@ -119,16 +136,19 @@ function buildPairs(options: OddsOption[]): OddsPair[] {
     const line = formatLine(option.lineValue) || '—';
     const entry = lines.get(line) ?? { lineLabel: line };
 
-    if (option.outcome === 'under') {
-      entry.under = option;
-    } else if (option.outcome === 'over') {
-      entry.over = option;
+    // under / home on the left, over / away on the right
+    if (option.outcome === 'under' || option.outcome === 'home') {
+      entry.left = option;
+    } else if (option.outcome === 'over' || option.outcome === 'away') {
+      entry.right = option;
     }
 
     lines.set(line, entry);
   }
 
-  return Array.from(lines.values());
+  return Array.from(lines.values()).sort(
+    (a, b) => lineNumber(a.left?.lineValue ?? a.right?.lineValue) - lineNumber(b.left?.lineValue ?? b.right?.lineValue)
+  );
 }
 
 export function shortOutcomeLabel(marketName: string, option: OddsOption): string {
@@ -147,9 +167,13 @@ export function shortOutcomeLabel(marketName: string, option: OddsOption): strin
   if (option.outcome === '1x') return '1X';
   if (option.outcome === '12') return '12';
   if (option.outcome === 'x2') return 'X2';
-  const line = option.lineValue && !/^\d+-\d+$/.test(option.lineValue) ? ` (${option.lineValue})` : '';
-  if (option.outcome === 'home') return `1${line}`;
-  if (option.outcome === 'away') return `2${line}`;
+  if (option.lineValue && !/^\d+-\d+$/.test(option.lineValue)) {
+    // handicap: each side shows its own line (home -1,5 / away +1,5)
+    if (option.outcome === 'home') return `1 (${signedLine(option.lineValue)})`;
+    if (option.outcome === 'away') return `2 (${awayLine(option.lineValue)})`;
+  }
+  if (option.outcome === 'home') return '1';
+  if (option.outcome === 'away') return '2';
   if (option.outcome === 'draw') return 'X';
   if (/^\d+-\d+$/.test(option.outcome)) return option.outcome;
   // provider labels look like "Evet @ 1.72": never repeat the price next to the price

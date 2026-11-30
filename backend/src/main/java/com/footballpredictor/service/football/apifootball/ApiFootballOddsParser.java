@@ -155,12 +155,15 @@ public final class ApiFootballOddsParser {
             (side.equals("home") ? homeLines : awayLines).add(line);
         }
 
-        Set<BigDecimal> negatedHome = new HashSet<>();
-        homeLines.forEach(l -> negatedHome.add(l.negate().stripTrailingZeros()));
+        // Decide the convention by which reading matches more non-zero lines; bookmakers often list a
+        // line for only one side, so the two sets rarely match exactly.
+        long perSideHits = awayLines.stream().filter(l -> l.signum() != 0)
+                .filter(l -> homeLines.contains(l.negate().stripTrailingZeros())).count();
+        long sameHits = awayLines.stream().filter(l -> l.signum() != 0).filter(homeLines::contains).count();
         boolean allZero = homeLines.stream().allMatch(l -> l.signum() == 0)
                 && awayLines.stream().allMatch(l -> l.signum() == 0);
-        boolean perSide = !allZero && awayLines.equals(negatedHome) && !awayLines.equals(homeLines);
-        boolean homePerspective = !allZero && awayLines.equals(homeLines);
+        boolean perSide = !allZero && perSideHits > sameHits;
+        boolean homePerspective = !allZero && sameHits > perSideHits;
         if (!allZero && !perSide && !homePerspective) {
             log.warn("Skipping '{}' from {}: cannot determine handicap convention (home={}, away={})",
                     bet.name(), bookmaker, homeLines, awayLines);
@@ -172,7 +175,12 @@ public final class ApiFootballOddsParser {
             BigDecimal homeLine = raw.side().equals("away") && perSide ? raw.line().negate() : raw.line();
             String line = normalizeLine(homeLine.toPlainString());
             String side = raw.side().equals("home") ? "1" : "2";
-            options.add(option(bookmaker, bet.name(), raw.side(), line, side, raw.odds(), null));
+            OddsOptionResponse option = option(bookmaker, bet.name(), raw.side(), line, side, raw.odds(), null);
+            // the stored line is the home team's; the label shows each side's own line ("2 (+1.5)")
+            BigDecimal ownLine = raw.side().equals("home") ? homeLine : homeLine.negate();
+            String shown = (ownLine.signum() > 0 ? "+" : "") + normalizeLine(ownLine.toPlainString());
+            option.setLabel(side + " (" + shown + ") @ " + raw.odds().stripTrailingZeros().toPlainString());
+            options.add(option);
         }
         return options;
     }

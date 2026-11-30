@@ -326,23 +326,23 @@ function MarketSection({
           {market.layout === 'pairs' && market.pairs ? (
             market.pairs.map((pair) => (
               <View key={pair.lineLabel} style={styles.pairBlock}>
-                {pair.under && (
+                {pair.left && (
                   <PairCell
-                    label={shortOutcomeLabel(market.marketName, pair.under)}
-                    option={pair.under}
-                    selected={selectedKey === pair.under.key}
+                    label={shortOutcomeLabel(market.marketName, pair.left)}
+                    option={pair.left}
+                    selected={selectedKey === pair.left.key}
                     locked={locked}
-                    onPress={() => onSelect(pair.under!)}
+                    onPress={() => onSelect(pair.left!)}
                     styles={styles}
                   />
                 )}
-                {pair.over && (
+                {pair.right && (
                   <PairCell
-                    label={shortOutcomeLabel(market.marketName, pair.over)}
-                    option={pair.over}
-                    selected={selectedKey === pair.over.key}
+                    label={shortOutcomeLabel(market.marketName, pair.right)}
+                    option={pair.right}
+                    selected={selectedKey === pair.right.key}
                     locked={locked}
-                    onPress={() => onSelect(pair.over!)}
+                    onPress={() => onSelect(pair.right!)}
                     styles={styles}
                   />
                 )}
