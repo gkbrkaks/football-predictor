@@ -74,7 +74,7 @@ Veritabanı değişikliklerini Flyway açılışta kendisi uygular.
 
 ## Veritabanına bilgisayardan bakmak (IntelliJ / DBeaver)
 PostgreSQL sadece sunucunun içinde (`127.0.0.1:5432`) dinler; internete kapalıdır. Bağlantı SSH tüneliyle kurulur:
-- IntelliJ → Database → + → PostgreSQL: Host `localhost`, Port `5432`, User `ninetyduel`, Database `ninetyduel`,
+- IntelliJ → Database → + → PostgreSQL: Host `127.0.0.1` (localhost değil: sunucuda IPv6 ::1 çözülebilir), Port `5432`, User `ninetyduel`, Database `ninetyduel`,
   Password = sunucudaki `.env`'de `DB_PASSWORD`.
 - SSH/SSL sekmesi → Use SSH tunnel: Host `SUNUCU_IP`, User `root`, Key pair `~/.ssh/id_ed25519`.
 - Ya da terminalden: `ssh -N -L 15432:127.0.0.1:5432 root@SUNUCU_IP`, sonra `localhost:15432`'ye bağlan.
