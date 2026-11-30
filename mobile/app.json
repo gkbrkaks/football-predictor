@@ -17,7 +17,7 @@
       "android"
     ],
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "com.ninetyduel.app"
     },
     "android": {
