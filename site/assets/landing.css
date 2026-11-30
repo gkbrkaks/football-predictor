@@ -1,0 +1,207 @@
+/* Tanıtım sayfası: saha yeşili bantlar, altın vurgu, gerçek uygulama ekranları telefon çerçevesinde. */
+.l-wrap {
+  max-width: 1080px; margin: 0 auto;
+  padding-left: max(20px, env(safe-area-inset-left));
+  padding-right: max(20px, env(safe-area-inset-right));
+}
+
+/* Üst bant: sahanın çizgileri CSS ile */
+.l-hero {
+  position: relative; overflow: hidden;
+  background:
+    radial-gradient(circle at 78% 46%, rgba(255,255,255,.07) 0 150px, transparent 151px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 90px, transparent 90px 180px),
+    var(--pitch);
+  color: var(--on-pitch);
+}
+.l-hero::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 78%; width: 2px;
+  background: rgba(255,255,255,.08);
+}
+.l-hero::after {
+  content: ""; position: absolute; left: calc(78% - 150px); top: calc(46% - 150px);
+  width: 296px; height: 296px; border: 2px solid rgba(255,255,255,.08); border-radius: 50%;
+}
+.l-nav { position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; padding-block: 16px; flex-wrap: wrap; }
+.l-nav .brand { color: var(--on-pitch); }
+.l-nav nav { margin-left: auto; display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; }
+.l-nav nav a { color: var(--on-pitch); opacity: .85; text-decoration: none; }
+.l-nav nav a:hover { opacity: 1; text-decoration: underline; }
+
+.l-hero-grid {
+  position: relative; z-index: 1;
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 32px; align-items: center;
+  padding-block: 32px 0;
+}
+.l-hero h1 { font-size: clamp(34px, 5.4vw, 56px); line-height: 1.05; letter-spacing: -0.025em; margin: 0 0 16px; text-wrap: balance; }
+.l-hero h1 em { font-style: normal; color: var(--gold); }
+.l-lead { font-size: 19px; line-height: 1.55; opacity: .92; max-width: 34ch; margin: 0 0 22px; }
+.l-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 26px; padding: 0; list-style: none; }
+.l-chips li { margin: 0; padding: 6px 12px; border-radius: 99px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); font-size: 14px; font-weight: 600; }
+.l-stores { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.l-store {
+  display: inline-flex; flex-direction: column; justify-content: center;
+  min-width: 156px; padding: 8px 16px; border-radius: 12px;
+  background: #0A0F0C; color: #F3F7F4; border: 1px solid rgba(255,255,255,.25);
+  line-height: 1.2;
+}
+.l-store small { font-size: 11px; opacity: .75; }
+.l-store b { font-size: 17px; }
+.l-soon { font-size: 14px; color: var(--gold); font-weight: 600; }
+
+.l-phones { position: relative; height: 560px; }
+.l-phones .phone { position: absolute; }
+.l-phones .phone.front { right: 8%; top: 10px; z-index: 2; width: 250px; }
+.l-phones .phone.back { right: 52%; top: 70px; width: 220px; transform: rotate(-6deg); opacity: .96; }
+
+/* Telefon çerçevesi */
+.phone {
+  width: 260px; max-width: 100%;
+  border-radius: 38px; padding: 10px;
+  background: #0B0F0D;
+  box-shadow: 0 30px 60px -20px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.06) inset;
+}
+.phone img { display: block; width: 100%; height: auto; aspect-ratio: 390 / 844; border-radius: 29px; background: #F4F6F5; }
+
+/* Bölümler */
+.l-section { padding-block: 72px; }
+.l-section.alt { background: var(--surface); border-block: 1px solid var(--line); }
+.l-eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--pitch-2); margin: 0 0 8px; }
+.l-section h2 { font-size: clamp(26px, 3.6vw, 38px); line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 12px; text-wrap: balance; }
+.l-intro { font-size: 18px; color: var(--muted); max-width: 60ch; margin: 0 0 40px; }
+
+/* Nasıl oynanır: dört adım */
+.l-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; padding: 0; margin: 0; list-style: none; }
+.l-steps li { margin: 0; display: flex; flex-direction: column; gap: 14px; }
+.l-steps .phone { width: 100%; max-width: 240px; padding: 7px; border-radius: 30px; }
+.l-steps .phone img { border-radius: 24px; }
+.l-num {
+  width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--gold); color: #1A1406; font-weight: 800;
+}
+.l-steps h3 { font-size: 19px; margin: 0; }
+.l-steps p { margin: 0; color: var(--muted); font-size: 15px; }
+
+/* Puan hesabı örneği */
+.l-calc {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+  background: var(--pitch); color: var(--on-pitch);
+  border-radius: 18px; padding: 22px 24px; margin: 0 0 18px;
+  font-variant-numeric: tabular-nums;
+}
+.l-calc .v { display: flex; flex-direction: column; }
+.l-calc .v b { font-size: 30px; line-height: 1.1; }
+.l-calc .v span { font-size: 13px; opacity: .8; }
+.l-calc .op { font-size: 26px; opacity: .7; }
+.l-calc .v.res b { color: var(--gold); }
+.l-rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.l-rules li { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; font-size: 15px; }
+.l-rules b { display: block; margin-bottom: 2px; font-size: 16px; }
+
+/* Yan yana: metin + ekran */
+.l-split { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 48px; align-items: center; }
+.l-split.rev { grid-template-columns: auto minmax(0, 1fr); }
+.l-split.rev .l-media { order: -1; }
+.l-media { display: flex; gap: 18px; align-items: flex-start; }
+.l-media .phone { width: 250px; }
+.l-media .phone + .phone { margin-top: 48px; }
+
+/* Tahmin türleri */
+.l-markets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.l-markets li { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+.l-markets b { display: block; font-size: 16px; }
+.l-markets span { display: block; font-size: 14px; color: var(--muted); }
+.l-pills { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.l-pills i { font-style: normal; font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); }
+
+/* Kredi takvimi */
+.l-credits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0 0 18px; padding: 0; list-style: none; }
+.l-credits li { margin: 0; border-radius: 16px; padding: 20px; background: var(--surface); border: 1px solid var(--line); }
+.l-credits .amt { font-size: 30px; font-weight: 800; color: var(--pitch-2); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.l-credits .when { font-weight: 700; margin-top: 6px; }
+.l-credits p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+
+/* Lig türleri */
+.l-leagues { display: grid; gap: 12px; margin: 0 0 18px; padding: 0; list-style: none; }
+.l-leagues li { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+.l-tag { grid-row: span 2; font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 99px; }
+.l-tag.g { background: #E3EFE8; color: #17573F; }
+.l-tag.p { background: #E4ECF8; color: #2F5FA8; }
+.l-tag.o { background: #FBF2DC; color: #8A6A0E; }
+.l-leagues b { font-size: 16px; }
+.l-leagues span { color: var(--muted); font-size: 15px; }
+
+/* Ücretsiz / Premium */
+.l-plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.l-plan { border-radius: 20px; padding: 26px; background: var(--surface); border: 1px solid var(--line); }
+.l-plan.pro { background: var(--pitch); color: var(--on-pitch); border-color: var(--pitch); }
+.l-plan h3 { font-size: 22px; margin: 0 0 4px; }
+.l-plan .sub { margin: 0 0 16px; color: var(--muted); }
+.l-plan.pro .sub { color: rgba(243,247,244,.8); }
+.l-plan ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.l-plan li { margin: 0; padding-left: 28px; position: relative; }
+.l-plan li::before { content: ""; position: absolute; left: 0; top: 4px; width: 18px; height: 18px; border-radius: 50%; background: var(--pitch-2); }
+.l-plan li::after { content: ""; position: absolute; left: 6px; top: 8px; width: 5px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.l-plan.pro li::before { background: var(--gold); }
+.l-plan.pro li::after { border-color: #1A1406; }
+.l-plan li.no::before { background: var(--line); }
+.l-plan li.no::after { border: 0; width: 8px; height: 2px; top: 12px; left: 5px; background: var(--muted); transform: none; }
+.l-plan li.no { color: var(--muted); }
+.l-fine { font-size: 14px; color: var(--muted); margin-top: 16px; }
+
+/* Gerçek para yok bandı */
+.l-nomoney { background: var(--gold); color: #1A1406; }
+.l-nomoney .l-wrap { padding-block: 40px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; align-items: center; }
+.l-badge18 { width: 84px; height: 84px; border-radius: 50%; border: 4px solid #1A1406; display: grid; place-items: center; font-weight: 900; font-size: 26px; }
+.l-nomoney h2 { margin: 0 0 6px; font-size: 26px; }
+.l-nomoney p { margin: 0; max-width: 70ch; }
+
+/* SSS */
+.l-faq { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 28px; }
+.l-faq div { border-top: 1px solid var(--line); padding-top: 14px; }
+.l-faq h3 { margin: 0 0 4px; font-size: 17px; }
+.l-faq p { margin: 0; color: var(--muted); font-size: 15px; }
+
+.l-cta { text-align: center; }
+.l-cta .l-stores { justify-content: center; margin-top: 18px; }
+.l-cta img { width: 88px; height: 88px; border-radius: 22px; margin-bottom: 14px; }
+
+@media (max-width: 900px) {
+  .l-hero-grid { grid-template-columns: 1fr; padding-top: 12px; }
+  .l-phones { height: 470px; }
+  .l-phones .phone.front { right: auto; left: 50%; transform: translateX(-8%); width: 210px; }
+  .l-phones .phone.back { right: auto; left: 50%; transform: translateX(-92%) rotate(-6deg); width: 190px; }
+  .l-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .l-split, .l-split.rev { grid-template-columns: 1fr; gap: 32px; }
+  .l-split.rev .l-media { order: 0; }
+  .l-media { justify-content: center; }
+  .l-rules, .l-credits { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .l-section { padding-block: 52px; }
+  .l-steps { grid-template-columns: 1fr; gap: 36px; }
+  .l-steps .phone { max-width: 250px; }
+  .l-media .phone { width: 46%; min-width: 0; }
+  .l-media .phone + .phone { margin-top: 32px; }
+  .l-markets, .l-plans, .l-faq { grid-template-columns: 1fr; }
+  .l-nomoney .l-wrap { grid-template-columns: 1fr; }
+  .l-calc .v b { font-size: 24px; }
+  .l-nav nav { display: none; }
+}
+@media (prefers-color-scheme: dark) {
+  .l-tag.g { background: #173328; color: #7FD3A6; }
+  .l-tag.p { background: #1B2B45; color: #8FB4F0; }
+  .l-tag.o { background: #3A2F14; color: #E5B94E; }
+  .l-plan.pro { background: #123326; border-color: #1E4A38; }
+  .l-calc { background: #123326; }
+  .l-eyebrow { color: #7FD3A6; }
+  .l-credits .amt { color: #7FD3A6; }
+}
+
+/* Genel sayfa stilindeki 760px'lik main sınırını tanıtım sayfasında kaldır: bantlar tam genişlikte */
+main.l-main { max-width: none; margin: 0; padding: 0; }
+.l-media.two .phone { width: 220px; }
+@media (max-width: 1000px) { .l-media.two .phone { width: 190px; } }
+@media (max-width: 600px) { .l-media.two .phone { width: 46%; } }
+@media (max-width: 600px) { .l-media .phone:only-child { width: 66%; } .l-steps .phone { margin-inline: auto; } }
