@@ -18,7 +18,9 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
-    # port dışarı açılmaz: sadece api konteyneri erişir
+    # Sadece sunucunun içinden (127.0.0.1): internete kapalı. Bilgisayardan SSH tüneliyle bağlanılır (deploy/README.md).
+    ports:
+      - "127.0.0.1:5432:5432"
 
   api:
     build: ../backend
