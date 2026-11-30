@@ -29,4 +29,17 @@ public interface CreditWalletRepository extends JpaRepository<CreditWallet, Long
     List<CreditWallet> findByUser(User user);
 
     List<CreditWallet> findAllByLeagueType(LeagueType leagueType);
+
+    /**
+     * Wallets that get the weekly credit: active account, wallet older than the week start, and the
+     * player is still a member of an active league (the global wallet has no league).
+     */
+    @Query("""
+            SELECT w FROM CreditWallet w JOIN FETCH w.user u LEFT JOIN w.league l
+            WHERE u.deletedAt IS NULL AND w.createdAt < :weekStart
+              AND (w.league IS NULL OR (l.active = true AND EXISTS (
+                    SELECT 1 FROM LeagueMember m WHERE m.league = l AND m.user = u)))
+            ORDER BY w.id
+            """)
+    List<CreditWallet> findEligibleForWeeklyCredit(@Param("weekStart") java.time.Instant weekStart);
 }

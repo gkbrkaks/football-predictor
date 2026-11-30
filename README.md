@@ -186,6 +186,20 @@ Profil → Ayarlar → Hesap → **Hesabı sil** (App Store 5.1.1(v) ve Google P
 - Sahibi olunan ligler en eski üyeye devredilir (bildirim gider), kimse yoksa lig kapatılır.
 - Mağaza aboneliği **iptal edilmez**; uygulama silmeden önce bunu belirtip "Aboneliği yönet" bağlantısını gösterir.
 
+## Krediler
+
+Herkes aynı kurallarla oynar (premium kredi vermez):
+
+| Ne zaman | Ne kadar |
+|---|---|
+| Üye olunca | Global Lig'de 1000 |
+| Özel ya da açık lige katılınca / lig oluşturunca | O ligde 1000 |
+| Her pazartesi 00:00 (Türkiye saati) | Üyesi olunan her ligde +1000 |
+
+Haftalık yükleme cüzdan ve hafta başına bir kez yapılır; sunucu pazartesi kapalıysa hafta içinde saatlik iş eksikleri tamamlar. Pazartesiden sonra açılan cüzdanlar ilk yüklemeyi sonraki pazartesi alır. Ayrılınan, kapatılan liglere ve silinen hesaplara yükleme yapılmaz. Kullanıcıya haftada bir bildirim gider. Elle tetikleme: `POST /api/internal/credits/weekly` (header `X-Internal-Key`).
+
+Kupon kazanınca bahis + kazanılan puan krediye eklenir; iade/iptal olan kuponun kredisi geri verilir.
+
 ## Kupon kuralları
 
 - Oranlar **sunucuda** saklanan değerlerden alınır; istemcinin gönderdiği oran sadece "oran değişti mi" kontrolü içindir. Fark varsa 409 döner.

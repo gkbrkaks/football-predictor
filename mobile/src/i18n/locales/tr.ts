@@ -198,7 +198,7 @@ export const tr = {
     noMoney: 'Gerçek para yok',
     noMoneyText: 'Uygulamada gerçek parayla bahis yapılmaz. Krediler sanaldır; satın alınamaz, satılamaz, aktarılamaz ve paraya çevrilemez. Hiçbir nakit ya da ödül verilmez.',
     credits: 'Krediler',
-    creditsText: 'Her ligde 1000 kredi ile başlarsın; her ligin kredisi ayrıdır. Krediler kupon yapmak içindir ve oyun içinde bonuslarla yenilenir.',
+    creditsText: 'Üye olunca Global Lig\'de, bir özel ya da açık lige katılınca o ligde 1000 kredi ile başlarsın; her ligin kredisi ayrıdır. Her pazartesi, üyesi olduğun her lig için 1000 kredi daha eklenir. Herkes aynı kurallarla oynar.',
     coupons: 'Kuponlar ve puanlar',
     couponsText: 'Oranlar maç başlamadan önce sunucudan alınır. Tüm marketler normal süre (90 dakika) skoruyla değerlendirilir. Kazanan kuponlar sıralama puanı kazandırır; iptal edilen maçlar iade sayılır.',
     premium: 'Premium',

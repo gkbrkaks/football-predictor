@@ -200,7 +200,7 @@ export const en: TranslationSchema = {
     noMoney: 'No real money',
     noMoneyText: 'There is no real-money betting in the app. Credits are virtual; they cannot be bought, sold, transferred or exchanged for money. No cash or prizes are awarded.',
     credits: 'Credits',
-    creditsText: 'You start every league with 1000 credits; each league has its own balance. Credits are only for coupons and are topped up with in-game bonuses.',
+    creditsText: 'You get 1000 credits in the Global League when you sign up, and 1000 in every private or public league you join; each league has its own balance. Every Monday another 1000 credits are added in each of your leagues. Everyone plays by the same rules.',
     coupons: 'Coupons and points',
     couponsText: 'Odds are taken from the server before kick-off. All markets are settled on the regular-time (90 minutes) score. Winning coupons earn ranking points; cancelled matches are refunded.',
     premium: 'Premium',

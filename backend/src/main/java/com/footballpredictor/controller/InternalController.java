@@ -16,6 +16,7 @@ public class InternalController {
     private final MatchResultSyncService matchResultSyncService;
     private final com.footballpredictor.service.MatchRetentionService matchRetentionService;
     private final com.footballpredictor.service.OddsSyncService oddsSyncService;
+    private final com.footballpredictor.service.CreditBonusService creditBonusService;
 
     /** Runs the daily cleanup now (old/unused matches, odds of started matches). */
     @PostMapping("/maintenance/cleanup")
@@ -46,5 +47,11 @@ public class InternalController {
     public Map<String, String> finishMatch(@PathVariable String externalId) {
         matchSyncService.syncMatchResult(externalId);
         return Map.of("status", "ok", "externalId", externalId);
+    }
+
+    /** Runs this week's Monday credit now (idempotent: wallets already credited this week are skipped). */
+    @PostMapping("/credits/weekly")
+    public Map<String, Object> weeklyCredits() {
+        return Map.of("granted", creditBonusService.grantWeeklyCredits());
     }
 }

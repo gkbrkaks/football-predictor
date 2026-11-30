@@ -21,8 +21,8 @@ public class CreditWalletService {
 
     public static final int INITIAL_BALANCE = 1000;
     public static final int MIN_STAKE = 100;
-    public static final int HOURLY_BONUS = 1000;
-    public static final int QUARTER_HOUR_BONUS = 100;
+    /** Added every Monday to each league wallet of every player (same for free and premium). */
+    public static final int WEEKLY_CREDIT = 1000;
 
     private final CreditWalletRepository walletRepository;
     private final CreditTransactionRepository transactionRepository;

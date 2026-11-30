@@ -2,7 +2,9 @@ package com.footballpredictor.service;
 
 import com.footballpredictor.entity.CreditBonusGrant;
 import com.footballpredictor.entity.CreditWallet;
+import com.footballpredictor.entity.User;
 import com.footballpredictor.enums.CreditTransactionType;
+import com.footballpredictor.enums.NotificationType;
 import com.footballpredictor.repository.CreditBonusGrantRepository;
 import com.footballpredictor.repository.CreditWalletRepository;
 import lombok.RequiredArgsConstructor;
@@ -10,69 +12,78 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.Instant;
-import java.time.ZoneOffset;
-import java.time.ZonedDateTime;
-import java.time.temporal.ChronoUnit;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.TemporalAdjusters;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
+/**
+ * Credit rules (same for every player, free or premium):
+ * <ul>
+ *   <li>sign-up: 1000 in the global league; joining / creating a private or public league: 1000 there
+ *       (both in {@link CreditWalletService});</li>
+ *   <li>every Monday 00:00 (Turkey time): +1000 in each league the player is a member of.</li>
+ * </ul>
+ * The weekly grant is idempotent per wallet and week. If the server was down on Monday, the hourly job
+ * catches up during the week; wallets opened after Monday 00:00 wait for the next Monday.
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class CreditBonusService {
 
-    private static final String HOURLY_TYPE = "HOURLY_BONUS";
-    private static final String QUARTER_TYPE = "QUARTER_HOUR_BONUS";
+    static final ZoneId ZONE = ZoneId.of("Europe/Istanbul");
+    static final String WEEKLY_TYPE = "WEEKLY_CREDIT";
 
     private final CreditWalletRepository walletRepository;
     private final CreditBonusGrantRepository bonusGrantRepository;
     private final CreditWalletService creditWalletService;
+    private final NotificationService notificationService;
+    private final Clock clock;
 
+    /** @return number of wallets credited in this run */
     @Transactional
-    public void grantHourlyBonuses() {
-        String periodKey = hourKey(Instant.now());
-        grantToAllWallets(CreditWalletService.HOURLY_BONUS, CreditTransactionType.HOURLY_BONUS,
-                HOURLY_TYPE, periodKey, "Saatlik kredi bonusu");
-    }
+    public int grantWeeklyCredits() {
+        LocalDate monday = weekStart(Instant.now(clock));
+        Instant weekStart = monday.atStartOfDay(ZONE).toInstant();
+        String periodKey = monday.toString();
 
-    @Transactional
-    public void grantQuarterHourBonuses() {
-        String periodKey = quarterHourKey(Instant.now());
-        grantToAllWallets(CreditWalletService.QUARTER_HOUR_BONUS, CreditTransactionType.QUARTER_HOUR_BONUS,
-                QUARTER_TYPE, periodKey, "15 dakikalık kredi bonusu");
-    }
-
-    private void grantToAllWallets(int amount, CreditTransactionType txType, String bonusType,
-                                   String periodKey, String description) {
-        List<CreditWallet> wallets = walletRepository.findAll();
+        Map<Long, User> creditedUsers = new LinkedHashMap<>();
+        Map<Long, Integer> leaguesPerUser = new LinkedHashMap<>();
         int granted = 0;
-        for (CreditWallet wallet : wallets) {
-            if (bonusGrantRepository.findByWalletAndBonusTypeAndPeriodKey(wallet, bonusType, periodKey).isPresent()) {
+        for (CreditWallet wallet : walletRepository.findEligibleForWeeklyCredit(weekStart)) {
+            if (bonusGrantRepository.findByWalletAndBonusTypeAndPeriodKey(wallet, WEEKLY_TYPE, periodKey).isPresent()) {
                 continue;
             }
-            String idempotencyKey = wallet.getId() + ":" + bonusType + ":" + periodKey;
-            creditWalletService.applyBonus(wallet, amount, txType, description, idempotencyKey);
+            creditWalletService.applyBonus(wallet, CreditWalletService.WEEKLY_CREDIT, CreditTransactionType.WEEKLY_CREDIT,
+                    "Haftalık kredi (" + periodKey + ")", wallet.getId() + ":" + WEEKLY_TYPE + ":" + periodKey);
             bonusGrantRepository.save(CreditBonusGrant.builder()
                     .wallet(wallet)
-                    .bonusType(bonusType)
+                    .bonusType(WEEKLY_TYPE)
                     .periodKey(periodKey)
-                    .amount(amount)
+                    .amount(CreditWalletService.WEEKLY_CREDIT)
                     .build());
+            creditedUsers.putIfAbsent(wallet.getUser().getId(), wallet.getUser());
+            leaguesPerUser.merge(wallet.getUser().getId(), 1, Integer::sum);
             granted++;
         }
-        log.info("{} granted to {} wallets for period {}", bonusType, granted, periodKey);
+        creditedUsers.forEach((id, user) -> notificationService.notify(user, NotificationType.SYSTEM,
+                "Haftalık kredin yüklendi",
+                leaguesPerUser.get(id) + " lig için " + CreditWalletService.WEEKLY_CREDIT + "'er kredi eklendi. İyi tahminler!",
+                null));
+        if (granted > 0) {
+            log.info("Weekly credit {}: {} wallets of {} players", periodKey, granted, creditedUsers.size());
+        }
+        return granted;
     }
 
-    static String hourKey(Instant instant) {
-        ZonedDateTime zdt = instant.atZone(ZoneOffset.UTC).truncatedTo(ChronoUnit.HOURS);
-        return zdt.toString();
-    }
-
-    static String quarterHourKey(Instant instant) {
-        ZonedDateTime zdt = instant.atZone(ZoneOffset.UTC);
-        int minute = zdt.getMinute();
-        int slot = (minute / 15) * 15;
-        ZonedDateTime slotStart = zdt.withMinute(slot).withSecond(0).withNano(0);
-        return slotStart.toString();
+    /** Monday of the (Turkey time) week that contains the instant. */
+    static LocalDate weekStart(Instant instant) {
+        return instant.atZone(ZONE).toLocalDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
     }
 }

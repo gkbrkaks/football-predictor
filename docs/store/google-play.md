@@ -25,7 +25,7 @@ Futbol Tahmin, futbol bilgini arkadaşlarınla yarıştırdığın ücretsiz bir
 ⚽ NASIL OYNANIR
 • Süper Lig, Premier Lig, La Liga, Şampiyonlar Ligi ve dünyanın dört bir yanından ligler
 • Maç sonucu, çifte şans, alt/üst, karşılıklı gol, doğru skor tahminleriyle kupon kur
-• Kuponları sanal kredilerle oluştur; her ligde 1000 kredi ile başla
+• Kuponları sanal kredilerle oluştur; her ligde 1000 kredi ile başla, her pazartesi her ligine 1000 kredi daha
 • Kazanan kuponlarla sıralama puanı topla, haftalık ve aylık sıralamada yüksel
 
 👥 ARKADAŞLARINLA YARIŞ
@@ -57,7 +57,7 @@ Futbol Tahmin is a free prediction game where you test your football knowledge a
 ⚽ HOW IT WORKS
 • Süper Lig, Premier League, La Liga, Champions League and leagues from all over the world
 • Build coupons with match result, double chance, over/under, both teams to score and correct score picks
-• Use virtual credits for coupons; start every league with 1000 credits
+• Use virtual credits for coupons; start every league with 1000 credits, plus 1000 in each league every Monday
 • Earn ranking points with winning coupons and climb the weekly and monthly rankings
 
 👥 PLAY WITH FRIENDS
