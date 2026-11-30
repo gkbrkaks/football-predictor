@@ -51,6 +51,7 @@ public class AccountDeletionService {
             "DELETE FROM subscriptions WHERE user_id = ?",
             "DELETE FROM active_league_changes WHERE user_id = ?",
             "DELETE FROM password_reset_codes WHERE user_id = ?",
+            "DELETE FROM device_tokens WHERE user_id = ?",
             "DELETE FROM league_members WHERE user_id = ?"
     );
     /** Rows shared with another user (two user columns). */
@@ -126,7 +127,7 @@ public class AccountDeletionService {
                 next.setRole(LeagueMemberRole.OWNER);
                 leagueMemberRepository.save(next);
                 league.setOwner(next.getUser());
-                notificationService.notify(next.getUser(), NotificationType.SYSTEM,
+                notificationService.notify(next.getUser(), NotificationType.LEAGUE_OWNERSHIP,
                         "Lig sahipliği sana devredildi",
                         "\"" + league.getName() + "\" liginin yeni sahibi sensin.",
                         "{\"leagueId\":" + league.getId() + "}");

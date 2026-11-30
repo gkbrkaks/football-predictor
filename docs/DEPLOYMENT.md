@@ -19,6 +19,7 @@
 | `API_FOOTBALL_KEY`, `API_FOOTBALL_LEAGUES` | Ücretli plan önerilir; ücretsizde `API_FOOTBALL_MIN_INTERVAL_MS=6500` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM` | Şifremi unuttum e-postaları (Gmail: Uygulama Şifresi) |
 | `APPLE_*`, `GOOGLE_*`, `GOOGLE_RTDN_TOKEN` | Premium satın alma doğrulaması (README → Premium) |
+| `FIREBASE_SERVICE_ACCOUNT_PATH` | Push bildirimleri (README → Push bildirimleri) |
 
 Açılışta log'da tek satır özet çıkar:
 `=== API ready | build ... | profiles default | port 8080 | db jdbc:postgresql://... | .env ...`
@@ -33,7 +34,8 @@ Ardından `E-mail via ...` satırı ve `Apple/Google ... configured` uyarıları
 - `GET /actuator/health` (header `X-Internal-Key`) → `footballData` bölümünde kalan günlük API-Football kotasını gör.
 
 ## 5. Mobil sürüm
-- `mobile/app.json`: `ios.bundleIdentifier` (şu an `com.anonymous.football-predictor`) ve `android.package` gerçek değerlerle değiştirilmeli; `version` artırılmalı.
+- `mobile/app.json`: `ios.bundleIdentifier` (şu an `com.anonymous.football-predictor`) ve `android.package` (şu an `com.anonymous.footballpredictor`) gerçek değerlerle değiştirilmeli; `version` artırılmalı. Firebase uygulamaları da bu kimliklerle oluşturulmalı.
+- Push için `mobile/firebase/` altında Firebase dosyaları olmalı; mağaza derlemesinde `aps-environment` Xcode/EAS tarafından otomatik `production` yapılır.
 - Derleme ortamında `EXPO_PUBLIC_API_URL=https://SUNUCU/api` tanımlı olmalı (yoksa uygulama `localhost`'a bağlanır; release derlemesi log'a uyarı yazar). `EXPO_PUBLIC_TERMS_URL`, `EXPO_PUBLIC_PRIVACY_URL` gerçek sayfalar olmalı.
 - Mağaza metinleri, yaş derecelendirme ve inceleme notları: `docs/store/`.
 - Sezon otomatik ilerler (1 Temmuz – 30 Haziran); elle bir şey yapmak gerekmez.

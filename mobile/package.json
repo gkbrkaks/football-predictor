@@ -13,11 +13,14 @@
     "preandroid": "node -e \"const v=+process.versions.node.split('.')[0]; if(v<18){console.error('Node 18+ gerekli. mobile klasöründe: nvm use'); process.exit(1)}\""
   },
   "dependencies": {
+    "@react-native-firebase/app": "21.14.0",
+    "@react-native-firebase/messaging": "21.14.0",
     "@react-navigation/bottom-tabs": "^7.2.0",
     "@react-navigation/native": "^7.0.14",
     "@react-navigation/native-stack": "^7.2.0",
     "axios": "^1.7.9",
     "expo": "~52.0.0",
+    "expo-build-properties": "0.13.3",
     "expo-secure-store": "~14.0.0",
     "expo-status-bar": "~2.0.0",
     "react": "18.3.1",

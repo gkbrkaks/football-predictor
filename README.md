@@ -170,6 +170,38 @@ Deneme süresince kullanıcı tam premium'dur; deneme ücretli döneme geçmezse
 
 Test: iOS'ta Sandbox hesabı / TestFlight, Android'de Play Console "License testing" hesapları ve internal testing kanalı. Kullanıcının üyelik durumu: Profil → Ayarlar → Üyelik.
 
+## Push bildirimleri (Firebase Cloud Messaging)
+
+Push giden olaylar ve kullanıcının Ayarlar → Bildirimler'den açıp kapatabildiği gruplar:
+
+| Grup | Olaylar | Dokununca açılan ekran |
+|---|---|---|
+| Kupon sonuçları | Kupon kazandı / kaybetti / iade | Kuponlar |
+| Haftalık kredi | Pazartesi +1000 yüklemesi | Ana sayfa |
+| Arkadaşlar | Gelen istek, isteğin kabulü | İstekler / arkadaşın profili |
+| Ligler | Lig daveti, davetin kabulü/reddi, ligine katılan, sahiplik devri | Davetler / lig detayı |
+
+Başarım ve sistem bildirimleri sadece uygulama içi listede kalır. Uygulama içi bildirim listesi her zaman dolar; push, kayıt veritabanına yazıldıktan sonra arka planda gider (FCM yavaşsa ya da hata verirse kupon sonuçlandırma etkilenmez). FCM'in "kayıtsız" dediği token'lar silinir. Bildirim izni ilk kupon onaylandıktan sonra bir açıklamayla istenir (Ayarlar'dan da açılabilir); uygulama açıkken gelen bildirim üstte banner olarak görünür.
+
+### Kurulum
+
+1. [Firebase Console](https://console.firebase.google.com) → proje oluştur.
+2. **iOS uygulaması ekle**: Bundle ID = `mobile/app.json` → `ios.bundleIdentifier`. `GoogleService-Info.plist` dosyasını indir → `mobile/firebase/GoogleService-Info.plist`.
+3. **APNs anahtarı**: Apple Developer → Certificates, Identifiers & Profiles → Keys → **+** → "Apple Push Notifications service (APNs)" → `.p8` indir. Firebase → Project settings → Cloud Messaging → Apple app configuration → **APNs Authentication Key** yükle (Key ID ve Team ID ile). App ID'de **Push Notifications** yeteneği açık olmalı.
+4. **Android uygulaması ekle**: paket adı = `mobile/app.json` → `android.package`. `google-services.json` → `mobile/firebase/google-services.json`.
+5. **Backend için servis hesabı**: Firebase → Project settings → Service accounts → **Generate new private key** → JSON dosyasını sunucuya koy → `FIREBASE_SERVICE_ACCOUNT_PATH=/yol/firebase-service-account.json` (proje id dosyadan okunur; istersen `FIREBASE_PROJECT_ID`). Bu dosya gizlidir, repoya ekleme.
+6. Native projeyi yeniden üret ve çalıştır (Firebase dosyaları değişince de):
+
+```bash
+cd mobile && npx expo prebuild --clean
+```
+
+```bash
+npm run ios
+```
+
+iOS simülatörü gerçek push almaz; deneme için gerçek iPhone gerekir (Android emülatöründe Google Play'li imaj çalışır). `mobile/firebase/` içinde dosya yoksa uygulama yine derlenir, sadece telefon bildirimleri kapalı olur. Backend açılışta `Push notifications via FCM, project ...` ya da `Push notifications disabled` yazar.
+
 ## Şifremi unuttum
 
 Giriş ekranı → **Şifremi unuttum**: kullanıcı e-postasını girer, `POST /api/auth/password/forgot` 6 haneli bir kod gönderir (15 dk geçerli, sadece hash'i saklanır). Kod ve yeni şifre uygulamada girilir: `POST /api/auth/password/reset`.

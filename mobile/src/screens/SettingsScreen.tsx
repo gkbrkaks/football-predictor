@@ -5,6 +5,7 @@ import { useTranslation, type Locale } from '../i18n';
 import { spacing, useTheme, type ThemePreference } from '../theme';
 import { Card, SegmentedControl } from '../components/ui';
 import { MembershipCard } from '../components/MembershipCard';
+import { NotificationSettingsCard } from '../components/NotificationSettingsCard';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../navigation/types';
@@ -19,6 +20,8 @@ export function SettingsScreen() {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <MembershipCard onOpenPremium={() => navigation.navigate('Premium')} />
+
+      <NotificationSettingsCard />
 
       <Card style={styles.card}>
         <Text style={styles.sectionTitle}>{t('settings.appearance')}</Text>

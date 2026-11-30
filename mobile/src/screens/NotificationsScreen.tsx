@@ -68,6 +68,8 @@ export function NotificationsScreen() {
       WEEKLY_BONUS: t('notifications.typeBonus'),
       SEASON_REWARD: t('notifications.typeReward'),
       SYSTEM: t('notifications.typeSystem'),
+      CREDIT_REFILL: t('notifications.typeCredit'),
+      LEAGUE_OWNERSHIP: t('notifications.typeLeague'),
     };
     return map[type] ?? type;
   };

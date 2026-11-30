@@ -2,6 +2,11 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { LoadingScreen } from './src/components/ui';
 import * as SecureStore from 'expo-secure-store';
 import { NavigationContainer } from '@react-navigation/native';
+import { navigationRef } from './src/push/navigationRef';
+import { PushManager } from './src/push/PushManager';
+import { initPushBackgroundHandler, unregisterDevice } from './src/push/push';
+
+initPushBackgroundHandler();
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -276,6 +281,7 @@ function AppContent({
         <PremiumProvider>
           <DisclaimerGate>
             <AppNavigator onLogout={onLogout} />
+            <PushManager />
           </DisclaimerGate>
         </PremiumProvider>
       ) : (
@@ -336,6 +342,7 @@ export default function App() {
   const refreshToken = () => SecureStore.getItemAsync('token').then(setToken);
 
   const logout = async () => {
+    await unregisterDevice(); // while the session is still valid
     await authService.logout();
     setToken(null);
     setAuthScreen('login');
@@ -392,7 +399,7 @@ function ThemedNavigation(props: {
   const { isDark } = useTheme();
 
   return (
-    <NavigationContainer theme={getNavigationTheme(isDark)}>
+    <NavigationContainer ref={navigationRef} theme={getNavigationTheme(isDark)}>
       <AppContent {...props} />
     </NavigationContainer>
   );

@@ -15,6 +15,7 @@ import java.util.List;
 public class NotificationService {
 
     private final NotificationRepository notificationRepository;
+    private final org.springframework.context.ApplicationEventPublisher events;
 
     @Transactional
     public Notification notify(User user, NotificationType type, String title, String body, String dataJson) {
@@ -24,7 +25,7 @@ public class NotificationService {
     @Transactional
     public Notification notify(User user, NotificationType type, String title, String body,
                                String dataJson, Long relatedEntityId) {
-        return notificationRepository.save(Notification.builder()
+        Notification saved = notificationRepository.save(Notification.builder()
                 .user(user)
                 .type(type)
                 .title(title)
@@ -33,6 +34,10 @@ public class NotificationService {
                 .relatedEntityId(relatedEntityId)
                 .read(false)
                 .build());
+        // push to the phone once this transaction has committed (see PushService)
+        events.publishEvent(new com.footballpredictor.service.push.NotificationCreatedEvent(
+                saved.getId(), user.getId(), type, title, body, dataJson));
+        return saved;
     }
 
     @Transactional(readOnly = true)

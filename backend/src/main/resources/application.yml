@@ -157,6 +157,12 @@ football:
     results-interval-ms: 900000      # 15m, only calls the API when a match is past kickoff + 105m
 
 # Premium membership (auto-renewable subscriptions via App Store / Google Play)
+# Push notifications (Firebase Cloud Messaging HTTP v1). Empty path = push disabled.
+push:
+  firebase:
+    service-account-path: ${FIREBASE_SERVICE_ACCOUNT_PATH:}
+    project-id: ${FIREBASE_PROJECT_ID:}
+
 premium:
   free-limits:
     private-leagues: 1               # private leagues a free user may create or join

@@ -7,6 +7,7 @@ import { demoService } from '../services/demoService';
 import { clearCouponSelections, useCouponDraft } from '../stores/couponDraft';
 import type { CreditStatus } from '../types';
 import { extractError } from '../utils/errors';
+import { askPushAfterCoupon } from '../push/askPush';
 
 export function useCouponSubmit() {
   const { t } = useTranslation();
@@ -102,7 +103,9 @@ export function useCouponSubmit() {
           count: data.selectionsCount,
           stake: data.stakeAmount,
           remaining: data.remainingCredits ?? '—',
-        })
+        }),
+        // first coupon: the moment the user cares about results, so ask for push permission now
+        [{ text: t('common.ok'), onPress: () => { askPushAfterCoupon(t).catch(() => undefined); } }]
       );
       return true;
     } catch (e: unknown) {

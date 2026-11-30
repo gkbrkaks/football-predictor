@@ -24,7 +24,8 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#0F3D2E"
-      }
+      },
+      "package": "com.anonymous.footballpredictor"
     },
     "plugins": [
       [

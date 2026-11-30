@@ -49,7 +49,7 @@ public class FriendService {
                 receiver,
                 NotificationType.FRIEND_REQUEST,
                 sender.getUsername() + " arkadaşlık isteği gönderdi",
-                sender.getDisplayName() != null ? sender.getDisplayName() : sender.getUsername()
+                (sender.getDisplayName() != null ? sender.getDisplayName() : sender.getUsername())
                         + " seninle arkadaş olmak istiyor.",
                 "{\"friendRequestId\":" + friendRequest.getId() + ",\"senderId\":" + sender.getId() + "}",
                 friendRequest.getId());
@@ -92,8 +92,8 @@ public class FriendService {
                 request.getSender(),
                 NotificationType.FRIEND_ACCEPTED,
                 user.getUsername() + " arkadaşlık isteğini kabul etti",
-                user.getDisplayName() != null ? user.getDisplayName() : user.getUsername()
-                        + " artık arkadaşsınız.",
+                "Artık " + (user.getDisplayName() != null ? user.getDisplayName() : user.getUsername())
+                        + " ile arkadaşsınız.",
                 "{\"friendUserId\":" + user.getId() + "}",
                 request.getId());
     }

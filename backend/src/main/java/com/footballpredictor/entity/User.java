@@ -66,6 +66,23 @@ public class User {
     @Column(name = "display_name", length = 100)
     private String displayName;
 
+    /** Push notification preferences (categories in {@link com.footballpredictor.service.push.PushCategory}). */
+    @Builder.Default
+    @Column(name = "push_coupons", nullable = false)
+    private boolean pushCoupons = true;
+
+    @Builder.Default
+    @Column(name = "push_credits", nullable = false)
+    private boolean pushCredits = true;
+
+    @Builder.Default
+    @Column(name = "push_friends", nullable = false)
+    private boolean pushFriends = true;
+
+    @Builder.Default
+    @Column(name = "push_leagues", nullable = false)
+    private boolean pushLeagues = true;
+
     @Column(name = "searchable_by_code", nullable = false)
     private boolean searchableByCode = true;
 

@@ -485,6 +485,23 @@ export const tr = {
     typeBonus: 'Bonus',
     typeReward: 'Ödül',
     typeSystem: 'Sistem',
+    typeCredit: 'Kredi',
+  },
+  push: {
+    askTitle: 'Kuponun sonuçlanınca haber verelim mi?',
+    askText: 'Kupon sonuçları, haftalık kredi yüklemesi, arkadaşlık istekleri ve lig davetleri için bildirim gönderelim. Ayarlar\'dan istediğin zaman kapatabilirsin.',
+    askYes: 'Bildirimleri aç',
+    askNo: 'Şimdi değil',
+    sectionTitle: 'Bildirimler',
+    sectionHint: 'Hangi durumlarda telefonuna bildirim gelsin?',
+    coupons: 'Kupon sonuçları',
+    credits: 'Haftalık kredi yüklemesi',
+    friends: 'Arkadaşlık istekleri',
+    leagues: 'Lig davetleri ve lig olayları',
+    off: 'Telefon bildirimleri kapalı.',
+    enable: 'Bildirimleri aç',
+    openSettings: 'Telefon ayarlarını aç',
+    unavailable: 'Bu derlemede telefon bildirimleri yok (Firebase dosyaları eklenmemiş). Uygulama içi bildirimler çalışır.',
   },
 } as const;
 

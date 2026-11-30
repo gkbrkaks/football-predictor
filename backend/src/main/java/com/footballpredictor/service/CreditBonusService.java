@@ -72,7 +72,7 @@ public class CreditBonusService {
             leaguesPerUser.merge(wallet.getUser().getId(), 1, Integer::sum);
             granted++;
         }
-        creditedUsers.forEach((id, user) -> notificationService.notify(user, NotificationType.SYSTEM,
+        creditedUsers.forEach((id, user) -> notificationService.notify(user, NotificationType.CREDIT_REFILL,
                 "Haftalık kredin yüklendi",
                 leaguesPerUser.get(id) + " lig için " + CreditWalletService.WEEKLY_CREDIT + "'er kredi eklendi. İyi tahminler!",
                 null));
