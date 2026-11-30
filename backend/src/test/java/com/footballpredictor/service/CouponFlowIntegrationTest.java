@@ -46,6 +46,7 @@ class CouponFlowIntegrationTest {
     @Autowired CreditWalletService creditWalletService;
     @Autowired ScoringService scoringService;
     @Autowired MatchOddsStore matchOddsStore;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     private User user;
 
@@ -92,6 +93,23 @@ class CouponFlowIntegrationTest {
                 .isInstanceOf(ApiException.class)
                 .hasMessageContaining("birden fazla");
         assertThat(balance()).isEqualTo(before - 200);
+    }
+
+    @Test
+    void couponHistoryCoversTheLastMonth() {
+        CouponResponse recent = couponService.submitGlobal(user, coupon(matchWithOdds("2.00"), "home", "2.00"));
+        CouponResponse old = couponService.submitGlobal(user, coupon(matchWithOdds("2.00"), "home", "2.00"));
+        CouponResponse expired = couponService.submitGlobal(user, coupon(matchWithOdds("2.00"), "home", "2.00"));
+        jdbc.update("UPDATE coupons SET created_at = ? WHERE id = ?", java.sql.Timestamp.from(Instant.now().minus(20, ChronoUnit.DAYS)), old.getId());
+        jdbc.update("UPDATE coupons SET created_at = ?, status = 'SCORED' WHERE id = ?", java.sql.Timestamp.from(Instant.now().minus(40, ChronoUnit.DAYS)), expired.getId());
+
+        assertThat(couponService.getHistory(user)).extracting(CouponResponse::getId)
+                .contains(recent.getId(), old.getId())
+                .doesNotContain(expired.getId());
+        assertThat(couponService.purgeExpiredHistory()).isGreaterThanOrEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM coupons WHERE id = ?", Long.class, expired.getId())).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM coupon_selections WHERE coupon_id = ?", Long.class, expired.getId())).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM coupons WHERE id = ?", Long.class, old.getId())).isEqualTo(1);
     }
 
     @Test

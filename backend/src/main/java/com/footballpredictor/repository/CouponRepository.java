@@ -29,6 +29,15 @@ public interface CouponRepository extends JpaRepository<Coupon, Long> {
 
     List<Coupon> findByUserAndContextOrderByCreatedAtDesc(User user, CouponContext context);
 
+    /** Selections first: does not rely on ON DELETE CASCADE (missing in Hibernate-built schemas). */
+    @Modifying
+    @Query("""
+            DELETE FROM CouponSelection s WHERE s.coupon.id IN (
+              SELECT c.id FROM Coupon c WHERE c.createdAt < :cutoff
+              AND c.status = com.footballpredictor.enums.CouponStatus.SCORED)
+            """)
+    int deleteSelectionsOfScoredCreatedBefore(@Param("cutoff") Instant cutoff);
+
     @Modifying
     @Query("DELETE FROM Coupon c WHERE c.createdAt < :cutoff AND c.status = com.footballpredictor.enums.CouponStatus.SCORED")
     int deleteScoredCreatedBefore(@Param("cutoff") Instant cutoff);

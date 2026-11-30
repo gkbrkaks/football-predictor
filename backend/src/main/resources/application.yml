@@ -157,6 +157,9 @@ football:
     results-interval-ms: 900000      # 15m, only calls the API when a match is past kickoff + 105m
 
 # Premium membership (auto-renewable subscriptions via App Store / Google Play)
+coupons:
+  history-days: 30   # coupon history shown and kept for one month, then deleted (nightly 03:30)
+
 # Push notifications (Firebase Cloud Messaging HTTP v1). Empty path = push disabled.
 push:
   firebase:

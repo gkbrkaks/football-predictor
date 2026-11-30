@@ -365,7 +365,7 @@ export const tr = {
   },
   predictions: {
     title: 'Kuponlarım',
-    subtitle: 'Son 7 gün · Tüm maçlar tutmalı',
+    subtitle: 'Son 30 gün · Tüm maçlar tutmalı',
     pending: 'Bekleyen',
     won: 'Kazanan',
     lost: 'Kaybeden',

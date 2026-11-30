@@ -32,7 +32,11 @@ import java.time.temporal.ChronoUnit;
 @RequiredArgsConstructor
 public class CouponService {
 
-    public static final int HISTORY_RETENTION_DAYS = 7;
+    /** Coupons are listed and kept for this many days (one month), then deleted by CouponRetentionScheduler. */
+    public static final int DEFAULT_HISTORY_DAYS = 30;
+
+    @org.springframework.beans.factory.annotation.Value("${coupons.history-days:" + DEFAULT_HISTORY_DAYS + "}")
+    private int historyDays = DEFAULT_HISTORY_DAYS;
 
     private final CouponRepository couponRepository;
     private final CouponSelectionRepository selectionRepository;
@@ -48,15 +52,20 @@ public class CouponService {
 
     @Transactional(readOnly = true)
     public List<CouponResponse> getHistory(User user) {
-        Instant since = Instant.now().minus(HISTORY_RETENTION_DAYS, ChronoUnit.DAYS);
+        Instant since = Instant.now().minus(historyDays, ChronoUnit.DAYS);
         return couponRepository.findByUserAndCreatedAtAfterOrderByCreatedAtDesc(user, since).stream()
                 .map(this::toResponse)
                 .toList();
     }
 
+    public int getHistoryDays() {
+        return historyDays;
+    }
+
     @Transactional
     public int purgeExpiredHistory() {
-        Instant cutoff = Instant.now().minus(HISTORY_RETENTION_DAYS, ChronoUnit.DAYS);
+        Instant cutoff = Instant.now().minus(historyDays, ChronoUnit.DAYS);
+        couponRepository.deleteSelectionsOfScoredCreatedBefore(cutoff);
         return couponRepository.deleteScoredCreatedBefore(cutoff);
     }
 

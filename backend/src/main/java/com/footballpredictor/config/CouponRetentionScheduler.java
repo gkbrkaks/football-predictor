@@ -20,7 +20,7 @@ public class CouponRetentionScheduler {
     public void purgeOldCoupons() {
         int deleted = couponService.purgeExpiredHistory();
         if (deleted > 0) {
-            log.info("Purged {} coupons older than {} days", deleted, CouponService.HISTORY_RETENTION_DAYS);
+            log.info("Purged {} coupons older than {} days", deleted, couponService.getHistoryDays());
         }
     }
 }

@@ -367,7 +367,7 @@ export const en: TranslationSchema = {
   },
   predictions: {
     title: 'My Coupons',
-    subtitle: 'Last 7 days · All matches must win',
+    subtitle: 'Last 30 days · All matches must win',
     pending: 'Pending',
     won: 'Won',
     lost: 'Lost',
