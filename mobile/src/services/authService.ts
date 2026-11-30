@@ -7,5 +7,9 @@ export const authService = {
   login: (email: string, password: string) =>
     api.post<AuthResponse>('/auth/login', { email, password }),
   me: () => api.get<User>('/auth/me'),
+  /** Always succeeds (does not reveal whether the e-mail has an account). */
+  forgotPassword: (email: string) => api.post<void>('/auth/password/forgot', { email }),
+  resetPassword: (email: string, code: string, newPassword: string) =>
+    api.post<void>('/auth/password/reset', { email, code, newPassword }),
   logout: () => clearSession(),
 };

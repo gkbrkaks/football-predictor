@@ -1,30 +1,42 @@
-import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useMemo, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
-import { Button, Input } from '../components/ui';
+import { Button } from '../components/ui';
+import { AuthHero } from '../components/auth/AuthHero';
+import { AuthField } from '../components/auth/AuthField';
+import { AuthMessage } from '../components/auth/AuthMessage';
 import { useTranslation } from '../i18n';
 import { authService } from '../services/authService';
-import { colors, radius, spacing } from '../theme';
+import { spacing, useTheme } from '../theme';
 
 interface Props {
   onSuccess: () => void;
   onRegister: () => void;
+  onForgot?: (email: string) => void;
+  initialEmail?: string;
+  notice?: string;
 }
 
-export function LoginScreen({ onSuccess, onRegister }: Props) {
+export function LoginScreen({ onSuccess, onRegister, onForgot, initialEmail, notice }: Props) {
   const { t } = useTranslation();
-  const [email, setEmail] = useState('');
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const [email, setEmail] = useState(initialEmail ?? '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const passwordRef = useRef<TextInput>(null);
 
   const login = async () => {
+    if (!email.trim() || !password) {
+      setError(t('auth.fillAll'));
+      return;
+    }
     setError('');
     setLoading(true);
     try {
-      const { data } = await authService.login(email, password);
+      const { data } = await authService.login(email.trim(), password);
       await SecureStore.setItemAsync('token', data.token);
       onSuccess();
     } catch {
@@ -35,69 +47,101 @@ export function LoginScreen({ onSuccess, onRegister }: Props) {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <View style={styles.hero}>
-            <View style={styles.logoCircle}>
-              <Ionicons name="football" size={36} color={colors.textInverse} />
-            </View>
-            <Text style={styles.brand}>{t('auth.brand')}</Text>
-            <Text style={styles.tagline}>{t('auth.tagline')}</Text>
-          </View>
+    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView style={styles.flex} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <AuthHero
+          title={t('auth.brand')}
+          subtitle={t('auth.tagline')}
+          chips={[
+            { icon: 'football', label: t('auth.chipPredict') },
+            { icon: 'trophy', label: t('auth.chipLeagues') },
+            { icon: 'shield-checkmark', label: t('auth.chipNoMoney') },
+          ]}
+        />
 
-          <View style={styles.form}>
-            <Text style={styles.title}>{t('auth.login')}</Text>
-            <Input placeholder={t('auth.email')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
-            <Input placeholder={t('auth.password')} value={password} onChangeText={setPassword} secureTextEntry />
-            {error ? <Text style={styles.error}>{error}</Text> : null}
-            <Button title={t('auth.login')} onPress={login} loading={loading} />
-            <Button title={t('auth.register')} onPress={onRegister} variant="outline" style={{ marginTop: spacing.sm }} />
+        <View style={styles.card}>
+          <Text style={styles.title}>{t('auth.welcomeBack')}</Text>
+          <Text style={styles.subtitle}>{t('auth.loginSubtitle')}</Text>
+
+          {notice ? <AuthMessage kind="success" text={notice} /> : null}
+          <AuthField
+            icon="mail-outline"
+            placeholder={t('auth.email')}
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            autoComplete="email"
+            keyboardType="email-address"
+            textContentType="emailAddress"
+            returnKeyType="next"
+            onSubmitEditing={() => passwordRef.current?.focus()}
+          />
+          <AuthField
+            ref={passwordRef}
+            icon="lock-closed-outline"
+            password
+            placeholder={t('auth.password')}
+            value={password}
+            onChangeText={setPassword}
+            autoComplete="password"
+            textContentType="password"
+            returnKeyType="go"
+            onSubmitEditing={login}
+          />
+
+          {onForgot && (
+            <TouchableOpacity style={styles.forgot} onPress={() => onForgot(email.trim())} hitSlop={8}>
+              <Text style={styles.link}>{t('auth.forgot')}</Text>
+            </TouchableOpacity>
+          )}
+
+          {error ? <AuthMessage text={error} /> : null}
+          <Button title={t('auth.login')} onPress={login} loading={loading} size="lg" />
+
+          <View style={styles.switchRow}>
+            <Text style={styles.muted}>{t('auth.noAccount')}</Text>
+            <TouchableOpacity onPress={onRegister} hitSlop={8}>
+              <Text style={styles.link}>{t('auth.signUp')}</Text>
+            </TouchableOpacity>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+        </View>
+
+        <View style={styles.footer}>
+          <Ionicons name="shield-checkmark-outline" size={14} color={colors.textLight} />
+          <Text style={styles.footerText}>{t('auth.footer')}</Text>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  flex: { flex: 1 },
-  scroll: { flexGrow: 1, width: '100%', maxWidth: 480, alignSelf: 'center' },
-  hero: {
-    backgroundColor: colors.primary,
-    paddingTop: spacing.xxxl,
-    paddingBottom: spacing.xxxl * 2,
-    paddingHorizontal: spacing.xxl,
-    borderBottomLeftRadius: radius.xl,
-    borderBottomRightRadius: radius.xl,
-    alignItems: 'center',
-  },
-  logoCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.lg,
-  },
-  brand: { fontSize: 26, fontWeight: '800', color: colors.textInverse, letterSpacing: -0.5 },
-  tagline: { fontSize: 14, color: 'rgba(255,255,255,0.75)', marginTop: spacing.sm, textAlign: 'center' },
-  form: {
-    marginHorizontal: spacing.lg,
-    marginTop: -spacing.xxxl,
-    padding: spacing.xl,
-    backgroundColor: colors.card,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    shadowColor: '#0D1F17',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.08,
-    shadowRadius: 24,
-    elevation: 4,
-  },
-  title: { fontSize: 22, fontWeight: '700', color: colors.text, marginBottom: spacing.lg },
-  error: { color: colors.danger, marginBottom: spacing.md, fontSize: 14 },
-});
+export function createAuthStyles(colors: ReturnType<typeof useTheme>['colors']) {
+  return StyleSheet.create({
+    flex: { flex: 1, backgroundColor: colors.background },
+    scroll: { flexGrow: 1, width: '100%', maxWidth: 520, alignSelf: 'center', paddingBottom: spacing.xxl },
+    card: {
+      marginHorizontal: spacing.lg,
+      marginTop: -spacing.xxxl - spacing.lg,
+      padding: spacing.xl,
+      backgroundColor: colors.card,
+      borderRadius: 24,
+      borderWidth: 1,
+      borderColor: colors.borderLight,
+      shadowColor: '#0D1F17',
+      shadowOffset: { width: 0, height: 12 },
+      shadowOpacity: 0.1,
+      shadowRadius: 28,
+      elevation: 6,
+    },
+    title: { fontSize: 22, fontWeight: '800', color: colors.text, letterSpacing: -0.3 },
+    subtitle: { fontSize: 14, color: colors.textSecondary, marginTop: 4, marginBottom: spacing.lg, lineHeight: 20 },
+    forgot: { alignSelf: 'flex-end', marginTop: -2, marginBottom: spacing.md },
+    link: { color: colors.primaryLight, fontWeight: '700', fontSize: 14 },
+    muted: { color: colors.textSecondary, fontSize: 14 },
+    switchRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: spacing.lg },
+    footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: spacing.xl },
+    footerText: { color: colors.textLight, fontSize: 12, fontWeight: '600' },
+  });
+}
+
+const createStyles = createAuthStyles;

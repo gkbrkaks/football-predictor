@@ -42,6 +42,7 @@ cp backend/.env.example backend/.env
 | `JWT_SECRET` | En az 32 byte rastgele değer (`openssl rand -base64 48`). Dev dışında zorunlu, yoksa uygulama açılmaz |
 | `INTERNAL_API_KEY` | `/api/internal/**`, `POST /api/demo/**` ve actuator detayları için `X-Internal-Key` header'ı |
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL bağlantısı (varsayılan: localhost / postgres) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM` | "Şifremi unuttum" e-postaları için herhangi bir SMTP sağlayıcısı (Resend, SendGrid, Amazon SES, Brevo…). Boşsa e-posta gönderilmez; `dev` profilinde kod log'a yazılır |
 
 Veri sağlayıcı `FOOTBALL_DATA_PROVIDER` ile değiştirilebilir: `api-football` (varsayılan), `odds-api`, `football-data`, `mock`.
 
@@ -168,6 +169,13 @@ cd mobile && npx expo prebuild && npx expo run:ios
 Deneme süresince kullanıcı tam premium'dur; deneme ücretli döneme geçmezse salt okunur lig kuralı devreye girer. Uygulama denemeyi sadece daha önce hiç abone olmamış kullanıcıya gösterir (`trialEligible`).
 
 Test: iOS'ta Sandbox hesabı / TestFlight, Android'de Play Console "License testing" hesapları ve internal testing kanalı. Kullanıcının üyelik durumu: Profil → Ayarlar → Üyelik.
+
+## Şifremi unuttum
+
+Giriş ekranı → **Şifremi unuttum**: kullanıcı e-postasını girer, `POST /api/auth/password/forgot` 6 haneli bir kod gönderir (15 dk geçerli, sadece hash'i saklanır). Kod ve yeni şifre uygulamada girilir: `POST /api/auth/password/reset`.
+
+- Cevap e-postanın kayıtlı olup olmadığını belli etmez (her zaman 204).
+- Aynı hesaba 60 saniyede bir, saatte en fazla 5 kod; bir kod en fazla 5 yanlış denemeden sonra geçersiz olur. İki uç nokta da IP başına dakikalık sınıra tabidir.
 
 ## Hesap silme
 

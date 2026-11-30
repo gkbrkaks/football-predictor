@@ -9,6 +9,9 @@ import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { RegisterScreen } from './src/screens/RegisterScreen';
+import { ForgotPasswordScreen } from './src/screens/ForgotPasswordScreen';
+
+type AuthScreenName = 'login' | 'register' | 'forgot';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { MatchesScreen } from './src/screens/MatchesScreen';
 import { MatchDetailScreen } from './src/screens/MatchDetailScreen';
@@ -102,6 +105,7 @@ function MainTabs({ onLogout }: { onLogout: () => void }) {
         component={HomeScreen}
         options={{
           title: t('tabs.home'),
+          headerShown: false, // the screen has its own greeting header
           tabBarLabel: t('tabs.home'),
           tabBarIcon: ({ focused, color }) => <TabIcon name="home" focused={focused} color={color} />,
         }}
@@ -254,12 +258,15 @@ function AppContent({
   setAuthScreen,
 }: {
   token: string | null;
-  authScreen: 'login' | 'register';
+  authScreen: AuthScreenName;
   onLogout: () => void;
   refreshToken: () => void;
-  setAuthScreen: (s: 'login' | 'register') => void;
+  setAuthScreen: (s: AuthScreenName) => void;
 }) {
   const { isDark } = useTheme();
+  const { t } = useTranslation();
+  const [authEmail, setAuthEmail] = useState<string | undefined>();
+  const [authNotice, setAuthNotice] = useState<string | undefined>();
 
   return (
     <>
@@ -276,7 +283,23 @@ function AppContent({
           {authScreen === 'login' ? (
             <AuthStack.Screen name="Login">
               {() => (
-                <LoginScreen onSuccess={refreshToken} onRegister={() => setAuthScreen('register')} />
+                <LoginScreen
+                  onSuccess={refreshToken}
+                  onRegister={() => { setAuthNotice(undefined); setAuthScreen('register'); }}
+                  onForgot={(email) => { setAuthEmail(email); setAuthNotice(undefined); setAuthScreen('forgot'); }}
+                  initialEmail={authEmail}
+                  notice={authNotice}
+                />
+              )}
+            </AuthStack.Screen>
+          ) : authScreen === 'forgot' ? (
+            <AuthStack.Screen name="ForgotPassword">
+              {() => (
+                <ForgotPasswordScreen
+                  initialEmail={authEmail}
+                  onBack={() => setAuthScreen('login')}
+                  onDone={(email) => { setAuthEmail(email); setAuthNotice(t('forgot.done')); setAuthScreen('login'); }}
+                />
               )}
             </AuthStack.Screen>
           ) : (
@@ -308,7 +331,7 @@ function DisclaimerGate({ children }: { children: ReactNode }) {
 
 export default function App() {
   const [token, setToken] = useState<string | null>(null);
-  const [authScreen, setAuthScreen] = useState<'login' | 'register'>('login');
+  const [authScreen, setAuthScreen] = useState<AuthScreenName>('login');
 
   const refreshToken = () => SecureStore.getItemAsync('token').then(setToken);
 
@@ -361,10 +384,10 @@ export default function App() {
 
 function ThemedNavigation(props: {
   token: string | null;
-  authScreen: 'login' | 'register';
+  authScreen: AuthScreenName;
   onLogout: () => void;
   refreshToken: () => void;
-  setAuthScreen: (s: 'login' | 'register') => void;
+  setAuthScreen: (s: AuthScreenName) => void;
 }) {
   const { isDark } = useTheme();
 

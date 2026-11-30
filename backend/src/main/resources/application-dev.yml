@@ -26,3 +26,7 @@ football:
 logging:
   level:
     com.footballpredictor: DEBUG
+
+app:
+  mail:
+    log-codes: true

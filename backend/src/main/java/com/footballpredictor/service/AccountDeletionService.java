@@ -50,6 +50,7 @@ public class AccountDeletionService {
             "DELETE FROM weekly_bonus_claims WHERE user_id = ?",
             "DELETE FROM subscriptions WHERE user_id = ?",
             "DELETE FROM active_league_changes WHERE user_id = ?",
+            "DELETE FROM password_reset_codes WHERE user_id = ?",
             "DELETE FROM league_members WHERE user_id = ?"
     );
     /** Rows shared with another user (two user columns). */
