@@ -323,7 +323,27 @@ function MarketSection({
 
       {!collapsed && (
         <View style={styles.marketBody}>
-          {market.layout === 'pairs' && market.pairs ? (
+          {market.layout === 'scores' && market.scoreColumns ? (
+            <View style={styles.scoreColumns}>
+              {market.scoreColumns.map((column, i) => (
+                <View key={i} style={styles.scoreColumn}>
+                  <Text style={styles.scoreColumnTitle}>{['1', 'X', '2'][i]}</Text>
+                  {column.map((option) => (
+                    <View key={option.key} style={styles.scoreCell}>
+                      <OddsButton
+                        label={option.outcome}
+                        odds={option.odds}
+                        previousOdds={option.previousOdds}
+                        selected={selectedKey === option.key}
+                        disabled={locked}
+                        onPress={() => onSelect(option)}
+                      />
+                    </View>
+                  ))}
+                </View>
+              ))}
+            </View>
+          ) : market.layout === 'pairs' && market.pairs ? (
             market.pairs.map((pair) => (
               <View key={pair.lineLabel} style={styles.pairBlock}>
                 {pair.left && (
@@ -520,6 +540,10 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
     cell: { flexBasis: '30%', flexGrow: 1, flexDirection: 'row' },
     cellWide: { flexBasis: '45%', flexGrow: 1, flexDirection: 'row' },
     pairBlock: { flexDirection: 'row', gap: spacing.sm },
+    scoreColumns: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
+    scoreColumn: { flex: 1, gap: spacing.sm },
+    scoreCell: { flexDirection: 'row' },
+    scoreColumnTitle: { textAlign: 'center', fontSize: 12, fontWeight: '800', color: colors.textMuted },
     footer: {
       position: 'absolute',
       left: 0,

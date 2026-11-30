@@ -2,7 +2,7 @@ import type { OddsMarketGroup, OddsOption } from '../types';
 
 export type MarketFilter = 'all' | 'ms' | 'goals' | 'handicap';
 
-export type MarketLayout = 'grid3' | 'grid2' | 'pairs';
+export type MarketLayout = 'grid3' | 'grid2' | 'pairs' | 'scores';
 
 export interface DisplayMarket {
   marketName: string;
@@ -10,6 +10,8 @@ export interface DisplayMarket {
   layout: MarketLayout;
   options: OddsOption[];
   pairs?: OddsPair[];
+  /** Correct score: home wins | draws | away wins, each sorted by score. */
+  scoreColumns?: OddsOption[][];
 }
 
 /** One row of a line market: Alt | Üst for totals, Ev | Deplasman for handicaps. */
@@ -94,18 +96,43 @@ function pickBestOptions(options: OddsOption[]): OddsOption[] {
   return Array.from(best.values());
 }
 
+const SCORE = /^(\d+)-(\d+)$/;
+
+function isScoreOutcome(outcome: string): boolean {
+  return SCORE.test(outcome);
+}
+
 function detectLayout(marketName: string, options: OddsOption[]): MarketLayout {
   const outcomes = new Set(options.map((o) => o.outcome));
   const n = normalizeMarket(marketName);
 
+  if (options.length > 0 && options.every((o) => isScoreOutcome(o.outcome))) return 'scores';
   if (outcomes.has('over') && outcomes.has('under')) return 'pairs';
   if (outcomes.has('home') && outcomes.has('draw') && outcomes.has('away')) return 'grid3';
   if (n.includes('both teams') || n.includes('btts') || (outcomes.has('yes') && outcomes.has('no'))) {
     return 'grid2';
   }
   if (options.length <= 3) return 'grid3';
-  if (options.length === 2) return 'grid2';
-  return 'pairs';
+  // rows of two only make sense for line markets (over/under, home/away handicaps);
+  // anything else goes to a grid so that no option can end up hidden
+  const lineMarket = options.every(
+    (o) => o.lineValue != null && ['over', 'under', 'home', 'away'].includes(o.outcome)
+  );
+  return lineMarket ? 'pairs' : 'grid3';
+}
+
+function buildScoreColumns(options: OddsOption[]): OddsOption[][] {
+  const parsed = options.map((o) => {
+    const m = o.outcome.match(SCORE)!;
+    return { o, h: Number(m[1]), a: Number(m[2]) };
+  });
+  const byScore = (x: { h: number; a: number }, y: { h: number; a: number }) =>
+    x.h + x.a - (y.h + y.a) || x.h - y.h || x.a - y.a;
+  return [
+    parsed.filter((p) => p.h > p.a).sort(byScore).map((p) => p.o),
+    parsed.filter((p) => p.h === p.a).sort(byScore).map((p) => p.o),
+    parsed.filter((p) => p.h < p.a).sort((x, y) => x.h + x.a - (y.h + y.a) || x.a - y.a || x.h - y.h).map((p) => p.o),
+  ];
 }
 
 function formatLine(value?: string | null): string {
@@ -191,6 +218,7 @@ export function prepareDisplayMarkets(markets: OddsMarketGroup[]): DisplayMarket
       layout,
       options,
       pairs: layout === 'pairs' ? buildPairs(options) : undefined,
+      scoreColumns: layout === 'scores' ? buildScoreColumns(options) : undefined,
     };
   });
 }
