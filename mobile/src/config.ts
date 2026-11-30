@@ -29,5 +29,5 @@ export const PLAY_STORE_URL: string | null =
   (ANDROID_PACKAGE ? `https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE}` : null);
 
 /** Required by App Review for subscriptions: shown on the paywall. */
-export const TERMS_URL = process.env.EXPO_PUBLIC_TERMS_URL ?? 'https://example.com/terms';
-export const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL ?? 'https://example.com/privacy';
+export const TERMS_URL = process.env.EXPO_PUBLIC_TERMS_URL ?? 'https://ninetyduel.com/terms/';
+export const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL ?? 'https://ninetyduel.com/privacy/';

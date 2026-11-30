@@ -2,6 +2,8 @@
 
 Sınırlar: Ad 30, Alt başlık 30, Tanıtım metni 170, Açıklama 4000 karakter, Anahtar kelimeler 100 bayt (virgülle, boşluksuz).
 
+Web adresleri: Destek (Support URL) https://ninetyduel.com/support/ · Pazarlama (Marketing URL) https://ninetyduel.com · Gizlilik (Privacy Policy URL) https://ninetyduel.com/privacy/ · Kullanım koşulları (EULA alanı boş kalabilir; açıklamada link var) https://ninetyduel.com/terms/
+
 Kategori: **Spor** (ikincil: Oyunlar → Spor değil, uygulama tipi "App" kalmalı).
 
 ---
@@ -45,8 +47,8 @@ Premium kredi ya da kazanma avantajı vermez.
 • Aboneliği Ayarlar → Apple Kimliği → Abonelikler bölümünden yönetebilir ve iptal edebilirsin
 • Ücretsiz denemenin kullanılmayan kısmı, abonelik satın alındığında geçersiz olur
 
-Kullanım Koşulları: https://SITE/terms
-Gizlilik Politikası: https://SITE/privacy
+Kullanım Koşulları: https://ninetyduel.com/terms/
+Gizlilik Politikası: https://ninetyduel.com/privacy/
 
 **Anahtar kelimeler:**
 futbol,tahmin,skor,lig,süper lig,premier lig,maç,arkadaş,sıralama,kupon,quiz,taraftar
@@ -92,8 +94,8 @@ Premium gives no credits and no winning advantage.
 • Manage or cancel in Settings → Apple ID → Subscriptions
 • Any unused part of a free trial is forfeited when a subscription is purchased
 
-Terms of Use: https://SITE/terms
-Privacy Policy: https://SITE/privacy
+Terms of Use: https://ninetyduel.com/terms/
+Privacy Policy: https://ninetyduel.com/privacy/
 
 **Keywords:**
 football,soccer,predictor,score,league,premier league,match,friends,ranking,quiz,fan,picks

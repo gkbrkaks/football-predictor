@@ -2,7 +2,7 @@
 
 App Store Connect → App Review Information → Notes ve Play Console → App access bölümüne yapıştır. Demo hesabı inceleme öncesi oluştur ve içinde birkaç kupon / lig olsun.
 
-**Demo hesap:** review@SITE / ŞİFRE (18+ onayı ve bilgi ekranı geçilmiş olsun ya da inceleyen ilk girişte görsün)
+**Demo hesap:** review@ninetyduel.com / ŞİFRE (18+ onayı ve bilgi ekranı geçilmiş olsun ya da inceleyen ilk girişte görsün)
 
 ## Review notes (EN)
 

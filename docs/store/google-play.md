@@ -4,10 +4,12 @@ Sınırlar: Uygulama adı 30, Kısa açıklama 80, Tam açıklama 4000 karakter.
 
 Kategori: **Spor**. Etiketler: Futbol, Spor tahmini.
 
+Web adresleri: Gizlilik https://ninetyduel.com/privacy/ · Hesap silme https://ninetyduel.com/delete-account/ · Web sitesi https://ninetyduel.com · Destek e-postası support@ninetyduel.com
+
 Play Console → Policy → App content:
 - **Target audience and content:** sadece **18 ve üzeri** seç.
 - **Ads:** reklam yok.
-- **Data safety:** e-posta ve kullanıcı adı (hesap yönetimi), uygulama içi etkileşimler (kuponlar, tahminler), satın alma geçmişi (abonelik durumu) toplanır; hiçbiri üçüncü taraflarla paylaşılmaz; aktarımda şifrelenir; kullanıcı **hesabını uygulama içinden silebilir**. Hesap silme web adresi de istenir: kullanıcıya uygulamadaki yolu (Profil → Ayarlar → Hesap → Hesabı sil) ve destek e-postasını anlatan bir sayfa ver.
+- **Data safety:** e-posta ve kullanıcı adı (hesap yönetimi), uygulama içi etkileşimler (kuponlar, tahminler), satın alma geçmişi (abonelik durumu), cihaz kimlikleri (bildirim jetonu) toplanır; hiçbiri üçüncü taraflarla paylaşılmaz; aktarımda şifrelenir; kullanıcı **hesabını uygulama içinden silebilir**. Hesap silme web adresi: **https://ninetyduel.com/delete-account/**
 - **Real-money gambling:** uygulama gerçek parayla kumar içermez; "Simulated gambling" sorusuna evet.
 
 ---
@@ -39,8 +41,8 @@ NinetyDuel bir bahis uygulaması değildir. Gerçek parayla bahis yapılmaz. Kre
 ⭐ PREMIUM
 Ücretsiz üyelikte bir özel ve bir açık lige katılabilirsin. Premium ile sınırsız özel ve açık lig, Premium rozeti, arkadaşlarla kafa kafaya karşılaştırma ve arkadaşların kuponlarını görme açılır. Premium kredi ya da kazanma avantajı vermez. Aylık ve yıllık abonelik; yıllık planda yeni abonelere 7 gün ücretsiz deneme. Abonelik iptal edilene kadar otomatik yenilenir; Google Play → Ödemeler ve abonelikler bölümünden istediğin zaman iptal edebilirsin.
 
-Kullanım Koşulları: https://SITE/terms
-Gizlilik Politikası: https://SITE/privacy
+Kullanım Koşulları: https://ninetyduel.com/terms/
+Gizlilik Politikası: https://ninetyduel.com/privacy/
 
 ---
 
@@ -71,5 +73,5 @@ NinetyDuel is not a betting app. There is no real-money betting. Credits are vir
 ⭐ PREMIUM
 Free members can be in one private and one public league. Premium unlocks unlimited private and public leagues, a Premium badge, head-to-head comparisons with friends and your friends' coupons. Premium gives no credits and no winning advantage. Monthly and yearly plans; the yearly plan includes a 7-day free trial for new subscribers. Subscriptions renew automatically until cancelled; cancel anytime in Google Play → Payments & subscriptions.
 
-Terms of Use: https://SITE/terms
-Privacy Policy: https://SITE/privacy
+Terms of Use: https://ninetyduel.com/terms/
+Privacy Policy: https://ninetyduel.com/privacy/

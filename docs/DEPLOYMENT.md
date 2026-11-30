@@ -7,7 +7,7 @@
 
 ## 2. Veritabanı
 - PostgreSQL 16 (yönetilen bir servis önerilir), **otomatik yedek** açık.
-- Şemayı Flyway kurar; ilk açılışta 27 migration uygulanır. `spring.jpa.hibernate.ddl-auto=validate` olduğu için şema ile kod uyuşmazsa uygulama hiç açılmaz.
+- Şemayı Flyway kurar; ilk açılışta 31 migration uygulanır. `spring.jpa.hibernate.ddl-auto=validate` olduğu için şema ile kod uyuşmazsa uygulama hiç açılmaz.
 - `dev` profilini **kullanma** (H2 veritabanı ve H2 konsolu açar).
 
 ## 3. Ortam değişkenleri (`backend/.env` ya da sunucunun ortamı)
@@ -26,7 +26,7 @@ Açılışta log'da tek satır özet çıkar:
 Ardından `E-mail via ...` satırı ve `Apple/Google ... configured` uyarılarının **olmadığını** kontrol et.
 
 ## 4. Canlıya almadan önce
-- CI yeşil olmalı: birim testleri + PostgreSQL üzerinde migration + `scripts/e2e` (69 uçtan uca kontrol).
+- CI yeşil olmalı: birim testleri + PostgreSQL üzerinde migration + `scripts/e2e` (83 uçtan uca kontrol).
 - Uçtan uca testi **asla canlı veritabanında çalıştırma** (kullanıcı, kupon, lig oluşturur ve maç bitirir). Bir staging veritabanında çalıştır:
   ```bash
   psql -f scripts/e2e/seed.sql && E2E_BASE_URL=https://staging... E2E_INTERNAL_KEY=... python3 scripts/e2e/api_e2e.py
@@ -44,3 +44,12 @@ Ardından `E-mail via ...` satırı ve `Apple/Google ... configured` uyarıları
 ## 6. İzleme
 - Her API isteği tek satır log'lanır (`POST /api/... -> 200 (35 ms)`); beklenmeyen hatalar `Unexpected error [id]` ile yığın izini yazar, istemci aynı `errorId`'yi görür.
 - Uptime izleme için `GET /actuator/health` (herkese açık, detaysız).
+
+## 7. Web sitesi (ninetyduel.com)
+`site/` klasörü düz HTML'dir (derleme yok): ana sayfa, `/privacy/`, `/terms/`, `/kvkk/`, `/delete-account/`, `/support/`.
+Cloudflare Pages ile yayınlanır:
+1. Cloudflare → **Workers & Pages → Create → Pages → Connect to Git** → `gkbrkaks/football-predictor`.
+2. Production branch: `main` · Framework preset: **None** · Build command: boş · Build output directory: `site`.
+3. **Custom domains** → `ninetyduel.com` ve `www.ninetyduel.com`.
+`main`'e her push'ta site kendiliğinden güncellenir. `_headers` güvenlik başlıklarını, `_redirects` kısa adresleri tanımlar.
+Metinlerdeki `[VERİ SORUMLUSU AD SOYAD]`, `[DATA CONTROLLER NAME]` ve `[ADRES]` yer tutucuları yayından önce doldurulmalı; metinler yayından önce bir hukukçuya gösterilmeli.
