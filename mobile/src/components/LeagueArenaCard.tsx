@@ -47,7 +47,7 @@ export function LeagueArenaCard({
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>{title}</Text>
-          {card.joined && card.leagueName ? <Text style={styles.subtitle}>{card.leagueName}</Text> : null}
+          {card.joined && card.leagueName && card.leagueType !== 'GLOBAL' ? <Text style={styles.subtitle}>{card.leagueName}</Text> : null}
         </View>
         {card.readOnly && (
           <View style={styles.readOnlyBadge}>

@@ -21,6 +21,7 @@ import type { FriendProfile } from '../types';
 import { PremiumBadge } from '../components/PremiumBadge';
 import { HeadToHeadCard } from '../components/HeadToHeadCard';
 import type { RootStackParamList } from '../navigation/types';
+import { leagueDisplayName } from '../utils/leagueName';
 
 export function FriendProfileScreen() {
   const { t, dateLocale } = useTranslation();
@@ -131,7 +132,7 @@ export function FriendProfileScreen() {
               style={styles.leagueCard}
               onPress={() => navigation.navigate('LeagueDetail', { leagueId: l.id })}
             >
-              <Text style={styles.leagueName}>{l.name}</Text>
+              <Text style={styles.leagueName}>{leagueDisplayName(l.name, l.leagueType, t)}</Text>
               <View style={styles.leagueMetaRow}>
                 <Badge
                   label={l.leagueType === 'PRIVATE' ? t('common.private') : t('common.public')}

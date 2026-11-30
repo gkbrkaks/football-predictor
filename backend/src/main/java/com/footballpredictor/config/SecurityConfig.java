@@ -62,6 +62,8 @@ public class SecurityConfig {
                                 new AuthorizationDecision(devProfile))
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login",
                                 "/api/auth/password/forgot", "/api/auth/password/reset").permitAll()
+                        // the error page itself: otherwise every unhandled error reaches the client as an empty 403
+                        .requestMatchers("/error").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers("/actuator/**").hasRole(InternalApiKeyFilter.ROLE)
                         .requestMatchers("/api/internal/**").hasRole(InternalApiKeyFilter.ROLE)

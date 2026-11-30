@@ -401,6 +401,7 @@ export const en: TranslationSchema = {
     myLeagues: 'My Leagues',
     publicLeagues: 'Public Leagues',
     membersSeason: '{{current}}/{{max}} members · {{season}}',
+    membersSeasonGlobal: '{{current}} members · {{season}}',
     inviteCodeLabel: 'Invite code: {{code}}',
     newLeague: 'New League',
     joinModal: 'Join with Invite Code',

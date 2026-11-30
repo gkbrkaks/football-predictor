@@ -23,6 +23,7 @@ import { leagueService } from '../services/leagueService';
 import type { CouponContext, CreditStatus, League, LeagueMember, LeaderboardEntry } from '../types';
 import type { LeaguesStackParamList, RootStackParamList } from '../navigation/types';
 import { PremiumBadge } from '../components/PremiumBadge';
+import { leagueDisplayName } from '../utils/leagueName';
 
 type Route = RouteProp<LeaguesStackParamList & RootStackParamList, 'LeagueDetail'>;
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -118,7 +119,7 @@ export function LeagueDetailScreen() {
     navigation.navigate('CouponMatches', {
       context: couponContext,
       leagueId: league.id,
-      leagueName: league.name,
+      leagueName: leagueDisplayName(league.name, league.leagueType, t),
     });
   };
 
@@ -139,7 +140,7 @@ export function LeagueDetailScreen() {
       ListHeaderComponent={
         <>
           <View style={styles.titleRow}>
-            <Text style={styles.title}>{league.name}</Text>
+            <Text style={styles.title}>{leagueDisplayName(league.name, league.leagueType, t)}</Text>
             <Badge
               label={leagueTypeLabel}
               variant={league.leagueType === 'GLOBAL' ? 'success' : league.leagueType === 'PUBLIC' ? 'accent' : 'default'}
@@ -200,7 +201,7 @@ export function LeagueDetailScreen() {
               onPress={() =>
                 navigation.navigate('LeagueInviteFriends', {
                   leagueId: league.id,
-                  leagueName: league.name,
+                  leagueName: leagueDisplayName(league.name, league.leagueType, t),
                 })
               }
               variant="outline"

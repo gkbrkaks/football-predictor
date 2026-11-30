@@ -399,6 +399,7 @@ export const tr = {
     myLeagues: 'Liglerim',
     publicLeagues: 'Açık Ligler',
     membersSeason: '{{current}}/{{max}} üye · {{season}}',
+    membersSeasonGlobal: '{{current}} üye · {{season}}',
     inviteCodeLabel: 'Davet kodu: {{code}}',
     newLeague: 'Yeni Lig',
     joinModal: 'Davet Kodu ile Katıl',

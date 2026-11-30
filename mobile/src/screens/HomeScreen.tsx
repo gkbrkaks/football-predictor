@@ -199,7 +199,7 @@ export function HomeScreen() {
           selectedKeys={selectedKeys}
           onSelect={selectOdds}
           onOpenMatch={(m) => navigation.navigate('MatchDetail', { matchId: m.id })}
-          onSeeAll={() => openCoupon('GLOBAL', global.leagueId, global.leagueName)}
+          onSeeAll={() => openCoupon('GLOBAL', global.leagueId)}
         />
 
         <View style={styles.header}>
@@ -216,7 +216,7 @@ export function HomeScreen() {
           accent={colors.global}
           icon="earth"
           onPress={() => global.leagueId && navigation.navigate('LeagueDetail', { leagueId: global.leagueId })}
-          onCoupon={() => openCoupon('GLOBAL', global.leagueId, global.leagueName)}
+          onCoupon={() => openCoupon('GLOBAL', global.leagueId)}
         />
         </View>
         {privateCards.map((card) => (
@@ -293,7 +293,7 @@ export function HomeScreen() {
         <TouchableOpacity
           style={styles.couponBar}
           activeOpacity={0.92}
-          onPress={() => openCoupon('GLOBAL', global.leagueId, global.leagueName)}
+          onPress={() => openCoupon('GLOBAL', global.leagueId)}
         >
           <View style={styles.couponCount}>
             <Text style={styles.couponCountText}>{draft.pendingCount}</Text>

@@ -19,6 +19,7 @@ import { extractError } from '../utils/errors';
 import { leagueService } from '../services/leagueService';
 import type { League, LeagueType } from '../types';
 import type { LeaguesStackParamList } from '../navigation/types';
+import { leagueDisplayName } from '../utils/leagueName';
 
 export function LeaguesScreen() {
   const { t } = useTranslation();
@@ -137,15 +138,17 @@ export function LeaguesScreen() {
           disabled={showJoin}
         >
           <View style={styles.cardHeader}>
-            <Text style={styles.cardTitle}>{item.name}</Text>
+            <Text style={styles.cardTitle}>{leagueDisplayName(item.name, item.leagueType, t)}</Text>
             <Badge label={badge.label} variant={badge.variant} />
           </View>
           <Text style={styles.cardMeta}>
-            {t('leagues.membersSeason', {
-              current: item.memberCount,
-              max: item.maxMembers,
-              season: item.season,
-            })}
+            {item.leagueType === 'GLOBAL'
+              ? t('leagues.membersSeasonGlobal', { current: item.memberCount, season: item.season })
+              : t('leagues.membersSeason', {
+                  current: item.memberCount,
+                  max: item.maxMembers,
+                  season: item.season,
+                })}
           </Text>
           {item.description ? <Text style={styles.desc}>{item.description}</Text> : null}
           {item.myRole === 'OWNER' && item.inviteCode && (

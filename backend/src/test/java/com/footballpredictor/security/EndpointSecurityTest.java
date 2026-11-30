@@ -33,6 +33,13 @@ class EndpointSecurityTest {
     }
 
     @Test
+    void malformedBodyIsA400NotAMasked403() throws Exception {
+        mockMvc.perform(post("/api/auth/login").with(r -> { r.setRemoteAddr("10.6.6.6"); return r; })
+                        .contentType("application/json").content("{not json"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void internalEndpointsRequireKey() throws Exception {
         mockMvc.perform(post("/api/internal/results/sync")).andExpect(status().isForbidden());
         mockMvc.perform(post("/api/internal/results/sync").header(InternalApiKeyFilter.HEADER, "wrong"))
