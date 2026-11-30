@@ -17,12 +17,36 @@ public class MailService {
     private final String host;
     private final String from;
 
+    private final int port;
+    private final String username;
+    private final boolean hasPassword;
+
     public MailService(ObjectProvider<JavaMailSender> sender,
                        @Value("${spring.mail.host:}") String host,
+                       @Value("${spring.mail.port:587}") int port,
+                       @Value("${spring.mail.username:}") String username,
+                       @Value("${spring.mail.password:}") String password,
                        @Value("${app.mail.from:no-reply@example.com}") String from) {
         this.sender = sender;
         this.host = host;
+        this.port = port;
+        this.username = username;
+        this.hasPassword = password != null && !password.isBlank();
         this.from = from;
+    }
+
+    /** One line at startup so a missing / misnamed .env entry is visible right away (never logs the password). */
+    @jakarta.annotation.PostConstruct
+    void logConfiguration() {
+        if (!isEnabled()) {
+            log.warn("E-mail disabled: SMTP_HOST is empty (is backend/.env loaded from the working directory?)");
+            return;
+        }
+        log.info("E-mail via {}:{} as '{}' (password {}), from '{}'",
+                host, port, username, hasPassword ? "set" : "MISSING", from);
+        if (username == null || username.isBlank() || !hasPassword) {
+            log.warn("SMTP_USERNAME (or SMTP_USER) / SMTP_PASSWORD is empty: the SMTP server will most likely reject e-mails");
+        }
     }
 
     public boolean isEnabled() {
@@ -45,7 +69,7 @@ public class MailService {
             mail.send(message);
             return true;
         } catch (MailException e) {
-            log.error("Sending '{}' failed: {}", subject, e.getMessage());
+            log.error("Sending '{}' to {} via {} failed: {}", subject, to, host, e.getMessage());
             return false;
         }
     }

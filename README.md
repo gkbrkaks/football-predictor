@@ -42,7 +42,7 @@ cp backend/.env.example backend/.env
 | `JWT_SECRET` | En az 32 byte rastgele değer (`openssl rand -base64 48`). Dev dışında zorunlu, yoksa uygulama açılmaz |
 | `INTERNAL_API_KEY` | `/api/internal/**`, `POST /api/demo/**` ve actuator detayları için `X-Internal-Key` header'ı |
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL bağlantısı (varsayılan: localhost / postgres) |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM` | "Şifremi unuttum" e-postaları için herhangi bir SMTP sağlayıcısı (Resend, SendGrid, Amazon SES, Brevo…). Boşsa e-posta gönderilmez; `dev` profilinde kod log'a yazılır |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME` (veya `SMTP_USER`), `SMTP_PASSWORD`, `MAIL_FROM` (veya `SMTP_FROM`) | "Şifremi unuttum" e-postaları için herhangi bir SMTP sağlayıcısı (Resend, SendGrid, Amazon SES, Brevo…). Boşsa e-posta gönderilmez; `dev` profilinde kod log'a yazılır |
 
 Veri sağlayıcı `FOOTBALL_DATA_PROVIDER` ile değiştirilebilir: `api-football` (varsayılan), `odds-api`, `football-data`, `mock`.
 
