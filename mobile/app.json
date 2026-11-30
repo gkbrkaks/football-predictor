@@ -2,7 +2,7 @@
   "expo": {
     "name": "NinetyDuel",
     "slug": "ninetyduel",
-    "version": "0.0.1",
+    "version": "1.0.0",
     "orientation": "portrait",
     "scheme": "ninetyduel",
     "icon": "./assets/icon.png",

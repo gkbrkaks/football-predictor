@@ -53,3 +53,17 @@ Cloudflare **Workers** (statik dosyalar) ile yayınlanır; ayarlar repo kökünd
 2. Alan adları (ninetyduel.com, www.ninetyduel.com) wrangler.jsonc içindeki "routes" ile her deploy'da Custom domain olarak bağlanır.
 `main`'e her push'ta site kendiliğinden güncellenir. `site/_headers` güvenlik başlıklarını, `site/_redirects` kısa adresleri tanımlar.
 Metinlerdeki `[VERİ SORUMLUSU AD SOYAD]`, `[DATA CONTROLLER NAME]` ve `[ADRES]` yer tutucuları yayından önce doldurulmalı; metinler yayından önce bir hukukçuya gösterilmeli.
+
+## 8. Mağaza derlemesi (EAS Build)
+`mobile/eas.json` iki profil tanımlar; ikisi de canlı API'ye (`https://api.ninetyduel.com/api`) bağlanır:
+- `preview`: test için. Android'de doğrudan kurulabilen APK, iOS'ta kayıtlı cihazlara dağıtım.
+- `production`: mağaza derlemesi (Android App Bundle, iOS App Store). Yapı numarası EAS'ta otomatik artar; kullanıcıya görünen sürüm `app.json` → `version`.
+Firebase dosyaları (`mobile/firebase/GoogleService-Info.plist`, `google-services.json`) derlemeyi başlatan bilgisayarda bulunmalı; EAS onları derlemeye kendisi yükler.
+```bash
+cd mobile
+npx eas-cli@latest login
+npx eas-cli@latest init                          # ilk sefer: Expo projesini bağlar (app.json'a projectId ekler)
+npx eas-cli@latest build -p android --profile preview
+npx eas-cli@latest build -p ios --profile production    # Apple Developer hesabıyla giriş ister
+npx eas-cli@latest submit -p ios                         # TestFlight'a yükler
+```
