@@ -81,9 +81,10 @@ public class LeagueInvitationService {
             throw new ApiException("Zaten bu ligin üyesisin", HttpStatus.CONFLICT);
         }
 
+        leagueRepository.lockById(league.getId());
         long memberCount = leagueMemberRepository.countByLeague(league);
         if (memberCount >= league.getMaxMembers()) {
-            throw new ApiException("Lig dolu", HttpStatus.CONFLICT);
+            throw new ApiException("Lig dolu (en fazla " + league.getMaxMembers() + " oyuncu)", HttpStatus.CONFLICT);
         }
 
         leagueMemberRepository.save(LeagueMember.builder()
@@ -160,6 +161,9 @@ public class LeagueInvitationService {
         }
         if (leagueInvitationRepository.findPending(league.getId(), invited.getId()).isPresent()) {
             throw new ApiException(invited.getUsername() + " için bekleyen davet var", HttpStatus.CONFLICT);
+        }
+        if (leagueMemberRepository.countByLeague(league) >= league.getMaxMembers()) {
+            throw new ApiException("Lig dolu (en fazla " + league.getMaxMembers() + " oyuncu)", HttpStatus.CONFLICT);
         }
 
         LeagueInvitation invitation = leagueInvitationRepository.save(LeagueInvitation.builder()

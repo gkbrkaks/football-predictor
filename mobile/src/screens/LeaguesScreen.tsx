@@ -162,9 +162,10 @@ export function LeaguesScreen() {
         </TouchableOpacity>
         {showJoin && (
           <Button
-            title={t('common.join')}
+            title={item.memberCount >= item.maxMembers ? t('leagues.full') : t('common.join')}
             onPress={() => handleJoinPublic(item.id)}
             loading={saving}
+            disabled={item.memberCount >= item.maxMembers}
             size="sm"
             style={styles.joinPublicBtn}
           />

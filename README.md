@@ -134,6 +134,8 @@ Uygulamada gerçek parayla oyun yoktur; premium kredi, puan ya da kazanma avanta
 
 Kafa kafaya karşılaştırma (`GET /api/friends/{id}/head-to-head`) sadece arkadaşlar arasında ve sadece sonuçlanmış maçlardaki seçimlerle yapılır; açık kuponlar gösterilmez. Void/iade seçimler sayılmaz.
 
+Bir özel ya da açık lige en fazla **20 oyuncu** katılabilir (premium bu sınırı değiştirmez; global lig sınırsız). Lig doluyken davet kodu, açık lige katılım ve lig daveti "Lig dolu" ile reddedilir; katılım sırasında lig satırı kilitlendiği için aynı anda katılan iki kişi son yeri birlikte alamaz.
+
 Limitler `premium.free-limits.*` ile değiştirilebilir. Limit aşılınca API `403 {"code": "PREMIUM_REQUIRED"}` döner; uygulama satın alma ekranını açar.
 
 **Nasıl çalışır:** Satın alma mağazada yapılır (`react-native-iap`, iOS'ta StoreKit 2). Uygulama işlemi backend'e gönderir (`POST /api/premium/apple/verify` veya `/google/verify`); backend Apple App Store Server API / Google Play Developer API'den doğrular, aboneliği `subscriptions` tablosuna yazar, Google satın almasını onaylar (acknowledge). Yenileme, iptal, iade ve ödeme sorunları mağaza bildirimleriyle gelir; her bildirimde güncel durum mağazadan yeniden okunur. Saatlik bir iş, bitmek üzere olan abonelikleri ayrıca kontrol eder. Satın almalar kullanıcıya özel bir hesap anahtarıyla bağlanır (`appAccountToken` / `obfuscatedAccountId`), başka hesaba aktarılamaz.

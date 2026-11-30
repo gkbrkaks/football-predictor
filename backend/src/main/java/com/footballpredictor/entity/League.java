@@ -47,8 +47,12 @@ public class League {
     @JoinColumn(name = "season_id")
     private Season seasonRef;
 
+    /** Player limit of private and public leagues (the global league is unlimited). */
+    public static final int MAX_MEMBERS = 20;
+
+    @Builder.Default
     @Column(name = "max_members", nullable = false)
-    private int maxMembers = 50;
+    private int maxMembers = MAX_MEMBERS;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

@@ -394,6 +394,7 @@ export const tr = {
     unavailable: 'Şu an tahmin yapılamıyor.',
   },
   leagues: {
+    full: 'Lig dolu',
     create: 'Lig Oluştur',
     joinWithCode: 'Koda Katıl',
     myLeagues: 'Liglerim',

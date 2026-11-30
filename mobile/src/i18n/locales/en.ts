@@ -396,6 +396,7 @@ export const en: TranslationSchema = {
     unavailable: 'Predictions unavailable right now.',
   },
   leagues: {
+    full: 'League is full',
     create: 'Create League',
     joinWithCode: 'Join with Code',
     myLeagues: 'My Leagues',

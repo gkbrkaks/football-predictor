@@ -118,7 +118,7 @@ public class LeagueService {
                 .owner(user)
                 .inviteCode(generateInviteCode())
                 .active(true)
-                .maxMembers(50)
+                .maxMembers(League.MAX_MEMBERS)
                 .build();
 
         league = leagueRepository.save(league);
@@ -190,9 +190,10 @@ public class LeagueService {
             throw new ApiException("Zaten bu ligin üyesisin", HttpStatus.CONFLICT);
         }
 
+        leagueRepository.lockById(league.getId());
         long memberCount = leagueMemberRepository.countByLeague(league);
         if (memberCount >= league.getMaxMembers()) {
-            throw new ApiException("Lig dolu", HttpStatus.CONFLICT);
+            throw new ApiException("Lig dolu (en fazla " + league.getMaxMembers() + " oyuncu)", HttpStatus.CONFLICT);
         }
 
         leagueMemberRepository.save(LeagueMember.builder()
