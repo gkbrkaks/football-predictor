@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Avatar, Button, EmptyState, Input, LoadingScreen } from '../components/ui';
+import { Avatar, Button, EmptyState, LoadingScreen, SearchField } from '../components/ui';
 import { colors, radius, spacing } from '../theme';
 import { useTranslation } from '../i18n';
 import { extractError } from '../utils/errors';
@@ -66,7 +66,7 @@ export function FriendsScreen() {
 
   return (
     <View style={styles.container}>
-      <Input
+      <SearchField
         style={styles.input}
         placeholder={t('friends.searchFriends')}
         value={query}

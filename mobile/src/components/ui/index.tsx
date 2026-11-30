@@ -7,6 +7,7 @@ import { radius, shadows, spacing } from '../../theme';
 export { TeamAvatar } from './TeamAvatar';
 export { ResponsiveContainer } from './Responsive';
 export { OddsButton } from './OddsButton';
+export { SearchField } from './SearchField';
 
 export function LoadingScreen() {
   const { colors } = useTheme();
@@ -87,7 +88,7 @@ export function Card({ children, style, onPress, accentColor }: {
   return onPress ? <TouchableOpacity onPress={onPress} activeOpacity={0.85}>{inner}</TouchableOpacity> : inner;
 }
 
-export function Input(props: {
+export function Input({ style, ...props }: {
   value: string; onChangeText: (t: string) => void; placeholder?: string;
   secureTextEntry?: boolean; autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   keyboardType?: 'default' | 'number-pad' | 'email-address'; style?: ViewStyle;
@@ -95,13 +96,14 @@ export function Input(props: {
   const { colors } = useTheme();
   return (
     <TextInput
+      placeholderTextColor={colors.textLight}
+      {...props}
+      // the caller's style is added on top; it must not replace the border / background / padding
       style={[styles.input, {
         backgroundColor: colors.surface,
         borderColor: colors.border,
         color: colors.text,
-      }, props.style]}
-      placeholderTextColor={colors.textLight}
-      {...props}
+      }, style]}
     />
   );
 }

@@ -6,7 +6,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { Avatar, Badge, Button, EmptyState, Input } from '../components/ui';
+import { Avatar, Badge, Button, EmptyState, SearchField } from '../components/ui';
 import { colors, radius, spacing } from '../theme';
 import { useTranslation } from '../i18n';
 import { extractError } from '../utils/errors';
@@ -116,22 +116,29 @@ export function AddFriendScreen() {
         <Text style={styles.inviteBtnText}>{t('share.button')}</Text>
       </TouchableOpacity>
 
-      <View style={styles.searchRow}>
-        <Input
-          style={styles.searchInput}
-          placeholder={t('friends.searchPlaceholder')}
-          value={query}
-          onChangeText={setQuery}
-          autoCapitalize="characters"
-        />
-        <Button
-          title={t('common.search')}
-          onPress={search}
-          loading={searching}
-          size="sm"
-          fullWidth={false}
-          style={styles.searchBtn}
-        />
+      <View style={styles.searchBlock}>
+        <Text style={styles.searchTitle}>{t('friends.searchTitle')}</Text>
+        <View style={styles.searchRow}>
+          <SearchField
+            style={{ flex: 1 }}
+            placeholder={t('friends.searchPlaceholder')}
+            value={query}
+            onChangeText={(v) => {
+              setQuery(v);
+              if (!v.trim()) setResults([]);
+            }}
+            onSubmit={search}
+          />
+          <Button
+            title={t('common.search')}
+            onPress={search}
+            loading={searching}
+            disabled={!query.trim()}
+            fullWidth={false}
+            style={styles.searchBtn}
+          />
+        </View>
+        <Text style={styles.searchHint}>{t('friends.searchHint')}</Text>
       </View>
 
       {results.length > 0 ? (
@@ -175,9 +182,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.selection,
   },
   inviteBtnText: { color: colors.onSelection, fontWeight: '800', fontSize: 15 },
-  searchRow: { flexDirection: 'row', padding: spacing.lg, gap: spacing.sm, alignItems: 'flex-start' },
-  searchInput: { flex: 1, marginBottom: 0 },
-  searchBtn: { marginTop: 0, minWidth: 72 },
+  searchBlock: { padding: spacing.lg, paddingBottom: spacing.md },
+  searchTitle: { fontSize: 16, fontWeight: '700', color: colors.text, marginBottom: spacing.sm },
+  searchRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
+  searchBtn: { marginTop: 0, minWidth: 76, height: 50, justifyContent: 'center' },
+  searchHint: { fontSize: 12.5, color: colors.textSecondary, marginTop: 6 },
   list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
   section: { fontSize: 16, fontWeight: '700', marginBottom: spacing.md, color: colors.text },
   card: {
