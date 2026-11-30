@@ -2,7 +2,7 @@
 
 ## App Store Connect
 
-Abonelik grubu görünen adı: **Futbol Tahmin Premium**
+Abonelik grubu görünen adı: **NinetyDuel Premium**
 
 | Ürün | Referans adı | Görünen ad (TR) | Açıklama (TR, max 45) | Display name (EN) | Description (EN, max 45) |
 |---|---|---|---|---|---|

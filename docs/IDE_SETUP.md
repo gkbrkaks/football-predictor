@@ -14,12 +14,12 @@ Terminal yerine IntelliJ (backend) + Cursor (mobile) ile geliştirme.
 
 ### Çalıştır
 
-1. Üst menüden run config: **Football Predictor API (dev)**
-   - Yoksa: `FootballPredictorApplication` → sağ tık → **Run**
+1. Üst menüden run config: **NinetyDuel API (dev)**
+   - Yoksa: `NinetyDuelApplication` → sağ tık → **Run**
    - **Edit Configurations** → **Active profiles:** `dev`
 2. Yeşil ▶ butonu
 
-Başarılı log: `Started FootballPredictorApplication` + `Demo round ready: phase=BETTING`
+Başarılı log: `Started NinetyDuelApplication` + `Demo round ready: phase=BETTING`
 
 API: http://localhost:8080
 
@@ -66,7 +66,7 @@ Backend çalışırken:
 
 | Alan | Değer |
 |------|--------|
-| JDBC URL | `jdbc:h2:file:./.data/football_predictor` |
+| JDBC URL | `jdbc:h2:file:./.data/ninetyduel` |
 | User | `sa` |
 | Password | *(boş)* |
 
@@ -76,7 +76,7 @@ Backend çalışırken:
 
 1. **View → Tool Windows → Database**
 2. **+** → **Data Source** → **H2**
-3. **URL:** `jdbc:h2:file:/Users/gokberkaksakalli/football-predictor/backend/.data/football_predictor`
+3. **URL:** `jdbc:h2:file:/Users/gokberkaksakalli/football-predictor/backend/.data/ninetyduel`
 4. User: `sa`, Password: boş
 5. **Test Connection** → **OK**
 
@@ -95,7 +95,7 @@ IntelliJ Database → PostgreSQL:
 |------|--------|
 | Host | `localhost` |
 | Port | `5432` |
-| Database | `football_predictor` |
+| Database | `ninetyduel` |
 | User / Password | `postgres` / `postgres` |
 
 Bu durumda backend'i **`dev` profili olmadan** çalıştır (varsayılan `application.yml`).
@@ -105,7 +105,7 @@ Bu durumda backend'i **`dev` profili olmadan** çalıştır (varsayılan `applic
 ## 4. Önerilen günlük akış
 
 ```
-1. IntelliJ  → ▶ Football Predictor API (dev)
+1. IntelliJ  → ▶ NinetyDuel API (dev)
 2. Cursor    → ▶ Mobile: Expo (iOS Simulator)
 3. H2 Console veya IntelliJ Database → veriyi izle
 4. Simülatörde uygulamayı test et

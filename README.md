@@ -1,6 +1,26 @@
-# Football Predictor
+# NinetyDuel
 
-Ücretsiz futbol tahmin ve puanlama oyunu. Gerçek para yok: kredilerle kupon yapılır, kazanınca sıralama puanı alınır. Krediler satın alınamaz.
+NinetyDuel — ücretsiz futbol tahmin ve puanlama oyunu. Gerçek para yok: kredilerle kupon yapılır, kazanınca sıralama puanı alınır. Krediler satın alınamaz.
+
+## Football Predictor'dan NinetyDuel'e geçiş (mevcut kurulumlar için bir kez)
+
+Proje adı NinetyDuel oldu: Java paketi `com.ninetyduel`, ana sınıf `NinetyDuelApplication`, Maven modülü `ninetyduel-api`, veritabanı `ninetyduel`, mağaza kimliği `com.ninetyduel.app`.
+
+1. Mevcut veritabanını yeniden adlandır (veriler korunur; uygulama kapalıyken):
+
+```bash
+psql -U postgres -d postgres -c 'ALTER DATABASE football_predictor RENAME TO ninetyduel;'
+```
+
+   Docker ile çalışıyorsan önce `docker compose up -d postgres`, sonra:
+
+```bash
+docker compose exec postgres psql -U postgres -d postgres -c 'ALTER DATABASE football_predictor RENAME TO ninetyduel;'
+```
+
+   `.env` içinde `DB_URL` tanımlıysa onu da `.../ninetyduel` yap.
+2. IntelliJ: Maven panelinde **Reload All Maven Projects**; çalıştırma ayarları `NinetyDuel API (PostgreSQL)` / `NinetyDuel API (dev)` adıyla gelir.
+3. Mobil: native projeyi yeni kimlikle yeniden üret (`cd mobile && npx expo prebuild --clean`, sonra `npm run ios`). Simülatördeki eski "Futbol Tahmin" uygulamasını silebilirsin; yeni uygulama ayrı kurulur.
 
 ## Stack
 
@@ -12,7 +32,7 @@
 ## Proje yapısı
 
 ```
-football-predictor/
+ninetyduel/ (GitHub repo: football-predictor)
 ├── backend/     # Spring Boot API
 ├── mobile/      # Expo uygulaması
 └── docs/        # MVP planı ve şema

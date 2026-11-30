@@ -1,0 +1,43 @@
+package com.ninetyduel.service.football;
+
+import com.ninetyduel.dto.response.MlOddsSummaryResponse;
+import com.ninetyduel.dto.response.OddsMarketGroupResponse;
+import com.ninetyduel.dto.response.OddsOptionResponse;
+import com.ninetyduel.enums.MarketType;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+
+public final class MlOddsExtractor {
+
+    private MlOddsExtractor() {}
+
+    public static MlOddsSummaryResponse extract(List<OddsMarketGroupResponse> markets) {
+        if (markets == null || markets.isEmpty()) {
+            return MlOddsSummaryResponse.builder().marketCount(0).build();
+        }
+
+        List<OddsOptionResponse> mlOptions = markets.stream()
+                .filter(MlOddsExtractor::isMlMarket)
+                .flatMap(g -> g.getOptions().stream())
+                .toList();
+
+        return MlOddsSummaryResponse.builder()
+                .home(bestOutcome(mlOptions, "home").orElse(null))
+                .draw(bestOutcome(mlOptions, "draw").orElse(null))
+                .away(bestOutcome(mlOptions, "away").orElse(null))
+                .marketCount(markets.size())
+                .build();
+    }
+
+    private static boolean isMlMarket(OddsMarketGroupResponse group) {
+        return MarketType.classify(group.getMarketName()) == MarketType.MATCH_WINNER;
+    }
+
+    private static Optional<OddsOptionResponse> bestOutcome(List<OddsOptionResponse> options, String outcome) {
+        return options.stream()
+                .filter(o -> outcome.equalsIgnoreCase(o.getOutcome()))
+                .max(Comparator.comparing(OddsOptionResponse::getOdds));
+    }
+}

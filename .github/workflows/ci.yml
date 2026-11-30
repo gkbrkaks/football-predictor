@@ -15,7 +15,7 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_DB: football_predictor
+          POSTGRES_DB: ninetyduel
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
         ports: ["5432:5432"]
@@ -36,7 +36,7 @@ jobs:
           JWT_SECRET: ci-only-secret-0123456789-0123456789-0123456789
           INTERNAL_API_KEY: ci-internal-key
         run: |
-          java -jar target/football-predictor-api-*.jar --football.sync.enabled=false --server.port=8099 > app.log 2>&1 &
+          java -jar target/ninetyduel-api-*.jar --football.sync.enabled=false --server.port=8099 > app.log 2>&1 &
           for i in $(seq 1 60); do
             if curl -fs http://localhost:8099/actuator/health > /dev/null; then echo "started"; exit 0; fi
             sleep 2
@@ -49,7 +49,7 @@ jobs:
           PGHOST: localhost
           PGUSER: postgres
           PGPASSWORD: postgres
-          PGDATABASE: football_predictor
+          PGDATABASE: ninetyduel
           E2E_BASE_URL: http://localhost:8099
           E2E_INTERNAL_KEY: ci-internal-key
         run: |

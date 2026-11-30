@@ -6,7 +6,7 @@ COPY .mvn .mvn
 COPY mvnw pom.xml ./
 RUN chmod +x mvnw && ./mvnw -q -B dependency:go-offline
 COPY src src
-RUN ./mvnw -q -B -DskipTests package && cp target/football-predictor-api-*.jar app.jar
+RUN ./mvnw -q -B -DskipTests package && cp target/ninetyduel-api-*.jar app.jar
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app

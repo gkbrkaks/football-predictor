@@ -1,14 +1,14 @@
 {
   "expo": {
-    "name": "Futbol Tahmin",
-    "slug": "football-predictor",
+    "name": "NinetyDuel",
+    "slug": "ninetyduel",
     "version": "0.0.1",
     "orientation": "portrait",
-    "scheme": "footballpredictor",
+    "scheme": "ninetyduel",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "splash": {
-      "image": "./assets/icon.png",
+      "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
       "backgroundColor": "#0F3D2E"
     },
@@ -18,14 +18,14 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.anonymous.football-predictor"
+      "bundleIdentifier": "com.ninetyduel.app"
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/icon.png",
+        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0F3D2E"
       },
-      "package": "com.anonymous.footballpredictor"
+      "package": "com.ninetyduel.app"
     },
     "plugins": [
       [

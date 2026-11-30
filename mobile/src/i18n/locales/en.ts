@@ -120,7 +120,7 @@ export const en: TranslationSchema = {
     leagueInvites: 'League invites',
     notifications: 'Notifications',
     logout: 'Log Out',
-    shareCode: 'My Football Predictor code: {{code}}',
+    shareCode: 'My NinetyDuel code: {{code}}',
     statPredictions: 'Predictions',
     statCorrect: 'Correct',
     statExact: 'Exact Score',
@@ -129,7 +129,7 @@ export const en: TranslationSchema = {
     statBestStreak: 'Best Streak',
   },
   auth: {
-    brand: 'Football Predictor',
+    brand: 'NinetyDuel',
     tagline: 'Predict, build coupons, climb the league',
     login: 'Log In',
     register: 'Create Account',
@@ -273,7 +273,7 @@ export const en: TranslationSchema = {
   },
   premium: {
     title: 'Premium',
-    heroTitle: 'Football Predictor Premium',
+    heroTitle: 'NinetyDuel Premium',
     heroSubtitle: 'Create unlimited leagues with your friends and join as many as you like.',
     benefitPrivate: 'Create and join unlimited private leagues',
     benefitPublic: 'Create and join unlimited public leagues',
@@ -503,8 +503,8 @@ export const en: TranslationSchema = {
     typeCredit: 'Credits',
   },
   share: {
-    title: 'Futbol Tahmin',
-    message: 'Compete with me on Futbol Tahmin! ⚽ Predict matches and challenge your friends in leagues. Free, no real money.',
+    title: 'NinetyDuel',
+    message: 'Compete with me on NinetyDuel! ⚽ Predict matches and challenge your friends in leagues. Free, no real money.',
     code: 'Find me with my code: {{code}} (Profile → Add friend)',
     ios: 'iPhone: {{url}}',
     android: 'Android: {{url}}',

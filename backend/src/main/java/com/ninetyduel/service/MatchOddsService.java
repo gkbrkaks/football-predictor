@@ -1,0 +1,46 @@
+package com.ninetyduel.service;
+
+import com.ninetyduel.dto.response.MatchOddsResponse;
+import com.ninetyduel.dto.response.OddsMarketGroupResponse;
+import com.ninetyduel.entity.Match;
+import com.ninetyduel.exception.ApiException;
+import com.ninetyduel.repository.MatchRepository;
+import com.ninetyduel.service.odds.MatchOddsStore;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class MatchOddsService {
+
+    private final MatchRepository matchRepository;
+    private final MatchOddsStore matchOddsStore;
+    private final OddsSyncService oddsSyncService;
+
+    @Transactional(readOnly = true)
+    public MatchOddsResponse getMatchOdds(Long matchId) {
+        Match match = matchRepository.findById(matchId)
+                .orElseThrow(() -> new ApiException("Match not found", HttpStatus.NOT_FOUND));
+
+        if (match.getExternalId() == null || match.getExternalId().isBlank()) {
+            throw new ApiException("Maç için harici ID bulunamadı", HttpStatus.BAD_REQUEST);
+        }
+
+        List<OddsMarketGroupResponse> markets = matchOddsStore.readMarkets(match);
+        oddsSyncService.scheduleOddsFetch(matchId); // no-op unless missing/stale and not in cooldown
+
+        return MatchOddsResponse.builder()
+                .matchId(match.getId())
+                .eventId(match.getExternalId())
+                .home(match.getHomeTeam())
+                .away(match.getAwayTeam())
+                .markets(markets)
+                .build();
+    }
+}

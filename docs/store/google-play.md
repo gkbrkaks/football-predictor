@@ -14,13 +14,13 @@ Play Console → Policy → App content:
 
 ## Türkçe
 
-**Uygulama adı:** Futbol Tahmin
+**Uygulama adı:** NinetyDuel
 
 **Kısa açıklama:**
 Maç tahmin et, arkadaşlarınla ligde yarış. Ücretsiz, gerçek para yok.
 
 **Tam açıklama:**
-Futbol Tahmin, futbol bilgini arkadaşlarınla yarıştırdığın ücretsiz bir tahmin oyunudur.
+NinetyDuel, futbol bilgini arkadaşlarınla yarıştırdığın ücretsiz bir tahmin oyunudur.
 
 ⚽ NASIL OYNANIR
 • Süper Lig, Premier Lig, La Liga, Şampiyonlar Ligi ve dünyanın dört bir yanından ligler
@@ -34,7 +34,7 @@ Futbol Tahmin, futbol bilgini arkadaşlarınla yarıştırdığın ücretsiz bir
 • Rozet, seviye ve seri topla
 
 🚫 GERÇEK PARA YOK
-Futbol Tahmin bir bahis uygulaması değildir. Gerçek parayla bahis yapılmaz. Krediler sanaldır; satın alınamaz, satılamaz, aktarılamaz, paraya çevrilemez. Nakit ya da başka bir ödül verilmez. 18 yaş ve üzeri içindir.
+NinetyDuel bir bahis uygulaması değildir. Gerçek parayla bahis yapılmaz. Krediler sanaldır; satın alınamaz, satılamaz, aktarılamaz, paraya çevrilemez. Nakit ya da başka bir ödül verilmez. 18 yaş ve üzeri içindir.
 
 ⭐ PREMIUM
 Ücretsiz üyelikte bir özel ve bir açık lige katılabilirsin. Premium ile sınırsız özel ve açık lig, Premium rozeti, arkadaşlarla kafa kafaya karşılaştırma ve arkadaşların kuponlarını görme açılır. Premium kredi ya da kazanma avantajı vermez. Aylık ve yıllık abonelik; yıllık planda yeni abonelere 7 gün ücretsiz deneme. Abonelik iptal edilene kadar otomatik yenilenir; Google Play → Ödemeler ve abonelikler bölümünden istediğin zaman iptal edebilirsin.
@@ -46,13 +46,13 @@ Gizlilik Politikası: https://SITE/privacy
 
 ## English
 
-**App name:** Futbol Tahmin – Score Picks
+**App name:** NinetyDuel: Football Picks
 
 **Short description:**
 Predict matches and compete with friends in leagues. Free, no real money.
 
 **Full description:**
-Futbol Tahmin is a free prediction game where you test your football knowledge against your friends.
+NinetyDuel is a free prediction game where you test your football knowledge against your friends.
 
 ⚽ HOW IT WORKS
 • Süper Lig, Premier League, La Liga, Champions League and leagues from all over the world
@@ -66,7 +66,7 @@ Futbol Tahmin is a free prediction game where you test your football knowledge a
 • Collect badges, levels and streaks
 
 🚫 NO REAL MONEY
-Futbol Tahmin is not a betting app. There is no real-money betting. Credits are virtual; they cannot be bought, sold, transferred or exchanged for money. No cash or other prizes are awarded. For ages 18 and over.
+NinetyDuel is not a betting app. There is no real-money betting. Credits are virtual; they cannot be bought, sold, transferred or exchanged for money. No cash or other prizes are awarded. For ages 18 and over.
 
 ⭐ PREMIUM
 Free members can be in one private and one public league. Premium unlocks unlimited private and public leagues, a Premium badge, head-to-head comparisons with friends and your friends' coupons. Premium gives no credits and no winning advantage. Monthly and yearly plans; the yearly plan includes a 7-day free trial for new subscribers. Subscriptions renew automatically until cancelled; cancel anytime in Google Play → Payments & subscriptions.

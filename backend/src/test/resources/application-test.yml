@@ -28,4 +28,4 @@ football:
 
 logging:
   level:
-    com.footballpredictor: INFO
+    com.ninetyduel: INFO

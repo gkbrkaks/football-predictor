@@ -6,7 +6,7 @@ App Store Connect → App Review Information → Notes ve Play Console → App a
 
 ## Review notes (EN)
 
-Futbol Tahmin is a free football prediction game. There is NO real-money gambling:
+NinetyDuel is a free football prediction game. There is NO real-money gambling:
 
 - Users build "coupons" with virtual credits that are given for free (1000 per league). Credits cannot be purchased, sold, transferred or cashed out, and no prizes of any kind are awarded. Winning coupons only earn ranking points.
 - The only in-app purchase is the Premium auto-renewable subscription (monthly / yearly, 7-day free trial on yearly for new subscribers). Premium removes the free limit of one private and one public league, and adds a cosmetic profile badge, a head-to-head statistics view with friends and a view of friends' coupons (friends can turn this off in Settings > Privacy). It does not give credits, points or any gameplay advantage.

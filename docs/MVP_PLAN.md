@@ -1,4 +1,4 @@
-# Football Predictor — MVP Planı
+# NinetyDuel — MVP Planı
 
 > Ücretsiz tahmin oyunu. Para yatırma, kupon veya bahis işlemi yoktur.
 
@@ -225,8 +225,8 @@ mobile/
 ## 6. Spring Boot Paket Yapısı
 
 ```
-com.footballpredictor/
-├── FootballPredictorApplication.java
+com.ninetyduel/
+├── NinetyDuelApplication.java
 ├── config/
 │   ├── SecurityConfig.java
 │   └── JwtProperties.java

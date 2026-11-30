@@ -1,10 +1,10 @@
 spring:
   application:
-    name: football-predictor-api
+    name: ninetyduel-api
   config:
     import: optional:file:.env[.properties]
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/football_predictor}
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/ninetyduel}
     username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD:postgres}
   jpa:
@@ -61,14 +61,14 @@ management:
 
 info:
   app:
-    name: football-predictor-api
+    name: ninetyduel-api
     data-provider: ${football.data.provider}
 
 app:
   auth:
     rate-limit-per-minute: 10      # per IP for login/register/password reset
   mail:
-    from: ${MAIL_FROM:${SMTP_FROM:Futbol Tahmin <no-reply@example.com>}}   # SMTP_FROM also accepted
+    from: ${MAIL_FROM:${SMTP_FROM:NinetyDuel <no-reply@example.com>}}   # SMTP_FROM also accepted
     # Writes password reset codes to the log when no SMTP host is set (dev only, never in production).
     log-codes: false
   internal:
@@ -192,4 +192,4 @@ premium:
 
 logging:
   level:
-    com.footballpredictor: INFO
+    com.ninetyduel: INFO

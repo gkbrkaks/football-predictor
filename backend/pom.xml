@@ -11,10 +11,10 @@
         <relativePath/>
     </parent>
 
-    <groupId>com.footballpredictor</groupId>
-    <artifactId>football-predictor-api</artifactId>
+    <groupId>com.ninetyduel</groupId>
+    <artifactId>ninetyduel-api</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>football-predictor-api</name>
+    <name>ninetyduel-api</name>
     <description>Football prediction game API</description>
 
     <properties>

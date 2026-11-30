@@ -118,7 +118,7 @@ export const tr = {
     leagueInvites: 'Lig davetleri',
     notifications: 'Bildirimler',
     logout: 'Çıkış Yap',
-    shareCode: 'Futbol Tahmin kullanıcı kodum: {{code}}',
+    shareCode: 'NinetyDuel kullanıcı kodum: {{code}}',
     statPredictions: 'Tahmin',
     statCorrect: 'Doğru',
     statExact: 'Tam Skor',
@@ -127,7 +127,7 @@ export const tr = {
     statBestStreak: 'En İyi Seri',
   },
   auth: {
-    brand: 'Futbol Tahmin',
+    brand: 'NinetyDuel',
     tagline: 'Tahmin yap, kupon oluştur, liginde yüksel',
     login: 'Giriş Yap',
     register: 'Hesap Oluştur',
@@ -271,7 +271,7 @@ export const tr = {
   },
   premium: {
     title: 'Premium',
-    heroTitle: 'Futbol Tahmin Premium',
+    heroTitle: 'NinetyDuel Premium',
     heroSubtitle: 'Arkadaşlarınla sınırsız lig kur, istediğin kadar lige katıl.',
     benefitPrivate: 'Sınırsız özel lig oluştur ve katıl',
     benefitPublic: 'Sınırsız açık lig oluştur ve katıl',
@@ -501,8 +501,8 @@ export const tr = {
     typeCredit: 'Kredi',
   },
   share: {
-    title: 'Futbol Tahmin',
-    message: 'Futbol Tahmin\'de benimle yarış! ⚽ Maçları tahmin et, arkadaşlarınla liglerde yarış. Ücretsiz, gerçek para yok.',
+    title: 'NinetyDuel',
+    message: 'NinetyDuel\'de benimle yarış! ⚽ Maçları tahmin et, arkadaşlarınla liglerde yarış. Ücretsiz, gerçek para yok.',
     code: 'Beni bulmak için kodum: {{code}} (Profil → Arkadaş ekle)',
     ios: 'iPhone: {{url}}',
     android: 'Android: {{url}}',
