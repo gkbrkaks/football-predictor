@@ -57,6 +57,8 @@ public class DotenvEnvironmentPostProcessor implements EnvironmentPostProcessor,
                     props.put("football.data.odds-api.api-key", value);
                 }
             }
+            // shown in the startup log line, so it is obvious which .env file was used
+            props.put("app.dotenv.path", envFile.toAbsolutePath().normalize().toString());
             if (!props.isEmpty()) {
                 environment.getPropertySources().addFirst(new MapPropertySource("dotenv", props));
             }
