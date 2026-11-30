@@ -21,3 +21,6 @@ mobile/android/
 .env.local
 .env.*.local
 mobile/ios/.xcode.env.local
+
+# Canlı sunucu gizli dosyaları
+deploy/secrets/

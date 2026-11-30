@@ -1,0 +1,62 @@
+# Canlı sunucu: PostgreSQL + NinetyDuel API + Caddy (otomatik HTTPS).
+# Kullanım (sunucuda, deploy/ klasöründe):  docker compose up -d --build
+# Ayrıntılar: deploy/README.md
+name: ninetyduel
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ninetyduel
+      POSTGRES_USER: ninetyduel
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD .env içinde tanımlı olmalı}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ninetyduel -d ninetyduel"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # port dışarı açılmaz: sadece api konteyneri erişir
+
+  api:
+    build: ../backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/ninetyduel
+      DB_USERNAME: ninetyduel
+      JAVA_OPTS: "-Xms256m -Xmx1536m -XX:+UseG1GC"
+      TZ: Europe/Istanbul
+    volumes:
+      - ./secrets:/secrets:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # 8080 dışarı açılmaz: istekler Caddy üzerinden gelir (X-Forwarded-For güvenilir kalır)
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

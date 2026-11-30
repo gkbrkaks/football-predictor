@@ -1,0 +1,21 @@
+# api.ninetyduel.com -> NinetyDuel API. Caddy, Let's Encrypt sertifikasını kendisi alır ve yeniler.
+api.ninetyduel.com {
+	encode gzip
+
+	# İç uç noktalar sadece sunucunun içinden (docker exec / curl localhost) çağrılır
+	@internal path /api/internal/*
+	respond @internal 404
+
+	reverse_proxy api:8080 {
+		# İstemci IP'sini üzerine yaz: hız sınırı gerçek IP'ye göre çalışır, başlık taklit edilemez
+		header_up X-Forwarded-For {remote_host}
+	}
+
+	log {
+		output file /data/access.log {
+			roll_size 20MiB
+			roll_keep 5
+			roll_keep_for 720h
+		}
+	}
+}
