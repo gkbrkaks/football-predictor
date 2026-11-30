@@ -64,6 +64,16 @@ class PasswordResetIntegrationTest {
     }
 
     @Test
+    void emailLookupIgnoresCase() {
+        String email = register();
+        resetService.requestCode(email.toUpperCase());
+        String code = sentCode();
+        resetService.resetPassword("  " + email.toUpperCase() + " ", code, "newpass123");
+        assertThat(authService.login(login(email, "newpass123")).getToken()).isNotBlank();
+        assertThat(PasswordResetService.mask("ninetyduel@gmail.com")).isEqualTo("ni***@gmail.com");
+    }
+
+    @Test
     void tooManyWrongAttemptsBurnTheCode() {
         String email = register();
         resetService.requestCode(email);

@@ -57,7 +57,7 @@ public class MailService {
     public boolean send(String to, String subject, String text) {
         JavaMailSender mail = sender.getIfAvailable();
         if (!isEnabled()) {
-            log.warn("E-mail is not configured (SMTP_HOST); '{}' was not sent", subject);
+            log.warn("E-mail is not configured (SMTP_HOST empty): nothing was sent");
             return false;
         }
         try {
@@ -67,9 +67,10 @@ public class MailService {
             message.setSubject(subject);
             message.setText(text);
             mail.send(message);
+            log.info("E-mail handed to {} for delivery", host);
             return true;
         } catch (MailException e) {
-            log.error("Sending '{}' to {} via {} failed: {}", subject, to, host, e.getMessage());
+            log.error("Sending e-mail via {} failed: {}", host, e.getMessage(), e);
             return false;
         }
     }

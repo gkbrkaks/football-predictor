@@ -53,16 +53,18 @@ public class PasswordResetService {
 
     @Transactional
     public void requestCode(String email) {
-        Optional<User> found = userRepository.findByEmail(email.trim().toLowerCase())
-                .or(() -> userRepository.findByEmail(email.trim()))
-                .filter(u -> u.getDeletedAt() == null);
+        Optional<User> found = findUser(email);
+        log.info("Password reset requested for {}", mask(email));
         if (found.isEmpty()) {
+            log.info("Password reset: no active account for {} (nothing sent)", mask(email));
             return; // same answer as for a real account
         }
         User user = found.get();
         Instant now = Instant.now(clock);
         Optional<PasswordResetCode> last = codeRepository.findFirstByUserOrderByCreatedAtDesc(user);
         if (last.isPresent() && last.get().getCreatedAt().isAfter(now.minus(RESEND_AFTER))) {
+            log.info("Password reset: a code was sent to user {} less than {} s ago, not sending another",
+                    user.getId(), RESEND_AFTER.toSeconds());
             return; // the previous code is still on its way
         }
         if (codeRepository.countByUserAndCreatedAtAfter(user, now.minus(Duration.ofHours(1))) >= MAX_CODES_PER_HOUR) {
@@ -92,17 +94,16 @@ public class PasswordResetService {
                 Your Futbol Tahmin password reset code is %s (valid for 15 minutes).
                 If you did not ask for it, you can ignore this e-mail.
                 """.formatted(user.getUsername(), code, code));
-        if (!sent && logCodes) {
+        if (sent) {
+            log.info("Password reset e-mail sent to {} (user {})", mask(user.getEmail()), user.getId());
+        } else if (logCodes) {
             log.info("[dev] Password reset code for {}: {}", user.getEmail(), code);
         }
     }
 
     @Transactional(noRollbackFor = ApiException.class)
     public void resetPassword(String email, String code, String newPassword) {
-        User user = userRepository.findByEmail(email.trim().toLowerCase())
-                .or(() -> userRepository.findByEmail(email.trim()))
-                .filter(u -> u.getDeletedAt() == null)
-                .orElseThrow(PasswordResetService::invalid);
+        User user = findUser(email).orElseThrow(PasswordResetService::invalid);
         Instant now = Instant.now(clock);
         PasswordResetCode current = codeRepository.findFirstByUserOrderByCreatedAtDesc(user)
                 .filter(c -> c.getUsedAt() == null && c.getExpiresAt().isAfter(now) && c.getAttempts() < MAX_ATTEMPTS)
@@ -119,6 +120,19 @@ public class PasswordResetService {
         codeRepository.save(current);
         codeRepository.invalidateAll(user, now);
         log.info("Password reset for user {}", user.getId());
+    }
+
+    /** E-mails are stored as typed at sign-up, so the lookup ignores case. */
+    private Optional<User> findUser(String email) {
+        return userRepository.findFirstByEmailIgnoreCase(email.trim()).filter(u -> u.getDeletedAt() == null);
+    }
+
+    /** ninetyduel@gmail.com -> ni***@gmail.com (logs must not hold full addresses). */
+    static String mask(String email) {
+        String e = email == null ? "" : email.trim();
+        int at = e.indexOf('@');
+        if (at <= 0) return "***";
+        return e.substring(0, Math.min(2, at)) + "***" + e.substring(at);
     }
 
     private static ApiException invalid() {

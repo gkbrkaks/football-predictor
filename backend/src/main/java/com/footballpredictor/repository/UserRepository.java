@@ -12,6 +12,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     java.util.Optional<User> findByStoreAccountToken(java.util.UUID storeAccountToken);
 
     Optional<User> findByEmail(String email);
+    Optional<User> findFirstByEmailIgnoreCase(String email);
     boolean existsByEmail(String email);
     boolean existsByUsername(String username);
     boolean existsByPublicUserCode(String publicUserCode);
