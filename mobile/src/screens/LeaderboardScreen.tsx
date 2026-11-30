@@ -19,6 +19,7 @@ import { EmptyState, LoadingScreen, SegmentedControl } from '../components/ui';
 import { Ionicons } from '@expo/vector-icons';
 import { radius, spacing } from '../theme';
 import { PremiumBadge } from '../components/PremiumBadge';
+import { relationIcon, usePlayerTap } from '../hooks/usePlayerTap';
 
 function leagueLabel(
   league: League,
@@ -66,6 +67,7 @@ export function LeaderboardScreen() {
     setMyUserId(userRes?.data.id ?? null);
     setLoading(false);
   }, [selectedLeagueId, period]);
+  const onPlayerTap = usePlayerTap(load);
 
   useEffect(() => {
     load();
@@ -141,8 +143,14 @@ export function LeaderboardScreen() {
           renderItem={({ item }) => {
             const isMe = item.userId === myUserId;
             const isTop = item.rank <= 3;
+            const icon = relationIcon(item.relation);
             return (
-              <View style={[styles.row, isMe && styles.rowMe]}>
+              <TouchableOpacity
+                style={[styles.row, isMe && styles.rowMe]}
+                onPress={() => onPlayerTap(item)}
+                disabled={!icon}
+                activeOpacity={0.75}
+              >
                 <View style={[styles.rankCircle, isTop && styles.rankTopCircle]}>
                   <Text style={[styles.rank, isTop && styles.rankTop]}>{item.rank}</Text>
                 </View>
@@ -153,7 +161,8 @@ export function LeaderboardScreen() {
                   {item.premium && <PremiumBadge size={12} />}
                 </View>
                 <Text style={styles.points}>{item.totalPoints}</Text>
-              </View>
+                {icon && <Ionicons name={icon} size={17} color={colors.textLight} style={{ marginLeft: 8 }} />}
+              </TouchableOpacity>
             );
           }}
         />

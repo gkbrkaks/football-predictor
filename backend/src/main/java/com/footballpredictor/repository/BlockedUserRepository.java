@@ -20,4 +20,11 @@ public interface BlockedUserRepository extends JpaRepository<BlockedUser, Long> 
                OR (b.blocker.id = :userIdB AND b.blocked.id = :userIdA)
             """)
     boolean isBlockedEitherWay(@Param("userIdA") Long userIdA, @Param("userIdB") Long userIdB);
+
+    /** Users the given user blocked or was blocked by. */
+    @Query("""
+            SELECT CASE WHEN b.blocker.id = :userId THEN b.blocked.id ELSE b.blocker.id END
+            FROM BlockedUser b WHERE b.blocker.id = :userId OR b.blocked.id = :userId
+            """)
+    java.util.List<Long> findBlockRelatedUserIds(@Param("userId") Long userId);
 }

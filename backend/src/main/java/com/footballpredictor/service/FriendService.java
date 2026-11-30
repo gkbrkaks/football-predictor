@@ -371,4 +371,38 @@ public class FriendService {
                 .blocked(blockedUserRepository.isBlockedEitherWay(viewer.getId(), target.getId()))
                 .build();
     }
+
+    /** Marks each leaderboard row with its relation to the viewer (one query per kind, not per row). */
+    @Transactional(readOnly = true)
+    public void markRelations(User viewer, java.util.List<com.footballpredictor.dto.response.LeaderboardEntryResponse> rows) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        java.util.Set<Long> friends = friendLinkRepository.findAllByUserId(viewer.getId()).stream()
+                .map(link -> otherUserId(link, viewer.getId()))
+                .collect(Collectors.toSet());
+        java.util.Set<Long> outgoing = friendRequestRepository
+                .findBySenderAndStatusOrderByCreatedAtDesc(viewer, FriendRequestStatus.PENDING).stream()
+                .map(r -> r.getReceiver().getId()).collect(Collectors.toSet());
+        java.util.Map<Long, Long> incoming = new java.util.HashMap<>();
+        friendRequestRepository.findByReceiverAndStatusOrderByCreatedAtDesc(viewer, FriendRequestStatus.PENDING)
+                .forEach(r -> incoming.putIfAbsent(r.getSender().getId(), r.getId()));
+        java.util.Set<Long> blocked = new java.util.HashSet<>(blockedUserRepository.findBlockRelatedUserIds(viewer.getId()));
+        java.util.Set<Long> deleted = userRepository.findAllById(rows.stream()
+                        .map(com.footballpredictor.dto.response.LeaderboardEntryResponse::getUserId).toList()).stream()
+                .filter(u -> u.getDeletedAt() != null).map(User::getId).collect(Collectors.toSet());
+
+        for (var row : rows) {
+            Long id = row.getUserId();
+            String relation;
+            if (id.equals(viewer.getId())) relation = "SELF";
+            else if (deleted.contains(id) || blocked.contains(id)) relation = "UNAVAILABLE";
+            else if (friends.contains(id)) relation = "FRIEND";
+            else if (incoming.containsKey(id)) relation = "INCOMING";
+            else if (outgoing.contains(id)) relation = "OUTGOING";
+            else relation = "NONE";
+            row.setRelation(relation);
+            row.setFriendRequestId("INCOMING".equals(relation) ? incoming.get(id) : null);
+        }
+    }
 }

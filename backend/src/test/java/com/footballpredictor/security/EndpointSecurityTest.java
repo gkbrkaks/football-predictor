@@ -33,6 +33,11 @@ class EndpointSecurityTest {
     }
 
     @Test
+    void publicLeaderboardStaysOpenWithoutLogin() throws Exception {
+        mockMvc.perform(get("/api/leaderboard")).andExpect(status().isOk());
+    }
+
+    @Test
     void malformedBodyIsA400NotAMasked403() throws Exception {
         mockMvc.perform(post("/api/auth/login").with(r -> { r.setRemoteAddr("10.6.6.6"); return r; })
                         .contentType("application/json").content("{not json"))

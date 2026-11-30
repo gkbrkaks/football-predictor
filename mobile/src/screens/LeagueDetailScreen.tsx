@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Text,
   View,
+  TouchableOpacity,
 } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -23,6 +24,7 @@ import { leagueService } from '../services/leagueService';
 import type { CouponContext, CreditStatus, League, LeagueMember, LeaderboardEntry } from '../types';
 import type { LeaguesStackParamList, RootStackParamList } from '../navigation/types';
 import { PremiumBadge } from '../components/PremiumBadge';
+import { relationIcon, usePlayerTap } from '../hooks/usePlayerTap';
 import { leagueDisplayName } from '../utils/leagueName';
 
 type Route = RouteProp<LeaguesStackParamList & RootStackParamList, 'LeagueDetail'>;
@@ -77,6 +79,7 @@ export function LeagueDetailScreen() {
     setMyRank(meRes?.data.rank ?? null);
     setLoading(false);
   }, [leagueId]);
+  const onPlayerTap = usePlayerTap(load);
 
   useEffect(() => {
     load();
@@ -227,16 +230,20 @@ export function LeagueDetailScreen() {
           {ranking.length === 0 ? (
             <EmptyState title={t('leagueDetail.emptyRanking')} />
           ) : (
-            ranking.slice(0, 10).map((e) => (
-              <View key={e.userId} style={styles.rankRow}>
-                <Text style={styles.rankNum}>#{e.rank}</Text>
-                <View style={styles.rankNameWrap}>
-                  <Text style={styles.rankName} numberOfLines={1}>{e.username}</Text>
-                  {e.premium && <PremiumBadge size={11} />}
-                </View>
-                <Text style={styles.rankPts}>{e.totalPoints}p</Text>
-              </View>
-            ))
+            ranking.slice(0, 10).map((e) => {
+              const icon = relationIcon(e.relation);
+              return (
+                <TouchableOpacity key={e.userId} style={styles.rankRow} onPress={() => onPlayerTap(e)} disabled={!icon} activeOpacity={0.75}>
+                  <Text style={styles.rankNum}>#{e.rank}</Text>
+                  <View style={styles.rankNameWrap}>
+                    <Text style={styles.rankName} numberOfLines={1}>{e.username}</Text>
+                    {e.premium && <PremiumBadge size={11} />}
+                  </View>
+                  <Text style={styles.rankPts}>{e.totalPoints}p</Text>
+                  {icon && <Ionicons name={icon} size={15} color={colors.textLight} style={{ marginLeft: 6 }} />}
+                </TouchableOpacity>
+              );
+            })
           )}
 
           <Text style={styles.section}>{t('leagueDetail.members')}</Text>

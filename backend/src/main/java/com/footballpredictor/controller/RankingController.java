@@ -22,14 +22,25 @@ public class RankingController {
     private final LeaderboardService leaderboardService;
     private final GlobalLeagueService globalLeagueService;
     private final CurrentUserService currentUserService;
+    private final com.footballpredictor.service.FriendService friendService;
+
+    /** Rows with the viewer's relation (tap: friend -> profile, else add as friend); private leagues: members only. */
+    private List<LeaderboardEntryResponse> rows(UserDetails userDetails, Long leagueId, PeriodType period, String periodKey) {
+        User viewer = currentUserService.requireUser(userDetails);
+        leaderboardService.assertCanView(viewer, leagueId);
+        List<LeaderboardEntryResponse> rows = leaderboardService.getLeaderboard(leagueId, period, periodKey);
+        friendService.markRelations(viewer, rows);
+        return rows;
+    }
 
     @GetMapping("/global")
     public List<LeaderboardEntryResponse> global(
+            @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam(defaultValue = "ALL_TIME") PeriodType period,
             @RequestParam(required = false) String periodKey
     ) {
         Long leagueId = globalLeagueService.getGlobalLeague().getId();
-        return leaderboardService.getLeaderboard(leagueId, period, periodKey);
+        return rows(userDetails, leagueId, period, periodKey);
     }
 
     @GetMapping("/global/me")
@@ -46,10 +57,11 @@ public class RankingController {
     @GetMapping("/private/{leagueId}")
     public List<LeaderboardEntryResponse> privateLeague(
             @PathVariable Long leagueId,
+            @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam(defaultValue = "ALL_TIME") PeriodType period,
             @RequestParam(required = false) String periodKey
     ) {
-        return leaderboardService.getLeaderboard(leagueId, period, periodKey);
+        return rows(userDetails, leagueId, period, periodKey);
     }
 
     @GetMapping("/private/{leagueId}/me")
@@ -66,10 +78,11 @@ public class RankingController {
     @GetMapping("/public/{leagueId}")
     public List<LeaderboardEntryResponse> publicLeague(
             @PathVariable Long leagueId,
+            @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam(defaultValue = "ALL_TIME") PeriodType period,
             @RequestParam(required = false) String periodKey
     ) {
-        return leaderboardService.getLeaderboard(leagueId, period, periodKey);
+        return rows(userDetails, leagueId, period, periodKey);
     }
 
     @GetMapping("/public/{leagueId}/me")

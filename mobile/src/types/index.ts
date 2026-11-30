@@ -139,6 +139,10 @@ export interface LeaderboardEntry {
   /** Premium badge next to the name. */
   premium?: boolean;
   totalPoints: number;
+  /** Relation to the viewer (tap: friend -> profile, otherwise add as friend). */
+  relation?: 'SELF' | 'FRIEND' | 'OUTGOING' | 'INCOMING' | 'NONE' | 'UNAVAILABLE';
+  /** Pending request from this player (relation INCOMING). */
+  friendRequestId?: number | null;
 }
 
 export interface LeaderboardMe {

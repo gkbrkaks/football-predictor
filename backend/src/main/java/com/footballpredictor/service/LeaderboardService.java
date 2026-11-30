@@ -23,6 +23,18 @@ public class LeaderboardService {
     private final UserScoreRepository userScoreRepository;
     private final GlobalLeagueService globalLeagueService;
     private final com.footballpredictor.service.premium.PremiumBadgeService premiumBadgeService;
+    private final com.footballpredictor.repository.LeagueMemberRepository leagueMemberRepository;
+
+    /** A private league's ranking is for its members only. */
+    @Transactional(readOnly = true)
+    public void assertCanView(User viewer, Long leagueId) {
+        League league = globalLeagueService.resolveLeague(leagueId);
+        if (league.getLeagueType() == com.footballpredictor.enums.LeagueType.PRIVATE
+                && (viewer == null || !leagueMemberRepository.existsByLeagueAndUser(league, viewer))) {
+            throw new com.footballpredictor.exception.ApiException("Bu ligin üyesi değilsin",
+                    org.springframework.http.HttpStatus.FORBIDDEN);
+        }
+    }
 
     @Transactional(readOnly = true)
     public List<LeaderboardEntryResponse> getLeaderboard() {

@@ -22,14 +22,24 @@ public class LeaderboardController {
 
     private final LeaderboardService leaderboardService;
     private final CurrentUserService currentUserService;
+    private final com.footballpredictor.service.FriendService friendService;
 
     @GetMapping
     public List<LeaderboardEntryResponse> getLeaderboard(
+            @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam(required = false) Long leagueId,
             @RequestParam(defaultValue = "ALL_TIME") PeriodType period,
             @RequestParam(required = false) String periodKey
     ) {
-        return leaderboardService.getLeaderboard(leagueId, period, periodKey);
+        // this endpoint is also open without login (no relations then, and no private leagues)
+        com.footballpredictor.entity.User viewer = userDetails == null ? null : currentUserService.requireUser(userDetails);
+        leaderboardService.assertCanView(viewer, leagueId);
+        List<LeaderboardEntryResponse> rows = leaderboardService.getLeaderboard(leagueId, period, periodKey);
+        if (viewer != null) {
+            // tap on a row: friend -> profile, otherwise add as friend
+            friendService.markRelations(viewer, rows);
+        }
+        return rows;
     }
 
     @GetMapping("/me")
