@@ -72,6 +72,29 @@ class CouponFlowIntegrationTest {
     }
 
     @Test
+    void sameMatchCanBePlayedInSeveralCouponsButOnlyOnceInACoupon() {
+        Match match = matchWithOdds("2.00");
+        Match other = matchWithOdds("1.50");
+        int before = balance();
+
+        CouponResponse first = couponService.submitGlobal(user, coupon(match, "home", "2.00"));
+        CouponSubmitRequest second = new CouponSubmitRequest();
+        second.setStakeAmount(100);
+        second.setSelections(List.of(selection(match, "away", "3.00"), selection(other, "home", "1.50")));
+        CouponResponse again = couponService.submitGlobal(user, second);
+        assertThat(again.getId()).isNotEqualTo(first.getId());
+        assertThat(balance()).isEqualTo(before - 200);
+
+        CouponSubmitRequest twice = new CouponSubmitRequest();
+        twice.setStakeAmount(100);
+        twice.setSelections(List.of(selection(match, "home", "2.00"), selection(match, "away", "3.00")));
+        assertThatThrownBy(() -> couponService.submitGlobal(user, twice))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("birden fazla");
+        assertThat(balance()).isEqualTo(before - 200);
+    }
+
+    @Test
     void postponedMatchCannotBeAddedToCoupon() {
         Match match = matchWithOdds("2.00");
         match.setStatus(MatchStatus.POSTPONED);

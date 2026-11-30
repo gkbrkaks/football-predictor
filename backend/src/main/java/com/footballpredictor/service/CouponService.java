@@ -128,12 +128,7 @@ public class CouponService {
 
     private CouponSelection buildSelection(User user, Coupon coupon, CouponContext context,
                                            League league, CouponSelectionRequest item) {
-        Long leagueId = league.getLeagueType() == LeagueType.GLOBAL ? null : league.getId();
-
-        if (couponRepository.existsActiveCouponForMatch(user, context, leagueId, item.getMatchId())) {
-            throw new ApiException("Bu maç için bu alanda zaten kuponun var", HttpStatus.CONFLICT);
-        }
-
+        // A match may appear in any number of coupons; only twice in the same coupon is refused (see submit()).
         Match match = matchRepository.findById(item.getMatchId())
                 .orElseThrow(() -> new ApiException("Maç bulunamadı", HttpStatus.NOT_FOUND));
 

@@ -26,19 +26,6 @@ public interface CouponRepository extends JpaRepository<Coupon, Long> {
     Optional<Coupon> findFirstByUserAndContextAndLeague_IdOrderByCreatedAtDesc(
             User user, CouponContext context, Long leagueId);
 
-    @Query("""
-            SELECT CASE WHEN COUNT(c) > 0 THEN true ELSE false END
-            FROM Coupon c JOIN c.selections s
-            WHERE c.user = :user AND c.context = :context
-            AND (:leagueId IS NULL AND c.league IS NULL OR c.league.id = :leagueId)
-            AND s.match.id = :matchId
-            AND c.status <> com.footballpredictor.enums.CouponStatus.SCORED
-            """)
-    boolean existsActiveCouponForMatch(
-            @Param("user") User user,
-            @Param("context") CouponContext context,
-            @Param("leagueId") Long leagueId,
-            @Param("matchId") Long matchId);
 
     List<Coupon> findByUserAndContextOrderByCreatedAtDesc(User user, CouponContext context);
 
