@@ -50,6 +50,6 @@ Ardından `E-mail via ...` satırı ve `Apple/Google ... configured` uyarıları
 Cloudflare **Workers** (statik dosyalar) ile yayınlanır; ayarlar repo kökündeki `wrangler.jsonc` dosyasındadır:
 1. Cloudflare → **Workers & Pages** → `football-predictor` Worker'ı GitHub'daki `gkbrkaks/football-predictor` reposuna bağlı.
    Build ayarları: Build command boş · Deploy command `npx wrangler deploy` · Root directory `/` · branch `main`.
-2. **Settings → Domains & Routes → Add → Custom domain** → `ninetyduel.com` ve `www.ninetyduel.com`.
+2. Alan adları (ninetyduel.com, www.ninetyduel.com) wrangler.jsonc içindeki "routes" ile her deploy'da Custom domain olarak bağlanır.
 `main`'e her push'ta site kendiliğinden güncellenir. `site/_headers` güvenlik başlıklarını, `site/_redirects` kısa adresleri tanımlar.
 Metinlerdeki `[VERİ SORUMLUSU AD SOYAD]`, `[DATA CONTROLLER NAME]` ve `[ADRES]` yer tutucuları yayından önce doldurulmalı; metinler yayından önce bir hukukçuya gösterilmeli.
