@@ -88,7 +88,7 @@ public class CreditWalletService {
     public int deductStake(CreditWallet wallet, int stake, Long couponId) {
         validateStake(wallet, stake);
         return applyDelta(wallet.getId(), -stake, CreditTransactionType.COUPON_STAKE,
-                "Kupon #" + couponId + " bahis", null);
+                "Kupon #" + couponId, null);
     }
 
     @Transactional
