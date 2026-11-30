@@ -42,11 +42,11 @@ cp .env.example .env && chmod 600 .env
 for k in DB_PASSWORD JWT_SECRET INTERNAL_API_KEY; do
   sed -i "s|^$k=.*|$k=$(openssl rand -base64 48 | tr -d '\n/+=')|" .env
 done
-mkdir -p secrets && chmod 700 secrets
+mkdir -p secrets && chown 10001:10001 secrets && chmod 700 secrets   # API konteyneri uid 10001 ile okur
 nano .env    # API_FOOTBALL_KEY, SMTP_* gibi değerleri doldur
 ```
 `DB_PASSWORD` ilk açılıştan sonra değiştirilmez (veritabanı o şifreyle oluşur). `JWT_SECRET` değişirse herkes yeniden giriş yapar.
-Firebase / Apple / Google anahtar dosyaları `deploy/secrets/` altına konur, `.env`'de `/secrets/...` yoluyla verilir.
+Firebase / Apple / Google anahtar dosyaları `deploy/secrets/` altına konur, `.env`'de `/secrets/...` yoluyla verilir. Dosya ekledikten sonra: `chown -R 10001:10001 secrets && chmod 600 secrets/*` (API konteyneri uid 10001 ile çalışır).
 
 ## 4. Başlat
 ```bash
