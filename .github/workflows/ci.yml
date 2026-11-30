@@ -34,6 +34,7 @@ jobs:
         env:
           FOOTBALL_DATA_PROVIDER: mock
           JWT_SECRET: ci-only-secret-0123456789-0123456789-0123456789
+          INTERNAL_API_KEY: ci-internal-key
         run: |
           java -jar target/football-predictor-api-*.jar --football.sync.enabled=false --server.port=8099 > app.log 2>&1 &
           for i in $(seq 1 60); do
@@ -41,6 +42,19 @@ jobs:
             sleep 2
           done
           cat app.log; exit 1
+      # Unit tests use an H2 schema built by Hibernate; this runs the real flows on the migrated PostgreSQL schema.
+      - name: End-to-end API flows on PostgreSQL
+        working-directory: .
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: football_predictor
+          E2E_BASE_URL: http://localhost:8099
+          E2E_INTERNAL_KEY: ci-internal-key
+        run: |
+          psql -v ON_ERROR_STOP=1 -q -f scripts/e2e/seed.sql
+          python3 scripts/e2e/api_e2e.py || (tail -200 backend/app.log; exit 1)
 
   mobile:
     runs-on: ubuntu-latest

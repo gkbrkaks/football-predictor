@@ -19,7 +19,10 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+        // exact match first (JWT subjects), then case-insensitive (login typed as "Ali@Gmail.com")
         User user = userRepository.findByEmail(username)
+                .or(() -> username == null ? java.util.Optional.empty()
+                        : userRepository.findFirstByEmailIgnoreCase(username.trim()))
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
         return new org.springframework.security.core.userdetails.User(
                 user.getEmail(),

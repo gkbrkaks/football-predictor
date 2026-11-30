@@ -44,10 +44,13 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())) {
+        // e-mails are case-insensitive: store them lower-case and refuse "Ali@x" when "ali@x" exists
+        request.setEmail(request.getEmail().trim().toLowerCase(java.util.Locale.ROOT));
+        request.setUsername(request.getUsername().trim());
+        if (userRepository.existsByEmailIgnoreCase(request.getEmail())) {
             throw new ApiException("Email already in use", HttpStatus.CONFLICT);
         }
-        if (userRepository.existsByUsername(request.getUsername())) {
+        if (userRepository.existsByUsernameIgnoreCase(request.getUsername())) {
             throw new ApiException("Username already in use", HttpStatus.CONFLICT);
         }
 
