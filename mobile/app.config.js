@@ -13,7 +13,9 @@ module.exports = ({ config }) => {
   const plugins = [
     ...(config.plugins ?? []),
     // React Native Firebase needs static frameworks on iOS (always, since its pods are autolinked)
-    ['expo-build-properties', { ios: { useFrameworks: 'static' } }],
+    // Android: Kotlin 1.9.25 keeps expo-modules-core's Compose compiler (1.5.15) and the Kotlin
+    // Gradle plugin on the same version; otherwise :expo-modules-core:compileDebugKotlin fails.
+    ['expo-build-properties', { ios: { useFrameworks: 'static' }, android: { kotlinVersion: '1.9.25' } }],
   ];
   if (hasIos || hasAndroid) plugins.push('@react-native-firebase/app');
 
