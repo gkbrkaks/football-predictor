@@ -37,6 +37,7 @@ import { FriendCouponsScreen } from './src/screens/FriendCouponsScreen';
 import { DeleteAccountScreen } from './src/screens/DeleteAccountScreen';
 import { AboutScreen } from './src/screens/AboutScreen';
 import { IntroScreen } from './src/screens/IntroScreen';
+import { setChecklistState } from './src/utils/onboarding';
 import { PremiumScreen } from './src/screens/PremiumScreen';
 import { PremiumProvider } from './src/premium/PremiumContext';
 import { setOnUnauthorized } from './src/services/api';
@@ -251,6 +252,9 @@ function AppNavigator({ onLogout }: { onLogout: () => void }) {
         component={AboutScreen}
         options={{ title: t('nav.about'), headerBackTitle: t('common.back') }}
       />
+      <RootStack.Screen name="Tour" options={{ headerShown: false, presentation: 'fullScreenModal' }}>
+        {({ navigation }) => <IntroScreen replay onAccepted={() => navigation.goBack()} />}
+      </RootStack.Screen>
       <RootStack.Screen
         name="DeleteAccount"
         options={{ title: t('nav.deleteAccount'), headerBackTitle: t('common.back') }}
@@ -330,14 +334,28 @@ function AppContent({
 /** Shows the one-time "no real money" screen until the account has accepted it. */
 function DisclaimerGate({ children }: { children: ReactNode }) {
   const [needed, setNeeded] = useState<boolean | null>(null);
+  const [userId, setUserId] = useState<number | null>(null);
   useEffect(() => {
     authService
       .me()
-      .then(({ data }) => setNeeded(data.disclaimerAccepted === false))
+      .then(({ data }) => {
+        setUserId(data.id);
+        setNeeded(data.disclaimerAccepted === false);
+      })
       .catch(() => setNeeded(false));
   }, []);
   if (needed === null) return <LoadingScreen />;
-  if (needed) return <IntroScreen onAccepted={() => setNeeded(false)} />;
+  if (needed) {
+    return (
+      <IntroScreen
+        onAccepted={() => {
+          // new account: show the "getting started" checklist on the home screen
+          if (userId != null) setChecklistState(userId, 'active');
+          setNeeded(false);
+        }}
+      />
+    );
+  }
   return <>{children}</>;
 }
 

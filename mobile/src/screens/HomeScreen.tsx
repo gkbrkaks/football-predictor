@@ -12,6 +12,7 @@ import { useActivateLeague } from '../premium/useActivateLeague';
 import { LeagueArenaCard } from '../components/LeagueArenaCard';
 import { Button, Input, LoadingScreen, ModalSheet } from '../components/ui';
 import { HomeHeader } from '../components/home/HomeHeader';
+import { StartChecklist } from '../components/home/StartChecklist';
 import { UpcomingMatches } from '../components/home/UpcomingMatches';
 import { profileService } from '../services/profileService';
 import { matchService } from '../services/matchService';
@@ -192,6 +193,14 @@ export function HomeScreen() {
           unread={unread}
           onBell={() => navigation.navigate('Notifications')}
           onProfile={() => navigation.getParent()?.navigate('Profile')}
+        />
+
+        <StartChecklist
+          summary={summary}
+          profile={profile}
+          onCoupon={() => navigation.getParent()?.navigate('Matches')}
+          onLeague={() => navigation.getParent()?.navigate('Leagues')}
+          onFriend={() => navigation.navigate('AddFriend')}
         />
 
         <UpcomingMatches

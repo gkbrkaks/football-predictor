@@ -6,6 +6,9 @@ import { spacing, useTheme } from '../theme';
 import { Card } from '../components/ui';
 import { PRIVACY_URL, TERMS_URL } from '../config';
 import appJson from '../../app.json';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../navigation/types';
 
 type Section = { icon: keyof typeof Ionicons.glyphMap; title: string; text: string; highlight?: boolean };
 
@@ -14,6 +17,7 @@ export function AboutScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   const sections: Section[] = [
     { icon: 'football-outline', title: t('about.whatIs'), text: t('about.whatIsText') },
@@ -27,6 +31,11 @@ export function AboutScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <TouchableOpacity style={styles.tour} onPress={() => navigation.navigate('Tour')} activeOpacity={0.85}>
+        <Ionicons name="play-circle-outline" size={22} color={colors.primary} />
+        <Text style={styles.tourText}>{t('tour.replay')}</Text>
+        <Ionicons name="chevron-forward" size={18} color={colors.primary} />
+      </TouchableOpacity>
       {sections.map((s) => (
         <Card key={s.title} style={s.highlight ? { ...styles.card, ...styles.highlight } : styles.card}>
           <View style={styles.head}>
@@ -64,6 +73,11 @@ function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
     text: { fontSize: 14, color: colors.textSecondary, lineHeight: 20 },
     link: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: spacing.sm },
     linkText: { color: colors.primary, fontWeight: '700', fontSize: 15 },
+    tour: {
+      flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.lg,
+      borderRadius: 16, borderWidth: 1.5, borderColor: colors.primary, backgroundColor: colors.card,
+    },
+    tourText: { flex: 1, color: colors.primary, fontWeight: '700', fontSize: 15 },
     version: { textAlign: 'center', color: colors.textLight, fontSize: 12, marginBottom: spacing.lg },
   });
 }
