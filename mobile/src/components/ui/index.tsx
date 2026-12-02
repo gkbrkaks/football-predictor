@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
   segItemActive: { ...shadows.sm },
   segLabel: { fontSize: 13, fontWeight: '600' },
   modalOverlay: { flex: 1, justifyContent: 'flex-end' },
-  modalBackdrop: { ...StyleSheet.absoluteFillObject },
+  modalBackdrop: { ...StyleSheet.absoluteFill },
   modalSheet: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: spacing.xxl, paddingBottom: spacing.xxxl },
   modalHandle: { width: 40, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: spacing.lg },
   modalTitle: { fontSize: 20, fontWeight: '700', marginBottom: spacing.lg },

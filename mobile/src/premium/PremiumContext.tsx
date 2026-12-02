@@ -1,20 +1,20 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import {
+  ErrorCode,
   endConnection,
+  fetchProducts,
   finishTransaction,
-  flushFailedPurchasesCachedAsPendingAndroid,
   getAvailablePurchases,
-  getSubscriptions,
   initConnection,
   purchaseErrorListener,
   purchaseUpdatedListener,
-  requestSubscription,
-  setup,
+  requestPurchase,
   type Purchase,
-  type Subscription,
-  type SubscriptionPurchase,
-} from 'react-native-iap';
+  type ProductSubscription,
+  type SubscriptionOffer,
+  type SubscriptionPeriod,
+} from 'expo-iap';
 import { premiumService } from '../services/premiumService';
 import type { PremiumStatus } from '../types';
 import { extractError } from '../utils/errors';
@@ -29,15 +29,17 @@ export interface PremiumPlan {
   trialDays?: number;
   /** Android: offer token to buy (the trial offer when there is one). */
   offerToken?: string;
-  raw: Subscription;
+  raw: ProductSubscription;
 }
 
-type AndroidOffer = {
-  offerToken: string;
-  offerId: string | null;
-  pricingPhases: { pricingPhaseList: { priceAmountMicros: string; billingPeriod: string }[] };
-};
+function periodDays(period?: SubscriptionPeriod | null, count?: number | null): number | undefined {
+  if (!period) return undefined;
+  const per = period.unit === 'day' ? 1 : period.unit === 'week' ? 7 : period.unit === 'month' ? 30 : period.unit === 'year' ? 365 : 0;
+  const days = per * (period.value || 1) * (count || 1);
+  return days > 0 ? days : undefined;
+}
 
+/** Android: "P1W" style billing periods. */
 function isoDays(period?: string): number | undefined {
   const m = period?.match(/^P(\d+)([DWMY])$/);
   if (!m) return undefined;
@@ -45,26 +47,33 @@ function isoDays(period?: string): number | undefined {
   return m[2] === 'D' ? n : m[2] === 'W' ? n * 7 : m[2] === 'M' ? n * 30 : n * 365;
 }
 
+function isFreeTrial(o: SubscriptionOffer): boolean {
+  if (o.paymentMode === 'free-trial') return true;
+  return !!o.pricingPhasesAndroid?.pricingPhaseList.some((p) => p.priceAmountMicros === '0');
+}
+
 /** Trial days + which offer to buy. Prefers the store's free-trial offer when present. */
-function trialOf(raw: Subscription): { trialDays?: number; offerToken?: string } {
-  const offers = (raw as { subscriptionOfferDetails?: AndroidOffer[] }).subscriptionOfferDetails;
-  if (offers?.length) {
-    for (const offer of offers) {
-      const free = offer.pricingPhases.pricingPhaseList.find((p) => p.priceAmountMicros === '0');
-      if (free) return { trialDays: isoDays(free.billingPeriod), offerToken: offer.offerToken };
+function trialOf(raw: ProductSubscription): { trialDays?: number; offerToken?: string } {
+  const offers = raw.subscriptionOffers ?? [];
+  if (raw.platform === 'android') {
+    const trial = offers.find((o) => isFreeTrial(o) && o.offerTokenAndroid);
+    if (trial) {
+      const free = trial.pricingPhasesAndroid?.pricingPhaseList.find((p) => p.priceAmountMicros === '0');
+      return {
+        trialDays: isoDays(free?.billingPeriod) ?? periodDays(trial.period, trial.periodCount),
+        offerToken: trial.offerTokenAndroid ?? undefined,
+      };
     }
-    // no trial: the base plan offer (no offerId)
-    return { offerToken: (offers.find((o) => !o.offerId) ?? offers[0]).offerToken };
+    // no trial: the base plan offer (the one without pricing discounts), else the first
+    const base = offers.find((o) => o.offerTokenAndroid && (o.pricingPhasesAndroid?.pricingPhaseList.length ?? 0) <= 1);
+    return { offerToken: (base ?? offers.find((o) => o.offerTokenAndroid))?.offerTokenAndroid ?? undefined };
   }
-  const ios = raw as {
-    introductoryPricePaymentModeIOS?: string;
-    introductoryPriceNumberOfPeriodsIOS?: string;
-    introductoryPriceSubscriptionPeriodIOS?: string;
-  };
-  if (ios.introductoryPricePaymentModeIOS === 'FREETRIAL') {
-    const n = Number(ios.introductoryPriceNumberOfPeriodsIOS ?? '1') || 1;
-    const unit = ios.introductoryPriceSubscriptionPeriodIOS;
-    const perUnit = unit === 'WEEK' ? 7 : unit === 'MONTH' ? 30 : unit === 'YEAR' ? 365 : 1;
+  const trial = offers.find((o) => o.type === 'introductory' && isFreeTrial(o));
+  if (trial) return { trialDays: periodDays(trial.period, trial.periodCount ?? trial.numberOfPeriodsIOS) };
+  if (raw.introductoryPricePaymentModeIOS === 'free-trial') {
+    const n = Number(raw.introductoryPriceNumberOfPeriodsIOS ?? '1') || 1;
+    const unit = raw.introductoryPriceSubscriptionPeriodIOS;
+    const perUnit = unit === 'week' ? 7 : unit === 'month' ? 30 : unit === 'year' ? 365 : 1;
     return { trialDays: n * perUnit };
   }
   return {};
@@ -89,19 +98,23 @@ const PremiumContext = createContext<PremiumContextValue | null>(null);
 const IS_IOS = Platform.OS === 'ios';
 const IS_NATIVE = Platform.OS === 'ios' || Platform.OS === 'android';
 
-function periodOf(productId: string, raw: Subscription): 'MONTHLY' | 'YEARLY' {
-  const android = raw as { subscriptionOfferDetails?: { pricingPhases: { pricingPhaseList: { billingPeriod: string }[] } }[] };
-  const billing = android.subscriptionOfferDetails?.[0]?.pricingPhases?.pricingPhaseList?.slice(-1)[0]?.billingPeriod;
-  const ios = (raw as { subscriptionPeriodUnitIOS?: string }).subscriptionPeriodUnitIOS;
-  if (billing === 'P1Y' || ios === 'YEAR' || /year|annual|yil/i.test(productId)) return 'YEARLY';
-  return 'MONTHLY';
+function periodOf(productId: string, raw: ProductSubscription): 'MONTHLY' | 'YEARLY' {
+  if (raw.platform === 'ios' && raw.subscriptionPeriodUnitIOS === 'year') return 'YEARLY';
+  if (raw.platform === 'android') {
+    const phases = raw.subscriptionOffers?.[0]?.pricingPhasesAndroid?.pricingPhaseList;
+    if (phases?.slice(-1)[0]?.billingPeriod === 'P1Y') return 'YEARLY';
+  }
+  return /year|annual|yil/i.test(productId) ? 'YEARLY' : 'MONTHLY';
 }
 
-function priceOf(raw: Subscription): string {
-  const android = raw as { subscriptionOfferDetails?: { pricingPhases: { pricingPhaseList: { formattedPrice: string }[] } }[] };
-  const phases = android.subscriptionOfferDetails?.[0]?.pricingPhases?.pricingPhaseList;
-  // last phase = the recurring price (earlier phases are trials / intro offers)
-  return phases?.slice(-1)[0]?.formattedPrice ?? (raw as { localizedPrice?: string }).localizedPrice ?? '';
+function priceOf(raw: ProductSubscription): string {
+  if (raw.platform === 'android') {
+    // last phase = the recurring price (earlier phases are trials / intro offers)
+    const phases = raw.subscriptionOffers?.[0]?.pricingPhasesAndroid?.pricingPhaseList;
+    const recurring = phases?.slice(-1)[0]?.formattedPrice;
+    if (recurring) return recurring;
+  }
+  return raw.displayPrice;
 }
 
 /**
@@ -134,10 +147,11 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
 
   /** Sends a store purchase to the backend; finishes it only when the backend accepted it. */
   const deliver = useCallback(
-    async (purchase: Purchase | SubscriptionPurchase) => {
+    async (purchase: Purchase) => {
       if (IS_IOS) {
-        if (!purchase.transactionId) return;
-        await premiumService.verifyApple(purchase.transactionId);
+        const transactionId = (purchase as { transactionId?: string | null }).transactionId ?? purchase.id;
+        if (!transactionId) return;
+        await premiumService.verifyApple(transactionId);
       } else {
         if (!purchase.purchaseToken) return;
         await premiumService.verifyGoogle(purchase.productId, purchase.purchaseToken);
@@ -158,12 +172,10 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
 
     (async () => {
       try {
-        if (IS_IOS) setup({ storekitMode: 'STOREKIT2_MODE' });
-        await initConnection();
-        if (!IS_IOS) await flushFailedPurchasesCachedAsPendingAndroid().catch(() => undefined);
-        if (!active) return;
+        const connected = await initConnection();
+        if (!active || !connected) return;
         setStoreAvailable(true);
-        updateSub = purchaseUpdatedListener(async (purchase) => {
+        updateSub = purchaseUpdatedListener(async (purchase: Purchase) => {
           try {
             setError(null);
             await deliver(purchase);
@@ -176,7 +188,7 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
         });
         errorSub = purchaseErrorListener((e) => {
           setPurchasing(false);
-          if (e.code !== 'E_USER_CANCELLED') setError(e.message);
+          if (e.code !== ErrorCode.UserCancelled) setError(e.message);
         });
       } catch {
         // Expo Go / simulator without StoreKit config / Play services missing
@@ -198,14 +210,14 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
       const ids = IS_IOS ? data.apple : data.google;
       setProductIds(ids);
       if (!storeAvailable || ids.length === 0) return;
-      const products = await getSubscriptions({ skus: ids });
+      const products = ((await fetchProducts({ skus: ids, type: 'subs' })) ?? []) as ProductSubscription[];
       setPlans(
         products
           .map((raw) => ({
-            productId: raw.productId,
-            title: (raw as { title?: string }).title ?? raw.productId,
+            productId: raw.id,
+            title: raw.title || raw.id,
             price: priceOf(raw),
-            period: periodOf(raw.productId, raw),
+            period: periodOf(raw.id, raw),
             ...trialOf(raw),
             raw,
           }))
@@ -225,19 +237,25 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
       setPurchasing(true);
       try {
         if (IS_IOS) {
-          await requestSubscription({ sku: productId, appAccountToken: accountToken });
+          await requestPurchase({ type: 'subs', request: { apple: { sku: productId, appAccountToken: accountToken } } });
         } else {
           if (!plan?.offerToken) throw new Error('Abonelik teklifi bulunamadı');
-          await requestSubscription({
-            subscriptionOffers: [{ sku: productId, offerToken: plan.offerToken }],
-            obfuscatedAccountIdAndroid: accountToken,
+          await requestPurchase({
+            type: 'subs',
+            request: {
+              google: {
+                skus: [productId],
+                subscriptionOffers: [{ sku: productId, offerToken: plan.offerToken }],
+                obfuscatedAccountId: accountToken,
+              },
+            },
           });
         }
         // result arrives through purchaseUpdatedListener
       } catch (e) {
         setPurchasing(false);
         const code = (e as { code?: string }).code;
-        if (code !== 'E_USER_CANCELLED') setError(extractError(e));
+        if (code !== ErrorCode.UserCancelled) setError(extractError(e));
       }
     },
     [plans, refresh]

@@ -161,7 +161,7 @@ Bir özel ya da açık lige en fazla **20 oyuncu** katılabilir (premium bu sın
 
 Limitler `premium.free-limits.*` ile değiştirilebilir. Limit aşılınca API `403 {"code": "PREMIUM_REQUIRED"}` döner; uygulama satın alma ekranını açar.
 
-**Nasıl çalışır:** Satın alma mağazada yapılır (`react-native-iap`, iOS'ta StoreKit 2). Uygulama işlemi backend'e gönderir (`POST /api/premium/apple/verify` veya `/google/verify`); backend Apple App Store Server API / Google Play Developer API'den doğrular, aboneliği `subscriptions` tablosuna yazar, Google satın almasını onaylar (acknowledge). Yenileme, iptal, iade ve ödeme sorunları mağaza bildirimleriyle gelir; her bildirimde güncel durum mağazadan yeniden okunur. Saatlik bir iş, bitmek üzere olan abonelikleri ayrıca kontrol eder. Satın almalar kullanıcıya özel bir hesap anahtarıyla bağlanır (`appAccountToken` / `obfuscatedAccountId`), başka hesaba aktarılamaz.
+**Nasıl çalışır:** Satın alma mağazada yapılır (`expo-iap`, iOS'ta StoreKit 2, Android'da Play Billing 8). Uygulama işlemi backend'e gönderir (`POST /api/premium/apple/verify` veya `/google/verify`); backend Apple App Store Server API / Google Play Developer API'den doğrular, aboneliği `subscriptions` tablosuna yazar, Google satın almasını onaylar (acknowledge). Yenileme, iptal, iade ve ödeme sorunları mağaza bildirimleriyle gelir; her bildirimde güncel durum mağazadan yeniden okunur. Saatlik bir iş, bitmek üzere olan abonelikleri ayrıca kontrol eder. Satın almalar kullanıcıya özel bir hesap anahtarıyla bağlanır (`appAccountToken` / `obfuscatedAccountId`), başka hesaba aktarılamaz.
 
 ### App Store Connect
 
@@ -185,7 +185,7 @@ Limitler `premium.free-limits.*` ile değiştirilebilir. Limit aşılınca API `
 
 ### Mobil derleme
 
-`react-native-iap` native kod içerir: Expo Go'da satın alma çalışmaz, development build gerekir.
+`expo-iap` native kod içerir: Expo Go'da satın alma çalışmaz, development build gerekir.
 
 ```bash
 cd mobile && npx expo prebuild && npx expo run:ios

@@ -1,5 +1,5 @@
 import { forwardRef, useMemo, useState } from 'react';
-import { StyleSheet, TextInput, TouchableOpacity, View, type TextInputProps } from 'react-native';
+import { StyleSheet, TextInput, TouchableOpacity, View, type TextInputInstance, type TextInputProps } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme';
 import { useTranslation } from '../../i18n';
@@ -11,7 +11,7 @@ type Props = Omit<TextInputProps, 'style'> & {
 };
 
 /** Input with a leading icon, focus ring and (for passwords) a show / hide eye. */
-export const AuthField = forwardRef<TextInput, Props>(function AuthField({ icon, password, ...input }, ref) {
+export const AuthField = forwardRef<TextInputInstance, Props>(function AuthField({ icon, password, ...input }, ref) {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const styles = useMemo(() => createStyles(colors), [colors]);

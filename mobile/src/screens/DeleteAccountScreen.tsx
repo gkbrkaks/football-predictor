@@ -62,7 +62,7 @@ export function DeleteAccountScreen({ onDeleted }: { onDeleted: () => void }) {
         </View>
 
         {hasSubscription && (
-          <Card style={StyleSheet.flatten([styles.card, styles.warnCard])}>
+          <Card style={{ ...styles.card, ...styles.warnCard }}>
             <Text style={styles.warnTitle}>{t('deleteAccount.subscriptionTitle')}</Text>
             <Text style={styles.text}>{t('deleteAccount.subscriptionText')}</Text>
             <TouchableOpacity style={styles.manageBtn} onPress={() => Linking.openURL(manageUrl)}>

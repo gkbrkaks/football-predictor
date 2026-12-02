@@ -6,12 +6,15 @@
 curl http://localhost:8080/api/matches?status=SCHEDULED
 ```
 
-## 2. Node 18+ (nvm)
+## 2. Node 22 (nvm) ve Java 17
 
 ```bash
-cd /Users/gokberkaksakalli/football-predictor/mobile
-nvm use 18
+cd ~/football-predictor/mobile
+nvm install 22 && nvm alias default 22 && nvm use 22
 ```
+
+Android derlemesi için Java 17 gerekir (`export JAVA_HOME=$(/usr/libexec/java_home -v 17)`).
+Uygulama Expo SDK 58 (React Native 0.88, yeni mimari) kullanır; iOS derlemesi Xcode 26 ister.
 
 ## 3. Watchman (Metro için gerekli)
 

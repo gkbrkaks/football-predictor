@@ -28,7 +28,7 @@ export function AboutScreen() {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       {sections.map((s) => (
-        <Card key={s.title} style={StyleSheet.flatten([styles.card, s.highlight && styles.highlight])}>
+        <Card key={s.title} style={s.highlight ? { ...styles.card, ...styles.highlight } : styles.card}>
           <View style={styles.head}>
             <Ionicons name={s.icon} size={20} color={s.highlight ? colors.danger : colors.primary} />
             <Text style={styles.title}>{s.title}</Text>

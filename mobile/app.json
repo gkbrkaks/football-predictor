@@ -32,9 +32,11 @@
     },
     "plugins": [
       [
-        "react-native-iap",
+        "expo-iap",
         {
-          "paymentProvider": "Play Store"
+          "android": {
+            "store": "play"
+          }
         }
       ]
     ],

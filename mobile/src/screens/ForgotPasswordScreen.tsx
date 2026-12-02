@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, type TextInputInstance } from 'react-native';
 import { Button } from '../components/ui';
 import { AuthHero } from '../components/auth/AuthHero';
 import { AuthField } from '../components/auth/AuthField';
@@ -31,7 +31,7 @@ export function ForgotPasswordScreen({ initialEmail, onBack, onDone }: Props) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [cooldown, setCooldown] = useState(0);
-  const passwordRef = useRef<TextInput>(null);
+  const passwordRef = useRef<TextInputInstance>(null);
 
   useEffect(() => {
     if (cooldown <= 0) return;

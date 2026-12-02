@@ -137,7 +137,7 @@ export function LeaderboardScreen() {
           refreshControl={<RefreshControl refreshing={false} onRefresh={load} tintColor={colors.primary} />}
           ListEmptyComponent={<EmptyState title={t('leaderboard.empty')} />}
           ListFooterComponent={
-            entries.length >= 100 ? <Text style={styles.topNote}>{t('leaderboard.topNote')}</Text> : null
+            entries.length >= 100 ? <Text style={styles.topNote}>{t('leaderboard.topNote')}</Text> : undefined
           }
           contentContainerStyle={{ paddingBottom: tabBarHeight + spacing.lg }}
           renderItem={({ item }) => {
