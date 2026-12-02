@@ -20,6 +20,7 @@ import type { RootStackParamList } from '../navigation/types';
 import { Avatar, IconButton, LoadingScreen } from '../components/ui';
 import { Ionicons } from '@expo/vector-icons';
 import { PremiumBadge } from '../components/PremiumBadge';
+import { MembershipCard } from '../components/MembershipCard';
 import { shareApp } from '../utils/shareApp';
 
 interface Props {
@@ -168,6 +169,10 @@ export function ProfileScreen({ onLogout }: Props) {
         <StatBox label={t('profile.statBestStreak')} value={profile.stats.bestStreak} styles={styles} />
       </View>
 
+      <View style={styles.membership}>
+        <MembershipCard onOpenPremium={() => navigation.navigate('Premium')} />
+      </View>
+
       <View style={styles.rowBetween}>
         <Text style={styles.section}>
           {t('profile.badges', { count: profile.badges.length })}
@@ -259,6 +264,7 @@ function SocialButton({
 
 const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
   StyleSheet.create({
+  membership: { marginTop: spacing.lg },
   container: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, paddingBottom: 40, width: '100%', maxWidth: 760, alignSelf: 'center' },
   profileHeader: { alignItems: 'center', marginBottom: spacing.md },

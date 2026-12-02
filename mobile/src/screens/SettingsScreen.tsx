@@ -4,7 +4,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation, type Locale } from '../i18n';
 import { spacing, useTheme, type ThemePreference } from '../theme';
 import { Card, SegmentedControl } from '../components/ui';
-import { MembershipCard } from '../components/MembershipCard';
 import { NotificationSettingsCard } from '../components/NotificationSettingsCard';
 import { PrivacySettingsCard } from '../components/PrivacySettingsCard';
 import { useNavigation } from '@react-navigation/native';
@@ -20,8 +19,6 @@ export function SettingsScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <MembershipCard onOpenPremium={() => navigation.navigate('Premium')} />
-
       <NotificationSettingsCard />
 
       <PrivacySettingsCard />
