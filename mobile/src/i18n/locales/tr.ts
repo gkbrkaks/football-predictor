@@ -390,6 +390,7 @@ export const tr = {
     loadingOdds: 'Oranlar yükleniyor...',
     loadingOddsHint: 'Oranlar arka planda güncelleniyor, birkaç dakika sürebilir.',
     tapToSelectOdds: 'Oran seçmek için dokun',
+    removeFromCoupon: 'Kupondan Çıkar',
     addToCoupon: 'Kupona Ekle',
     updateCoupon: 'Kuponu Güncelle',
     pickOddRequired: 'Bir oran seçmelisin.',

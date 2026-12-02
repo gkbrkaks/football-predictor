@@ -53,7 +53,7 @@ export function MatchDetailScreen() {
   const [oddsError, setOddsError] = useState<string | null>(null);
   const [canBet, setCanBet] = useState(true);
 
-  const { selections, upsertSelection } = useCouponDraft();
+  const { selections, upsertSelection, removeSelection } = useCouponDraft();
   const existingSelection = selections[matchId];
 
   const loadOdds = useCallback(async () => {
@@ -104,9 +104,7 @@ export function MatchDetailScreen() {
   }, [odds, oddsLoading, loadOdds]);
 
   useEffect(() => {
-    if (existingSelection?.selectionKey) {
-      setSelectedKey(existingSelection.selectionKey);
-    }
+    setSelectedKey(existingSelection?.selectionKey ?? null);
   }, [existingSelection?.selectionKey]);
 
   const displayMarkets = useMemo(
@@ -136,10 +134,16 @@ export function MatchDetailScreen() {
 
   const handleSelect = (option: OddsOption) => {
     if (locked) return;
-    setSelectedKey(option.key);
+    // tapping the picked odds again clears it (and the footer button then removes the match)
+    setSelectedKey((current) => (current === option.key ? null : option.key));
   };
 
   const handleConfirmSelection = () => {
+    if (match && !selectedOption && existingSelection) {
+      removeSelection(match.id);
+      navigation.goBack();
+      return;
+    }
     if (!match || !selectedOption) {
       Alert.alert(t('common.select'), t('matchDetail.pickOddRequired'));
       return;
@@ -267,12 +271,16 @@ export function MatchDetailScreen() {
             <Text style={styles.footerHint}>{t('matchDetail.oddsHint')}</Text>
           )}
           <TouchableOpacity
-            style={[styles.footerBtn, !selectedOption && styles.footerBtnDisabled]}
-            disabled={!selectedOption}
+            style={[styles.footerBtn, !selectedOption && !existingSelection && styles.footerBtnDisabled]}
+            disabled={!selectedOption && !existingSelection}
             onPress={handleConfirmSelection}
           >
             <Text style={styles.footerBtnText}>
-              {existingSelection ? t('matchDetail.updateCoupon') : t('matchDetail.addToCoupon')}
+              {!selectedOption && existingSelection
+                ? t('matchDetail.removeFromCoupon')
+                : existingSelection
+                  ? t('matchDetail.updateCoupon')
+                  : t('matchDetail.addToCoupon')}
             </Text>
           </TouchableOpacity>
           </View>

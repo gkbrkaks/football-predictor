@@ -392,6 +392,7 @@ export const en: TranslationSchema = {
     loadingOdds: 'Loading odds...',
     loadingOddsHint: 'Odds refresh in the background, may take a few minutes.',
     tapToSelectOdds: 'Tap to select odds',
+    removeFromCoupon: 'Remove from Coupon',
     addToCoupon: 'Add to Coupon',
     updateCoupon: 'Update Coupon',
     pickOddRequired: 'You must select an odd.',

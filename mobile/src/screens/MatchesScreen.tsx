@@ -243,6 +243,11 @@ export function MatchesScreen() {
 
   const handleSelectMl = (match: Match, option: OddsOption) => {
     if (match.predictionLocked || match.submitted) return;
+    // tapping the picked odds again takes the match out of the coupon
+    if (selections[match.id]?.selectionKey === option.key) {
+      removeSelection(match.id);
+      return;
+    }
     upsertSelection(oddsOptionToSelection(match.id, match.homeTeam, match.awayTeam, option));
   };
 
