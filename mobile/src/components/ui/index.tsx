@@ -1,4 +1,4 @@
-import { ActivityIndicator, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View, ViewStyle } from 'react-native';
+import { ActivityIndicator, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View, ViewStyle, KeyboardAvoidingView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme';
@@ -195,15 +195,16 @@ export function ModalSheet({ visible, title, onClose, children }: {
 }) {
   const { colors } = useTheme();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.modalOverlay}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      {/* The sheet sits at the bottom: without this the keyboard opens on top of its inputs and buttons. */}
+      <KeyboardAvoidingView style={styles.modalOverlay} behavior="padding">
         <TouchableOpacity style={[styles.modalBackdrop, { backgroundColor: colors.overlay }]} onPress={onClose} activeOpacity={1} />
         <View style={[styles.modalSheet, { backgroundColor: colors.surface }]}>
           <View style={[styles.modalHandle, { backgroundColor: colors.border }]} />
           <Text style={[styles.modalTitle, { color: colors.text }]}>{title}</Text>
           {children}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
