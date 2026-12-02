@@ -12,8 +12,9 @@ module.exports = ({ config }) => {
   const hasAndroid = exists(ANDROID_FILE);
   const plugins = [
     ...(config.plugins ?? []),
-    // React Native Firebase needs static frameworks on iOS (always, since its pods are autolinked)
-    ['expo-build-properties', { ios: { useFrameworks: 'static' } }],
+    // React Native Firebase (27+, Firebase via Swift Package Manager) needs dynamic frameworks on
+    // iOS: with static linkage each Firebase pod embeds its own SDK copy and pod install refuses.
+    ['expo-build-properties', { ios: { useFrameworks: 'dynamic' } }],
   ];
   if (hasIos || hasAndroid) plugins.push('@react-native-firebase/app');
 
