@@ -97,8 +97,11 @@ public class AppleStoreClient {
                 return fetch(env, transactionId);
             } catch (APIException e) {
                 boolean notFound = e.getHttpStatusCode() == 404;
-                last = new StoreVerificationException("App Store: " + e.getMessage(), notFound, e);
-                if (!notFound) {
+                // Production answers 401 (not 404) for an app that is not on the App Store yet, so a
+                // TestFlight / sandbox purchase must still be looked up in the next environment.
+                boolean tryNext = notFound || e.getHttpStatusCode() == 401;
+                last = new StoreVerificationException("App Store (" + env + "): " + e.getMessage(), notFound, e);
+                if (!tryNext) {
                     throw last;
                 }
             } catch (IOException e) {
