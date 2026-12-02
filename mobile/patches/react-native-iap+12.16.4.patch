@@ -1,0 +1,14 @@
+diff --git a/node_modules/react-native-iap/ios/IapSerializationUtils.swift b/node_modules/react-native-iap/ios/IapSerializationUtils.swift
+index 800848a..46063fb 100644
+--- a/node_modules/react-native-iap/ios/IapSerializationUtils.swift
++++ b/node_modules/react-native-iap/ios/IapSerializationUtils.swift
+@@ -204,7 +204,8 @@ func serialize(_ t: Transaction) -> [String: Any?] {
+         "webOrderLineItemID": t.webOrderLineItemID
+     ]
+ 
+-    #if compiler(>=5.10)
++    // appTransactionID exists only in the iOS 18.4 SDK (Xcode 16.3, Swift 6.1) and later
++    #if compiler(>=6.1)
+     if #available(iOS 15.2, tvOS 15.2, *) {
+         result["appTransactionID"] = t.appTransactionID
+     }
