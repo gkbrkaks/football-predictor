@@ -34,6 +34,12 @@
           "paymentProvider": "Play Store"
         }
       ]
-    ]
+    ],
+    "owner": "gokberkaks",
+    "extra": {
+      "eas": {
+        "projectId": "4e73e238-1bd2-49fa-b0f7-593c59fc03b5"
+      }
+    }
   }
 }
