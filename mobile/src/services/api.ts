@@ -26,7 +26,12 @@ api.interceptors.request.use(async (config) => {
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    if (error.response?.status === 401) {
+    const status = error.response?.status;
+    // The API answers 403 (not 401) to a missing, expired or invalid token. /auth/me is open to
+    // every signed-in user, so a 403 there always means the stored session is no longer valid.
+    const sessionInvalid =
+      status === 401 || (status === 403 && String(error.config?.url ?? '').endsWith('/auth/me'));
+    if (sessionInvalid) {
       await SecureStore.deleteItemAsync('token');
       onUnauthorized?.();
     }

@@ -361,6 +361,8 @@ function DisclaimerGate({ children }: { children: ReactNode }) {
 
 export default function App() {
   const [token, setToken] = useState<string | null>(null);
+  // false until the stored session has been read: nothing (not the login screen) is shown before that
+  const [ready, setReady] = useState(false);
   const [authScreen, setAuthScreen] = useState<AuthScreenName>('login');
 
   const refreshToken = () => SecureStore.getItemAsync('token').then(setToken);
@@ -378,35 +380,28 @@ export default function App() {
       setAuthScreen('login');
     });
 
-    const bootstrap = async () => {
-      const stored = await SecureStore.getItemAsync('token');
-      if (!stored) {
-        setToken(null);
-        return;
-      }
-      try {
-        await authService.me();
+    // Open straight into the app with the stored session. It is checked by the first API call
+    // (DisclaimerGate's /me): an expired or revoked session answers 401, which signs out via
+    // onUnauthorized. A network error no longer signs the user out.
+    SecureStore.getItemAsync('token')
+      .catch(() => null)
+      .then((stored) => {
         setToken(stored);
-      } catch {
-        await SecureStore.deleteItemAsync('token');
-        setToken(null);
-      }
-    };
-
-    bootstrap();
+        setReady(true);
+      });
   }, []);
 
   return (
     <SafeAreaProvider>
       <LocaleProvider>
         <ThemeProvider>
-          <ThemedNavigation
+          {!ready ? <LoadingScreen /> : <ThemedNavigation
             token={token}
             authScreen={authScreen}
             onLogout={logout}
             refreshToken={refreshToken}
             setAuthScreen={setAuthScreen}
-          />
+          />}
         </ThemeProvider>
       </LocaleProvider>
     </SafeAreaProvider>
