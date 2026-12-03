@@ -108,6 +108,9 @@ public class PushService {
             if (!"IOS".equalsIgnoreCase(device.getPlatform())) {
                 continue; // Android launchers count the notifications in the tray instead
             }
+            if (!device.isSilentBadge()) {
+                continue; // older builds show a badge-only push as an empty in-app banner
+            }
             FcmClient.Result result = fcmClient.sendBadge(device.getToken(), badge);
             if (result == FcmClient.Result.SENT) {
                 sent++;

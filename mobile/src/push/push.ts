@@ -96,9 +96,13 @@ export function onTokenRefresh(listener: () => void): () => void {
 export function onForegroundMessage(listener: (title: string, body: string, data: PushData) => void): () => void {
   const f = fcm();
   if (!f) return () => undefined;
-  return f.api.onMessage(f.m, async (msg: RemoteMessage) =>
-    listener(msg.notification?.title ?? '', msg.notification?.body ?? '', (msg.data ?? {}) as PushData)
-  );
+  return f.api.onMessage(f.m, async (msg: RemoteMessage) => {
+    const title = msg.notification?.title ?? '';
+    const body = msg.notification?.body ?? '';
+    // a badge-only push (the server keeps the app icon count right) has nothing to show
+    if (!title.trim() && !body.trim()) return;
+    listener(title, body, (msg.data ?? {}) as PushData);
+  });
 }
 
 /** Taps while the app was in the background, and the tap that cold-started it. */

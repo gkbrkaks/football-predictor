@@ -35,4 +35,9 @@ public class DeviceToken {
 
     @Column(name = "last_seen_at", nullable = false)
     private Instant lastSeenAt;
+
+    /** This install can take a badge-only push (newer app builds say so when registering). */
+    @Column(name = "silent_badge", nullable = false)
+    @Builder.Default
+    private boolean silentBadge = false;
 }

@@ -21,7 +21,8 @@ public class DeviceController {
     @PostMapping("/api/devices")
     public ResponseEntity<Void> register(@AuthenticationPrincipal UserDetails principal,
                                          @Valid @RequestBody DeviceTokenRequest request) {
-        deviceService.register(currentUserService.requireUser(principal), request.token(), request.platform());
+        deviceService.register(currentUserService.requireUser(principal), request.token(), request.platform(),
+                Boolean.TRUE.equals(request.silentBadge()));
         return ResponseEntity.noContent().build();
     }
 

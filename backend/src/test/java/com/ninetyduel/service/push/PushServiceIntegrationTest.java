@@ -49,11 +49,14 @@ class PushServiceIntegrationTest {
         User fatma = register("fatma");
         String iphone = "tok-" + UUID.randomUUID();
         String android = "tok-" + UUID.randomUUID();
-        deviceService.register(fatma, iphone, "ios");
-        deviceService.register(fatma, android, "android");
+        String oldIphone = "tok-" + UUID.randomUUID();
+        deviceService.register(fatma, iphone, "ios", true);
+        deviceService.register(fatma, android, "android", true);
+        deviceService.register(fatma, oldIphone, "ios"); // older build: no badge-only pushes
         // registering (every app launch) corrects a stale badge on the iPhone
         verify(fcmClient, timeout(3000)).sendBadge(iphone, 0L);
         verify(fcmClient, after(300).never()).sendBadge(eq(android), anyLong());
+        verify(fcmClient, never()).sendBadge(eq(oldIphone), anyLong());
         clearInvocations(fcmClient);
 
         notificationService.notify(fatma, NotificationType.CREDIT_REFILL, "Kredi", "Yüklendi", null);
@@ -63,6 +66,7 @@ class PushServiceIntegrationTest {
 
         verify(fcmClient, timeout(3000)).sendBadge(iphone, 0L);
         verify(fcmClient, never()).sendBadge(eq(android), anyLong());
+        verify(fcmClient, never()).sendBadge(eq(oldIphone), anyLong());
 
         clearInvocations(fcmClient);
         notificationService.markAllRead(fatma); // nothing unread any more: no push

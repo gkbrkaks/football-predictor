@@ -30,6 +30,12 @@ public class DeviceService {
     /** Registers (or moves to this user) the FCM token of this install. */
     @Transactional
     public void register(User user, String token, String platform) {
+        register(user, token, platform, false);
+    }
+
+    /** @param silentBadge the app build ignores a push without title/body (badge-only pushes are safe) */
+    @Transactional
+    public void register(User user, String token, String platform, boolean silentBadge) {
         String p = platform == null ? "" : platform.trim().toUpperCase(Locale.ROOT);
         if (!p.equals("IOS") && !p.equals("ANDROID")) {
             throw new ApiException("Geçersiz platform", HttpStatus.BAD_REQUEST);
@@ -41,13 +47,14 @@ public class DeviceService {
         device.setUser(managed); // a phone that switched accounts only notifies the current one
         device.setPlatform(p);
         device.setLastSeenAt(now);
+        device.setSilentBadge(silentBadge);
         deviceTokenRepository.save(device);
 
         List<DeviceToken> all = deviceTokenRepository.findByUserIdOrderByLastSeenAtDesc(managed.getId());
         if (all.size() > MAX_DEVICES_PER_USER) {
             deviceTokenRepository.deleteAll(all.subList(MAX_DEVICES_PER_USER, all.size()));
         }
-        if (p.equals("IOS")) {
+        if (p.equals("IOS") && silentBadge) {
             // the app registers on every launch: correct a badge left over from an older push
             events.publishEvent(new BadgeChangedEvent(managed.getId()));
         }
