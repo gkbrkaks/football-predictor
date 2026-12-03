@@ -28,7 +28,10 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0F3D2E"
       },
-      "package": "com.ninetyduel.app"
+      "package": "com.ninetyduel.app",
+      "blockedPermissions": [
+        "com.google.android.gms.permission.AD_ID"
+      ]
     },
     "plugins": [
       [
