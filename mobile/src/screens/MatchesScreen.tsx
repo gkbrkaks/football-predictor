@@ -14,11 +14,15 @@ import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CompactMatchRow } from '../components/CompactMatchRow';
 import { CouponBottomSheet } from '../components/CouponBottomSheet';
+import { PlayAreaPicker } from '../components/PlayAreaPicker';
+import * as SecureStore from 'expo-secure-store';
+import { leagueService } from '../services/leagueService';
+import { leagueDisplayName } from '../utils/leagueName';
 import { useCouponSubmit } from '../hooks/useCouponSubmit';
 import { demoService, type DemoStatus } from '../services/demoService';
 import { matchService } from '../services/matchService';
 import { clearCouponSelections, initCouponDraft, useCouponDraft } from '../stores/couponDraft';
-import type { CouponContext, Match, OddsOption } from '../types';
+import type { CouponContext, League, Match, OddsOption } from '../types';
 import type { MatchesStackParamList, RootStackParamList } from '../navigation/types';
 import { oddsOptionToSelection } from '../utils/couponSelection';
 import { useTranslation } from '../i18n';
@@ -52,6 +56,13 @@ const SLOW_POLL_MS = 30_000;
 /** Stop showing a spinner for a match whose odds did not arrive within this time. */
 const ODDS_PENDING_MAX_MS = 90_000;
 
+/** The Matches tab remembers which league it plays in (null = global). */
+const PLAY_AREA_KEY = 'matchesPlayAreaLeagueId';
+
+function couponContextOf(league: League): CouponContext {
+  return league.leagueType === 'PRIVATE' ? 'PRIVATE_LEAGUE' : league.leagueType === 'PUBLIC' ? 'PUBLIC_LEAGUE' : 'GLOBAL';
+}
+
 function hasMlOdds(match: Match): boolean {
   return !!(match.mlOdds?.home || match.mlOdds?.draw || match.mlOdds?.away);
 }
@@ -67,9 +78,26 @@ export function MatchesScreen() {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const params = route.params ?? {};
-  const context: CouponContext = params.context ?? 'GLOBAL';
-  const leagueId = params.leagueId;
-  const leagueName = params.leagueName ?? t('common.globalLeague');
+  // The Matches tab itself (no league given by the route) lets the user pick the play area;
+  // a league's "Kupon Yap" screen stays fixed to that league.
+  const canPickArea = route.name === 'MatchesList' && !params.context;
+  const [myLeagues, setMyLeagues] = useState<League[]>([]);
+  const [pickedLeagueId, setPickedLeagueId] = useState<number | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [storedAreaRead, setStoredAreaRead] = useState(!canPickArea);
+  const [leaguesLoaded, setLeaguesLoaded] = useState(false);
+  /** Until the remembered league is known, show no balance rather than the global one for a moment. */
+  const areaResolved = storedAreaRead && (pickedLeagueId == null || leaguesLoaded);
+  const pickedLeague = canPickArea && pickedLeagueId != null
+    ? myLeagues.find((l) => l.id === pickedLeagueId && l.leagueType !== 'GLOBAL' && !l.readOnly)
+    : undefined;
+  const context: CouponContext = pickedLeague ? couponContextOf(pickedLeague) : params.context ?? 'GLOBAL';
+  const leagueId = pickedLeague ? pickedLeague.id : params.leagueId;
+  const leagueName = pickedLeague
+    ? leagueDisplayName(pickedLeague.name, pickedLeague.leagueType, t)
+    : params.leagueName ?? t('common.globalLeague');
+  const pickableLeagues = myLeagues.filter((l) => l.leagueType === 'GLOBAL' || l.myRole != null);
+  const showPicker = canPickArea && pickableLeagues.some((l) => l.leagueType !== 'GLOBAL');
 
   const { selections, stake, setStake, upsertSelection, removeSelection, pendingCount } =
     useCouponDraft();
@@ -104,6 +132,44 @@ export function MatchesScreen() {
       loadCredits().catch(() => undefined);
     }, [context, leagueId, leagueName, loadCredits])
   );
+
+  // remembered play area of the Matches tab
+  useEffect(() => {
+    if (!canPickArea) return;
+    SecureStore.getItemAsync(PLAY_AREA_KEY)
+      .then((v) => {
+        const id = v ? Number(v) : NaN;
+        if (Number.isFinite(id)) setPickedLeagueId((cur) => cur ?? id);
+      })
+      .catch(() => undefined)
+      .finally(() => setStoredAreaRead(true));
+  }, [canPickArea]);
+
+  // the user's leagues (joined/left/locked ones change while the app runs): reload on focus
+  useFocusEffect(
+    useCallback(() => {
+      if (!canPickArea) return;
+      leagueService
+        .list()
+        .then((res) => setMyLeagues(res.data))
+        .catch(() => undefined)
+        .finally(() => setLeaguesLoaded(true));
+    }, [canPickArea])
+  );
+
+  const pickArea = useCallback((league: League) => {
+    setPickerOpen(false);
+    const id = league.leagueType === 'GLOBAL' ? null : league.id;
+    setPickedLeagueId(id);
+    (id == null ? SecureStore.deleteItemAsync(PLAY_AREA_KEY) : SecureStore.setItemAsync(PLAY_AREA_KEY, String(id))).catch(
+      () => undefined
+    );
+  }, []);
+
+  const openPremium = useCallback(() => {
+    setPickerOpen(false);
+    (navigation as unknown as NativeStackNavigationProp<RootStackParamList>).navigate('Premium');
+  }, [navigation]);
 
   const refreshStatus = useCallback(async () => {
     const demoRes = await demoService.status();
@@ -284,24 +350,34 @@ export function MatchesScreen() {
 
   const listHeader = (
     <View style={styles.headerBlock}>
-      <View style={styles.contextRow}>
+      <TouchableOpacity
+        style={styles.contextRow}
+        disabled={!showPicker}
+        onPress={() => setPickerOpen(true)}
+        activeOpacity={0.85}
+        accessibilityRole={showPicker ? 'button' : undefined}
+        accessibilityLabel={showPicker ? t('matches.changePlayArea') : undefined}
+      >
         <View style={styles.contextLeft}>
           <View style={styles.contextIcon}>
             <Ionicons name="trophy" size={16} color={colors.onHero} />
           </View>
-          <View>
+          <View style={styles.contextText}>
             <Text style={styles.contextLabel}>{t('matches.playingIn')}</Text>
-            <Text style={styles.contextTitle} numberOfLines={1}>{leagueName}</Text>
+            <View style={styles.contextTitleRow}>
+              <Text style={styles.contextTitle} numberOfLines={1}>{leagueName}</Text>
+              {showPicker && <Ionicons name="chevron-down" size={18} color={colors.onHero} />}
+            </View>
           </View>
         </View>
-        {credits != null && (
+        {credits != null && areaResolved && (
           <View style={styles.balancePill}>
             <Ionicons name="wallet-outline" size={15} color={colors.primary} />
             <Text style={styles.balanceText}>{credits.credits}</Text>
             <Text style={styles.balanceUnit}>{t('common.credits')}</Text>
           </View>
         )}
-      </View>
+      </TouchableOpacity>
 
       {leagues.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
@@ -420,8 +496,20 @@ export function MatchesScreen() {
         />
       )}
 
+      {showPicker && (
+        <PlayAreaPicker
+          visible={pickerOpen}
+          leagues={pickableLeagues}
+          selectedLeagueId={pickedLeague?.id ?? null}
+          onSelect={pickArea}
+          onLocked={openPremium}
+          onClose={() => setPickerOpen(false)}
+        />
+      )}
+
       {canBet && pendingCount > 0 && (
         <CouponBottomSheet
+          areaName={leagueName}
           selections={Object.values(selections)}
           credits={credits}
           stake={stake}
@@ -454,6 +542,8 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
       paddingVertical: spacing.md,
     },
     contextLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flex: 1 },
+    contextText: { flex: 1, marginRight: spacing.sm },
+    contextTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     contextIcon: {
       width: 34,
       height: 34,
@@ -463,7 +553,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
       justifyContent: 'center',
     },
     contextLabel: { color: colors.onHeroMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6 },
-    contextTitle: { color: colors.onHero, fontSize: 17, fontWeight: '800' },
+    contextTitle: { color: colors.onHero, fontSize: 17, fontWeight: '800', flexShrink: 1 },
     balancePill: {
       flexDirection: 'row',
       alignItems: 'center',

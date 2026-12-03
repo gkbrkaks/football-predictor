@@ -32,6 +32,8 @@ interface Props {
   onRemove: (matchId: number) => void;
   onClear?: () => void;
   onConfirm: () => void;
+  /** League the coupon is played in, shown in the slip header. */
+  areaName?: string;
 }
 
 const QUICK_STAKES = [100, 250, 500];
@@ -93,6 +95,7 @@ export function CouponBottomSheet(props: Props) {
 }
 
 function CouponSheet({
+  areaName,
   selections,
   credits,
   stake,
@@ -126,6 +129,12 @@ function CouponSheet({
       <View style={styles.header}>
         <View style={styles.flex}>
           <Text style={styles.title}>{t('matches.yourCoupon')}</Text>
+          {!!areaName && (
+            <View style={styles.areaRow}>
+              <Ionicons name="trophy" size={12} color={colors.primary} />
+              <Text style={styles.areaText} numberOfLines={1}>{areaName}</Text>
+            </View>
+          )}
           <Text style={styles.subtitle}>
             {t('predictions.matchesCount', { count: selections.length })}
             {credits != null && ` · ${t('matches.balance')}: ${credits.credits}`}
@@ -333,6 +342,8 @@ function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
       paddingBottom: spacing.md,
     },
     title: { fontSize: 24, fontWeight: '800', color: colors.text },
+    areaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+    areaText: { fontSize: 13, fontWeight: '800', color: colors.primary, flexShrink: 1 },
     subtitle: { fontSize: 13, color: colors.textMuted, marginTop: 2, fontWeight: '600' },
     clearBtn: {
       flexDirection: 'row',
