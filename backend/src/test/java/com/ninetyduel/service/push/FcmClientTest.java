@@ -43,6 +43,18 @@ class FcmClientTest {
     }
 
     @Test
+    void badgeOnlyMessageHasNoNotification() {
+        server.expect(requestTo("https://fcm.test/v1/projects/demo-project/messages:send"))
+                .andExpect(jsonPath("$.message.token").value("tok-2"))
+                .andExpect(jsonPath("$.message.notification").doesNotExist())
+                .andExpect(jsonPath("$.message.apns.payload.aps.badge").value(0))
+                .andExpect(jsonPath("$.message.apns.payload.aps.sound").doesNotExist())
+                .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
+        assertThat(client.sendBadge("tok-2", 0)).isEqualTo(FcmClient.Result.SENT);
+        server.verify();
+    }
+
+    @Test
     void unregisteredTokensAreReported() {
         server.expect(requestTo("https://fcm.test/v1/projects/demo-project/messages:send"))
                 .andRespond(withStatus(HttpStatus.NOT_FOUND).contentType(MediaType.APPLICATION_JSON)

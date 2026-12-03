@@ -58,6 +58,19 @@ public class FcmClient {
         return credentials != null && projectId != null && !projectId.isBlank();
     }
 
+    /** iOS only: sets the app-icon badge without showing anything. */
+    public Result sendBadge(String token, long badge) {
+        if (!isEnabled()) {
+            return Result.FAILED;
+        }
+        Map<String, Object> message = new LinkedHashMap<>();
+        message.put("token", token);
+        message.put("apns", Map.of(
+                "headers", Map.of("apns-priority", "5", "apns-push-type", "alert"),
+                "payload", Map.of("aps", Map.of("badge", badge))));
+        return post(message);
+    }
+
     /** @param data string values only (FCM requirement) */
     public Result send(String token, String title, String body, Map<String, String> data, long badge) {
         if (!isEnabled()) {
@@ -71,6 +84,10 @@ public class FcmClient {
         message.put("apns", Map.of(
                 "headers", Map.of("apns-priority", "10"),
                 "payload", Map.of("aps", Map.of("sound", "default", "badge", badge))));
+        return post(message);
+    }
+
+    private Result post(Map<String, Object> message) {
         try {
             restClient.post()
                     .uri("/v1/projects/{project}/messages:send", projectId)

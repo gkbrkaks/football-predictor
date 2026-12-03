@@ -25,6 +25,7 @@ public class DeviceService {
     private final DeviceTokenRepository deviceTokenRepository;
     private final UserRepository userRepository;
     private final Clock clock;
+    private final org.springframework.context.ApplicationEventPublisher events;
 
     /** Registers (or moves to this user) the FCM token of this install. */
     @Transactional
@@ -45,6 +46,10 @@ public class DeviceService {
         List<DeviceToken> all = deviceTokenRepository.findByUserIdOrderByLastSeenAtDesc(managed.getId());
         if (all.size() > MAX_DEVICES_PER_USER) {
             deviceTokenRepository.deleteAll(all.subList(MAX_DEVICES_PER_USER, all.size()));
+        }
+        if (p.equals("IOS")) {
+            // the app registers on every launch: correct a badge left over from an older push
+            events.publishEvent(new BadgeChangedEvent(managed.getId()));
         }
     }
 

@@ -126,7 +126,6 @@ export function ProfileScreen({ onLogout }: Props) {
         <SocialButton
           label={t('profile.myFriends')}
           styles={styles}
-          badge={social?.friendCount}
           onPress={() => navigation.navigate('Friends')}
         />
       </View>

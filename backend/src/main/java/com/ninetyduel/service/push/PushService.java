@@ -78,6 +78,46 @@ public class PushService {
         return sent;
     }
 
+    /**
+     * The iPhone app-icon badge is the unread count carried by the last push. After notifications are
+     * read in the app, a silent badge-only push sets it to the current count (usually 0).
+     */
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void onBadgeChanged(BadgeChangedEvent event) {
+        try {
+            syncBadge(event.userId());
+        } catch (Exception e) {
+            log.warn("Badge update for user {} failed: {}", event.userId(), e.getMessage());
+        }
+    }
+
+    /** @return number of iOS devices updated */
+    @Transactional
+    public int syncBadge(Long userId) {
+        if (!fcmClient.isEnabled()) {
+            return 0;
+        }
+        User user = userRepository.findById(userId).orElse(null);
+        if (user == null || user.getDeletedAt() != null) {
+            return 0;
+        }
+        long badge = notificationRepository.countByUserAndReadFalse(user);
+        int sent = 0;
+        for (DeviceToken device : deviceTokenRepository.findByUserIdOrderByLastSeenAtDesc(userId)) {
+            if (!"IOS".equalsIgnoreCase(device.getPlatform())) {
+                continue; // Android launchers count the notifications in the tray instead
+            }
+            FcmClient.Result result = fcmClient.sendBadge(device.getToken(), badge);
+            if (result == FcmClient.Result.SENT) {
+                sent++;
+            } else if (result == FcmClient.Result.UNREGISTERED) {
+                deviceTokenRepository.delete(device);
+            }
+        }
+        return sent;
+    }
+
     /** type, notificationId and the notification's JSON fields as strings (e.g. couponId, leagueId). */
     private Map<String, String> data(NotificationCreatedEvent event) {
         Map<String, String> data = new LinkedHashMap<>();

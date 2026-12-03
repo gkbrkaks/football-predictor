@@ -58,17 +58,24 @@ public class NotificationService {
             throw new com.ninetyduel.exception.ApiException("Bildirim bulunamadı",
                     org.springframework.http.HttpStatus.NOT_FOUND);
         }
+        if (notification.isRead()) {
+            return;
+        }
         notification.setRead(true);
         notification.setReadAt(java.time.Instant.now());
         notificationRepository.save(notification);
+        events.publishEvent(new com.ninetyduel.service.push.BadgeChangedEvent(user.getId()));
     }
 
     @Transactional
     public void markAllRead(User user) {
-        notificationRepository.findByUserAndReadFalseOrderByCreatedAtDesc(user)
-                .forEach(n -> {
-                    n.setRead(true);
-                    n.setReadAt(java.time.Instant.now());
-                });
+        List<Notification> unread = notificationRepository.findByUserAndReadFalseOrderByCreatedAtDesc(user);
+        unread.forEach(n -> {
+            n.setRead(true);
+            n.setReadAt(java.time.Instant.now());
+        });
+        if (!unread.isEmpty()) {
+            events.publishEvent(new com.ninetyduel.service.push.BadgeChangedEvent(user.getId()));
+        }
     }
 }
