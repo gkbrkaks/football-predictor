@@ -41,6 +41,10 @@ public class User {
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
+    /** JWTs issued before this moment are rejected (set on password reset). Whole seconds, like the token's iat. */
+    @Column(name = "tokens_valid_after")
+    private Instant tokensValidAfter;
+
     @Column(nullable = false, unique = true)
     private String email;
 

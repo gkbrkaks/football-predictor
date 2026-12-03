@@ -34,6 +34,8 @@ class PasswordResetIntegrationTest {
     @Autowired AuthService authService;
     @Autowired UserRepository userRepository;
     @Autowired PasswordResetCodeRepository codeRepository;
+    @Autowired com.ninetyduel.security.JwtService jwtService;
+    @Autowired org.springframework.security.core.userdetails.UserDetailsService userDetailsService;
 
     @Test
     void codeByMailResetsPassword() {
@@ -50,6 +52,21 @@ class PasswordResetIntegrationTest {
         // a used code cannot be used twice
         assertThatThrownBy(() -> resetService.resetPassword(email, code, "another123"))
                 .isInstanceOf(ApiException.class);
+    }
+
+    @Test
+    void passwordResetSignsOutOlderSessions() throws InterruptedException {
+        String email = register();
+        String oldToken = authService.login(login(email, "secret123")).getToken();
+        assertThat(jwtService.isTokenValid(oldToken, userDetailsService.loadUserByUsername(email))).isTrue();
+
+        Thread.sleep(1100); // a token's iat has whole seconds
+        resetService.requestCode(email);
+        resetService.resetPassword(email, sentCode(), "newpass123");
+
+        assertThat(jwtService.isTokenValid(oldToken, userDetailsService.loadUserByUsername(email))).isFalse();
+        String newToken = authService.login(login(email, "newpass123")).getToken();
+        assertThat(jwtService.isTokenValid(newToken, userDetailsService.loadUserByUsername(email))).isTrue();
     }
 
     @Test

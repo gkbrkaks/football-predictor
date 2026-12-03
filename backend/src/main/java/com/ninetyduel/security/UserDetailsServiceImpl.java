@@ -24,10 +24,11 @@ public class UserDetailsServiceImpl implements UserDetailsService {
                 .or(() -> username == null ? java.util.Optional.empty()
                         : userRepository.findFirstByEmailIgnoreCase(username.trim()))
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
-        return new org.springframework.security.core.userdetails.User(
+        return new AppUserDetails(
                 user.getEmail(),
                 user.getPasswordHash(),
-                List.of(new SimpleGrantedAuthority("ROLE_USER"))
+                List.of(new SimpleGrantedAuthority("ROLE_USER")),
+                user.getTokensValidAfter()
         );
     }
 }

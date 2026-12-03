@@ -115,6 +115,8 @@ public class PasswordResetService {
             throw invalid();
         }
         user.setPasswordHash(passwordEncoder.encode(newPassword));
+        // sign out every existing session; a token's iat has whole seconds, so the cut-off does too
+        user.setTokensValidAfter(now.truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
         userRepository.save(user);
         current.setUsedAt(now); // managed entity: the bulk update below does not refresh it
         codeRepository.save(current);

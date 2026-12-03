@@ -35,12 +35,19 @@ public class JwtService {
     }
 
     public boolean isTokenValid(String token, UserDetails userDetails) {
-        String username = extractUsername(token);
-        return username.equals(userDetails.getUsername()) && !isTokenExpired(token);
+        Claims claims = parseClaims(token);
+        return claims.getSubject().equals(userDetails.getUsername())
+                && !claims.getExpiration().before(new Date())
+                && !issuedBeforeCutoff(claims, userDetails);
     }
 
-    private boolean isTokenExpired(String token) {
-        return parseClaims(token).getExpiration().before(new Date());
+    /** Tokens issued before the account's cut-off (password reset) are no longer accepted. */
+    private boolean issuedBeforeCutoff(Claims claims, UserDetails userDetails) {
+        if (!(userDetails instanceof AppUserDetails app) || app.getTokensValidAfter() == null) {
+            return false;
+        }
+        Date issuedAt = claims.getIssuedAt();
+        return issuedAt == null || issuedAt.toInstant().isBefore(app.getTokensValidAfter());
     }
 
     private Claims parseClaims(String token) {
