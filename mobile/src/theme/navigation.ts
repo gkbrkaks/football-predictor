@@ -51,7 +51,9 @@ export function getTabBarOptions(
   const bottomPad = bottomInset > 0 ? bottomInset : Platform.OS === 'ios' ? 24 : 10;
   // Native: the layout that is known to render correctly on iOS/Android. Do not add flex /
   // justify tweaks to the item, icon or label here: they clip the icons on devices.
-  const tabBarHeight = (isWeb ? 62 : 50) + bottomPad;
+  // Android: a little taller (Roboto labels sit lower than on iOS), so the label never reaches
+  // the system navigation buttons below the bar
+  const tabBarHeight = (isWeb ? 62 : Platform.OS === 'android' ? 58 : 50) + bottomPad;
 
   return {
     headerStyle: { backgroundColor: colors.surface },
@@ -60,6 +62,8 @@ export function getTabBarOptions(
     tabBarActiveTintColor: colors.primary,
     tabBarInactiveTintColor: colors.textLight,
     tabBarHideOnKeyboard: true,
+    // tab labels keep their size under large system font settings, otherwise they overflow the bar
+    tabBarAllowFontScaling: false,
     tabBarStyle: {
       backgroundColor: colors.tabBar,
       borderTopColor: colors.tabBarBorder,
