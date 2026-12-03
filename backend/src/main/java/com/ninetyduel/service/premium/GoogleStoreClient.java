@@ -79,9 +79,20 @@ public class GoogleStoreClient {
         } catch (RestClientResponseException e) {
             boolean notFound = e.getStatusCode().isSameCodeAs(HttpStatusCode.valueOf(404))
                     || e.getStatusCode().isSameCodeAs(HttpStatusCode.valueOf(410));
-            throw new StoreVerificationException("Google Play: " + e.getStatusCode(), notFound, e);
+            throw new StoreVerificationException("Google Play: " + e.getStatusCode() + googleReason(e), notFound, e);
         } catch (IOException e) {
             throw new StoreVerificationException("Google Play'e ulaşılamadı", false, e);
+        }
+    }
+
+    /** Google's own explanation (e.g. missing permission, API disabled), for the server log. */
+    private String googleReason(RestClientResponseException e) {
+        try {
+            String message = objectMapper.readTree(e.getResponseBodyAsString()).path("error").path("message").asText("");
+            if (message.isBlank()) return "";
+            return " - " + (message.length() > 300 ? message.substring(0, 300) + "…" : message);
+        } catch (Exception ignored) {
+            return "";
         }
     }
 
