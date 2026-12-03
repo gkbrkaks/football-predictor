@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
   FlatList,
@@ -9,7 +9,8 @@ import {
   View,
   TouchableOpacity,
 } from 'react-native';
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { useWalletChanged } from '../stores/walletEvents';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { Badge, Button, EmptyState, LoadingScreen } from '../components/ui';
@@ -81,9 +82,13 @@ export function LeagueDetailScreen() {
   }, [leagueId]);
   const onPlayerTap = usePlayerTap(load);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  // reload when coming back from this league's coupon screen: the balance changed
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load])
+  );
+  useWalletChanged(load);
 
   const shareInvite = async () => {
     if (!league?.inviteCode) return;

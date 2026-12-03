@@ -10,7 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CompactMatchRow } from '../components/CompactMatchRow';
 import { CouponBottomSheet } from '../components/CouponBottomSheet';
@@ -82,7 +82,7 @@ export function MatchesScreen() {
     totalOdds,
     potentialPoints,
     parsedStake,
-  } = useCouponSubmit();
+  } = useCouponSubmit({ context, leagueId });
 
   const { width, columns, contentMaxWidth, gutter } = useResponsive();
   const [matches, setMatches] = useState<Match[]>([]);
@@ -96,9 +96,14 @@ export function MatchesScreen() {
 
   const canBet = !demoStatus?.enabled || demoStatus.phase === 'BETTING';
 
-  useEffect(() => {
-    initCouponDraft({ context, leagueId, leagueName });
-  }, [context, leagueId, leagueName]);
+  // The focused coupon screen owns the shared draft: coming back to this screen (e.g. the Matches
+  // tab after a league's coupon screen) points the draft at this screen's play area again.
+  useFocusEffect(
+    useCallback(() => {
+      initCouponDraft({ context, leagueId, leagueName });
+      loadCredits().catch(() => undefined);
+    }, [context, leagueId, leagueName, loadCredits])
+  );
 
   const refreshStatus = useCallback(async () => {
     const demoRes = await demoService.status();

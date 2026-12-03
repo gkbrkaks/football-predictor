@@ -1,21 +1,37 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { useTranslation } from '../i18n';
 import { creditService } from '../services/creditService';
 import { couponService } from '../services/couponService';
 import { demoService } from '../services/demoService';
 import { clearCouponSelections, useCouponDraft } from '../stores/couponDraft';
-import type { CreditStatus } from '../types';
+import type { CouponContext, CreditStatus } from '../types';
+import { emitWalletChanged } from '../stores/walletEvents';
 import { extractError } from '../utils/errors';
 import { askPushAfterCoupon } from '../push/askPush';
 
-export function useCouponSubmit() {
+/**
+ * Wallet + submit for the coupon screen of ONE play area. The area comes from the screen (its route
+ * params), not from the shared coupon draft: several coupon screens can be mounted at once (Matches
+ * tab, home and league stacks), and each must show and spend its own league's credits.
+ */
+export function useCouponSubmit(scope: { context: CouponContext; leagueId?: number }) {
   const { t } = useTranslation();
-  const { context, leagueId, stake, selectionsList, pendingCount } = useCouponDraft();
+  const { context, leagueId } = scope;
+  const { stake, selectionsList, pendingCount } = useCouponDraft();
   const [credits, setCredits] = useState<CreditStatus | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  /** Only the newest wallet request may set the balance (an older, slower answer is dropped). */
+  const requestSeq = useRef(0);
+
+  // another play area: never show the previous area's balance while the new one loads
+  useEffect(() => {
+    requestSeq.current++;
+    setCredits(null);
+  }, [context, leagueId]);
 
   const loadCredits = useCallback(async () => {
+    const seq = ++requestSeq.current;
     try {
       let res;
       if (context === 'GLOBAL') res = await creditService.getGlobal();
@@ -23,9 +39,9 @@ export function useCouponSubmit() {
       else if (leagueId) res = await creditService.getLeague(leagueId);
       else if (context === 'PRIVATE_LEAGUE') res = await creditService.getPrivate();
       else res = await creditService.getPublic();
-      setCredits(res.data);
+      if (seq === requestSeq.current) setCredits(res.data);
     } catch {
-      setCredits(null);
+      // keep the last known balance on a network hiccup
     }
   }, [context, leagueId]);
 
@@ -94,8 +110,11 @@ export function useCouponSubmit() {
 
       clearCouponSelections();
       if (data.remainingCredits != null) {
+        requestSeq.current++; // an in-flight balance request from before the coupon is stale
         setCredits((prev) => (prev ? { ...prev, credits: data.remainingCredits! } : prev));
       }
+      emitWalletChanged(); // home cards and league detail reload their balances
+      loadCredits().catch(() => undefined);
       Alert.alert(
         t('matches.couponConfirmed'),
         t('matches.couponConfirmedMsg', {
@@ -125,6 +144,7 @@ export function useCouponSubmit() {
     selectionsList,
     stakeValid,
     t,
+    loadCredits,
   ]);
 
   return {

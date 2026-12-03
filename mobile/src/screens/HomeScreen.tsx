@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Platform, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { CompositeNavigationProp } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -18,6 +18,7 @@ import { profileService } from '../services/profileService';
 import { matchService } from '../services/matchService';
 import { oddsOptionToSelection } from '../utils/couponSelection';
 import { clearCouponSelections, initCouponDraft, useCouponDraft } from '../stores/couponDraft';
+import { useWalletChanged } from '../stores/walletEvents';
 import { spacing, useTheme } from '../theme';
 import { useResponsive } from '../hooks/useResponsive';
 import { extractError } from '../utils/errors';
@@ -69,10 +70,16 @@ export function HomeScreen() {
   }, []);
 
   useEffect(() => {
-    load();
     const interval = setInterval(load, 15000);
     return () => clearInterval(interval);
   }, [load]);
+  // fresh balances whenever home is shown again and right after a coupon was placed anywhere
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load])
+  );
+  useWalletChanged(load);
 
   /** Profile stats + the next bettable matches (top leagues first). Refreshed less often than the cards. */
   const loadExtras = useCallback(async () => {
