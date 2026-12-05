@@ -167,10 +167,13 @@ function detectLayout(marketName: string, options: OddsOption[]): MarketLayout {
   if (options.length > 0 && options.every((o) => isScoreOutcome(o.outcome))) return 'scores';
   if (outcomes.has('over') && outcomes.has('under')) return 'pairs';
   if (outcomes.has('home') && outcomes.has('draw') && outcomes.has('away')) return 'grid3';
-  if (n.includes('both teams') || n.includes('btts') || (outcomes.has('yes') && outcomes.has('no'))) {
+  if (
+    options.length <= 2 &&
+    (n.includes('both teams') || n.includes('btts') || (outcomes.has('yes') && outcomes.has('no')))
+  ) {
     return 'grid2';
   }
-  if (options.length === 2) return 'grid2';
+  if (options.length === 2 || options.length === 4) return 'grid2';
   if (options.length <= 3) return 'grid3';
   // rows of two only make sense for line markets (over/under, home/away handicaps);
   // anything else goes to a grid so that no option can end up hidden
@@ -267,8 +270,46 @@ export function shortOutcomeLabel(marketName: string, option: OddsOption): strin
   return option.label.replace(/\s*@\s*[\d.]+$/, '');
 }
 
+/**
+ * Most played markets first; everything else keeps the provider's order after them.
+ * Names are lower case; Odds-API.io aliases sit next to their API-Football equivalents.
+ */
+const MARKET_PRIORITY: string[][] = [
+  ['match winner', 'ml', '1x2', 'match result', 'full time result'],
+  ['goals over/under', 'totals'],
+  ['both teams score', 'both teams to score', 'btts'],
+  ['ht/ft double'],
+  ['double chance'],
+  ['first half winner'],
+  ['exact score', 'correct score'],
+  ['goals over/under first half'],
+  ['results/both teams score'],
+  ['result/total goals'],
+  ['total goals/both teams to score'],
+  ['asian handicap', 'spread'],
+  ['handicap result'],
+  ['home/away'],
+  ['total - home'],
+  ['total - away'],
+  ['exact goals number'],
+  ['odd/even'],
+];
+
+function marketRank(marketName: string): number {
+  const n = normalizeMarket(marketName);
+  const i = MARKET_PRIORITY.findIndex((names) => names.includes(n));
+  return i < 0 ? MARKET_PRIORITY.length : i;
+}
+
+export function sortMarketsByPopularity<T extends { marketName: string }>(markets: T[]): T[] {
+  return markets
+    .map((m, index) => ({ m, index, rank: marketRank(m.marketName) }))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map((x) => x.m);
+}
+
 export function prepareDisplayMarkets(markets: OddsMarketGroup[]): DisplayMarket[] {
-  return markets.map((market) => {
+  return sortMarketsByPopularity(markets).map((market) => {
     const options = pickBestOptions(market.options);
     const layout = detectLayout(market.marketName, options);
 
