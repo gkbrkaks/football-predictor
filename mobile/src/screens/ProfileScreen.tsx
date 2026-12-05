@@ -21,6 +21,7 @@ import { Avatar, IconButton, LoadingScreen } from '../components/ui';
 import { Ionicons } from '@expo/vector-icons';
 import { PremiumBadge } from '../components/PremiumBadge';
 import { MembershipCard } from '../components/MembershipCard';
+import { MyStatsCard } from '../components/MyStatsCard';
 import { shareApp } from '../utils/shareApp';
 
 interface Props {
@@ -167,6 +168,7 @@ export function ProfileScreen({ onLogout }: Props) {
         <StatBox label={t('profile.statStreak')} value={profile.stats.currentStreak} styles={styles} />
         <StatBox label={t('profile.statBestStreak')} value={profile.stats.bestStreak} styles={styles} />
       </View>
+      <MyStatsCard onOpen={() => navigation.navigate('MyStats')} onPremium={() => navigation.navigate('Premium')} />
 
       <View style={styles.membership}>
         <MembershipCard onOpenPremium={() => navigation.navigate('Premium')} />

@@ -16,6 +16,7 @@ export type RootStackParamList = {
   IncomingLeagueInvitations: undefined;
   Settings: undefined;
   Premium: undefined;
+  MyStats: undefined;
   DeleteAccount: undefined;
   About: undefined;
   Tour: undefined;

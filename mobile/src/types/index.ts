@@ -526,3 +526,23 @@ export interface HeadToHead {
     friendResult: SettlementResult;
   }[];
 }
+
+/** Premium: own hit rate per bet type (GET /profile/me/market-stats). */
+export interface MarketStatsRow {
+  marketType: string | null;
+  marketName: string | null;
+  played: number;
+  won: number;
+  lost: number;
+  refunded: number;
+  pending: number;
+  /** 0-100; null when nothing was settled yet */
+  accuracy: number | null;
+}
+
+export interface MarketStats {
+  days: number;
+  since: string;
+  total: MarketStatsRow;
+  markets: MarketStatsRow[];
+}

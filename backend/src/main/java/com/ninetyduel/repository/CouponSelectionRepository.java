@@ -43,4 +43,11 @@ public interface CouponSelectionRepository extends JpaRepository<CouponSelection
             ORDER BY m.kickoffAt DESC, cs.id ASC
             """)
     List<CouponSelection> findSettledByUserIds(@Param("userIds") java.util.Collection<Long> userIds);
+
+    /** All picks of the user's coupons created since {@code since} (settled or not). */
+    @Query("""
+            SELECT cs FROM CouponSelection cs JOIN cs.coupon c
+            WHERE c.user.id = :userId AND c.createdAt >= :since
+            """)
+    List<CouponSelection> findByUserSince(@Param("userId") Long userId, @Param("since") java.time.Instant since);
 }

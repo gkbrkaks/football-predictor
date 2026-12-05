@@ -15,11 +15,19 @@ import org.springframework.web.bind.annotation.*;
 public class ProfileController {
 
     private final ProfileService profileService;
+    private final com.ninetyduel.service.MarketStatsService marketStatsService;
     private final CurrentUserService currentUserService;
 
     @GetMapping("/me")
     public ProfileMeResponse getMyProfile(@AuthenticationPrincipal UserDetails userDetails) {
         return profileService.getMyProfile(currentUserService.requireUser(userDetails));
+    }
+
+    /** Premium: own hit rate per bet type over the last 30 days of coupons. */
+    @GetMapping("/me/market-stats")
+    public com.ninetyduel.dto.response.MarketStatsResponse getMyMarketStats(
+            @AuthenticationPrincipal UserDetails userDetails) {
+        return marketStatsService.myStats(currentUserService.requireUser(userDetails));
     }
 
     /** Body: {"shareCoupons": true|false} */
