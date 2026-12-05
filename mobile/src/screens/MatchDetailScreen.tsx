@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useFloatingBottomInset } from '../hooks/useFloatingBottomInset';
 import {
   Alert,
   ActivityIndicator,
@@ -42,6 +43,7 @@ export function MatchDetailScreen() {
   const { t, dateLocale } = useTranslation();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const bottomInset = useFloatingBottomInset();
 
   const [match, setMatch] = useState<Match | null>(null);
   const [odds, setOdds] = useState<MatchOdds | null>(null);
@@ -161,7 +163,7 @@ export function MatchDetailScreen() {
     <View style={styles.root}>
       <ScrollView
         style={styles.container}
-        contentContainerStyle={[styles.content, couponMode && styles.contentWithFooter]}
+        contentContainerStyle={[styles.content, couponMode && { paddingBottom: 110 + bottomInset }]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.readable}>
@@ -258,7 +260,7 @@ export function MatchDetailScreen() {
       </ScrollView>
 
       {couponMode && !locked && (
-        <View style={styles.footer}>
+        <View style={[styles.footer, { paddingBottom: spacing.md + bottomInset }]}>
           <View style={styles.footerInner}>
           {selectedOption ? (
             <View style={styles.footerPick}>
@@ -466,7 +468,6 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
     root: { flex: 1, backgroundColor: colors.background },
     container: { flex: 1 },
     content: { paddingBottom: spacing.xl },
-    contentWithFooter: { paddingBottom: 110 },
     readable: { width: '100%', maxWidth: 760, alignSelf: 'center', paddingHorizontal: spacing.lg, gap: spacing.md, paddingTop: spacing.md },
     hero: {
       backgroundColor: colors.hero,

@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFloatingBottomInset } from '../hooks/useFloatingBottomInset';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from '../i18n';
 import { radius, shadows, spacing, useTheme } from '../theme';
@@ -50,6 +51,7 @@ export function CouponBottomSheet(props: Props) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [expanded, setExpanded] = useState(false);
+  const bottomInset = useFloatingBottomInset();
 
   if (selections.length === 0) {
     return null;
@@ -57,7 +59,7 @@ export function CouponBottomSheet(props: Props) {
 
   return (
     <>
-      <View style={styles.barWrap} pointerEvents="box-none">
+      <View style={[styles.barWrap, { bottom: spacing.md + bottomInset }]} pointerEvents="box-none">
         <TouchableOpacity style={styles.bar} onPress={() => setExpanded(true)} activeOpacity={0.9}>
           <View style={styles.barCount}>
             <Text style={styles.barCountText}>{selections.length}</Text>

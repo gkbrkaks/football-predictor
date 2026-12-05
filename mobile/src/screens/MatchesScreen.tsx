@@ -14,6 +14,7 @@ import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CompactMatchRow } from '../components/CompactMatchRow';
 import { CouponBottomSheet } from '../components/CouponBottomSheet';
+import { useFloatingBottomInset } from '../hooks/useFloatingBottomInset';
 import { PlayAreaPicker } from '../components/PlayAreaPicker';
 import * as SecureStore from 'expo-secure-store';
 import { leagueService } from '../services/leagueService';
@@ -333,7 +334,8 @@ export function MatchesScreen() {
     }
   };
 
-  const listPaddingBottom = pendingCount > 0 ? 110 : spacing.xxl;
+  const bottomInset = useFloatingBottomInset();
+  const listPaddingBottom = (pendingCount > 0 ? 110 : spacing.xxl) + bottomInset;
   // center the list on wide screens and keep a comfortable gutter on phones
   const sidePadding = Math.max(gutter, (width - contentMaxWidth) / 2 + gutter);
 
