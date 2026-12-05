@@ -207,6 +207,10 @@ public class ApiFootballProvider implements FootballDataProvider {
                     .homeScore(score.home())
                     .awayScore(score.away())
                     .result(pick(score.home(), score.away())));
+            Goals halftime = item.score() != null ? item.score().halftime() : null;
+            if (halftime != null && halftime.home() != null && halftime.away() != null) {
+                builder.htHomeScore(halftime.home()).htAwayScore(halftime.away());
+            }
             if (regularTimeScore(item, statusCode).isEmpty()) {
                 log.warn("API-Football fixture {} is {} but has no score", item.fixture().id(), statusCode);
                 builder.status(MatchStatus.LIVE); // wait for the score instead of settling without one
@@ -261,6 +265,8 @@ public class ApiFootballProvider implements FootballDataProvider {
                 .homeScore(m.getHomeScore())
                 .awayScore(m.getAwayScore())
                 .result(m.getResult())
+                .htHomeScore(m.getHtHomeScore())
+                .htAwayScore(m.getHtAwayScore())
                 .build();
     }
 

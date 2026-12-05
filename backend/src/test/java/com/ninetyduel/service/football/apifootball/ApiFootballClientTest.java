@@ -126,7 +126,7 @@ class ApiFootballClientTest {
 
         assertThat(odds).containsOnlyKeys("1001");
         List<String> markets = odds.get("1001").stream().map(OddsMarketGroupResponse::getMarketName).toList();
-        assertThat(markets).containsExactly("Match Winner", "Goals Over/Under", "Both Teams Score",
+        assertThat(markets).containsExactly("Match Winner", "Goals Over/Under", "Goals Over/Under First Half", "Both Teams Score",
                 "Exact Score", "Double Chance", "Asian Handicap");
 
         OddsOptionResponse home = odds.get("1001").get(0).getOptions().get(0);

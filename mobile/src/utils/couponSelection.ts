@@ -1,5 +1,5 @@
 import type { OddsOption } from '../types';
-import { displayMarketName } from './oddsLayout';
+import { displayMarketName, isMatchWinnerMarket, shortOutcomeLabel } from './oddsLayout';
 
 export function oddsOptionToSelection(
   matchId: number,
@@ -7,14 +7,15 @@ export function oddsOptionToSelection(
   awayTeam: string,
   option: OddsOption
 ) {
+  const matchWinner = isMatchWinnerMarket(option.marketName);
   const sideLabel =
-    option.outcome === 'home'
+    matchWinner && option.outcome === 'home'
       ? 'MS 1'
-      : option.outcome === 'draw'
+      : matchWinner && option.outcome === 'draw'
         ? 'MS X'
-        : option.outcome === 'away'
+        : matchWinner && option.outcome === 'away'
           ? 'MS 2'
-          : option.label;
+          : shortOutcomeLabel(option.marketName, option);
 
   return {
     matchId,

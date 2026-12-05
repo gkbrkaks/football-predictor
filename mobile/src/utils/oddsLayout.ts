@@ -1,6 +1,6 @@
 import type { OddsMarketGroup, OddsOption } from '../types';
 
-export type MarketFilter = 'all' | 'ms' | 'goals' | 'handicap';
+export type MarketFilter = 'all' | 'ms' | 'goals' | 'half' | 'handicap';
 
 export type MarketLayout = 'grid3' | 'grid2' | 'pairs' | 'scores';
 
@@ -25,6 +25,7 @@ const FILTER_LABELS: Record<MarketFilter, string> = {
   all: 'Tümü',
   ms: 'MS',
   goals: 'Gol',
+  half: 'Yarılar',
   handicap: 'Handikap',
 };
 
@@ -32,7 +33,58 @@ export function getFilterLabel(filter: MarketFilter): string {
   return FILTER_LABELS[filter];
 }
 
-export const MARKET_FILTERS: MarketFilter[] = ['all', 'ms', 'goals', 'handicap'];
+export const MARKET_FILTERS: MarketFilter[] = ['all', 'ms', 'goals', 'half', 'handicap'];
+
+/** Turkish names of the API-Football markets the game offers (keys are lower case). */
+const MARKET_NAMES: Record<string, string> = {
+  'home/away': 'Beraberlikte İade',
+  'handicap result': 'Handikaplı Maç Sonucu',
+  'goal line': 'Gol Çizgisi (Asya Alt/Üst)',
+  'total - home': 'Ev Sahibi Gol Alt/Üst',
+  'total - away': 'Deplasman Gol Alt/Üst',
+  'odd/even': 'Toplam Gol Tek/Çift',
+  'home odd/even': 'Ev Sahibi Gol Tek/Çift',
+  'away odd/even': 'Deplasman Gol Tek/Çift',
+  'exact goals number': 'Toplam Gol Sayısı',
+  'number of goals in match': 'Gol Aralığı',
+  'home team exact goals number': 'Ev Sahibi Gol Sayısı',
+  'away team exact goals number': 'Deplasman Gol Sayısı',
+  'clean sheet - home': 'Ev Sahibi Gol Yemez',
+  'clean sheet - away': 'Deplasman Gol Yemez',
+  'win to nil': 'Gol Yemeden Kazanır',
+  'results/both teams score': 'Maç Sonucu & Karşılıklı Gol',
+  'result/total goals': 'Maç Sonucu & Alt/Üst',
+  'total goals/both teams to score': 'Alt/Üst & Karşılıklı Gol',
+  'winning margin': 'Galibiyet Farkı',
+  'first half winner': 'İlk Yarı Sonucu',
+  'second half winner': 'İkinci Yarı Sonucu',
+  'double chance - first half': 'İlk Yarı Çifte Şans',
+  'goals over/under first half': 'İlk Yarı Gol Alt/Üst',
+  'goal line (1st half)': 'İlk Yarı Gol Çizgisi (Asya Alt/Üst)',
+  'goals over/under - second half': 'İkinci Yarı Gol Alt/Üst',
+  'both teams score - first half': 'İlk Yarı Karşılıklı Gol',
+  'both teams to score - second half': 'İkinci Yarı Karşılıklı Gol',
+  'correct score - first half': 'İlk Yarı Skoru',
+  'asian handicap first half': 'İlk Yarı Handikap',
+  'handicap result - first half': 'İlk Yarı Handikaplı Sonuç',
+  'odd/even - first half': 'İlk Yarı Tek/Çift',
+  'odd/even - second half': 'İkinci Yarı Tek/Çift',
+  'exact goals number - first half': 'İlk Yarı Gol Sayısı',
+  'second half exact goals number': 'İkinci Yarı Gol Sayısı',
+  rtg_h1: 'İlk Yarı Sonucu & Alt/Üst',
+  'ht/ft double': 'İlk Yarı / Maç Sonucu',
+  'win both halves': 'İki Yarıyı da Kazanır',
+  'to win either half': 'Yarılardan Birini Kazanır',
+  'to score in both halves by teams': 'İki Yarıda da Gol Atar',
+  'highest scoring half': 'En Çok Gol Olan Yarı',
+  'home highest scoring half': 'Ev Sahibinin En Golcü Yarısı',
+  'away highest scoring half': 'Deplasmanın En Golcü Yarısı',
+};
+
+/** Half-based markets (first/second half, HT/FT, ...): the "Yarılar" filter. */
+function isHalfMarket(n: string): boolean {
+  return n.includes('half') || n.includes('ht/ft') || n === 'rtg_h1';
+}
 
 function normalizeMarket(name: string): string {
   return name.toLowerCase();
@@ -46,11 +98,16 @@ export function isMatchWinnerMarket(marketName: string): boolean {
 
 export function marketCategory(marketName: string): MarketFilter {
   const n = normalizeMarket(marketName);
+  if (isHalfMarket(n)) return 'half';
   if (n === 'ml' || n.includes('match result') || n.includes('match winner') || n.includes('1x2') || n.includes('double chance')) {
     return 'ms';
   }
-  if (n.includes('handicap') || n.includes('spread')) return 'handicap';
+  if (n.includes('handicap') || n.includes('spread') || n === 'home/away') return 'handicap';
   if (
+    n.includes('odd/even') ||
+    n.includes('clean sheet') ||
+    n.includes('win to nil') ||
+    n.includes('margin') ||
     n.includes('over') ||
     n.includes('under') ||
     n.includes('total') ||
@@ -67,6 +124,7 @@ export function marketCategory(marketName: string): MarketFilter {
 
 export function displayMarketName(marketName: string): string {
   const n = normalizeMarket(marketName);
+  if (MARKET_NAMES[n]) return MARKET_NAMES[n];
   if (n === 'ml' || n.includes('match result') || n === 'match winner') return 'Maç Sonucu';
   if (n === 'double chance') return 'Çifte Şans';
   if (n === 'correct score' || n === 'exact score') return 'Doğru Skor';
@@ -112,6 +170,7 @@ function detectLayout(marketName: string, options: OddsOption[]): MarketLayout {
   if (n.includes('both teams') || n.includes('btts') || (outcomes.has('yes') && outcomes.has('no'))) {
     return 'grid2';
   }
+  if (options.length === 2) return 'grid2';
   if (options.length <= 3) return 'grid3';
   // rows of two only make sense for line markets (over/under, home/away handicaps);
   // anything else goes to a grid so that no option can end up hidden
@@ -198,6 +257,7 @@ export function shortOutcomeLabel(marketName: string, option: OddsOption): strin
     // handicap: each side shows its own line (home -1,5 / away +1,5)
     if (option.outcome === 'home') return `1 (${signedLine(option.lineValue)})`;
     if (option.outcome === 'away') return `2 (${awayLine(option.lineValue)})`;
+    if (option.outcome === 'draw') return `X (${signedLine(option.lineValue)})`;
   }
   if (option.outcome === 'home') return '1';
   if (option.outcome === 'away') return '2';
@@ -235,8 +295,23 @@ export function filterDisplayMarkets(
 }
 
 export function sortOptionsForGrid(marketName: string, options: OddsOption[]): OddsOption[] {
-  const order = ['home', 'draw', 'away', 'yes', 'no', 'over', 'under'];
+  const order = ['home', 'draw', 'away', 'yes', 'no', 'over', 'under', 'odd', 'even', 'first', 'second', 'equal'];
+  const rank = (o: OddsOption) => {
+    const i = order.indexOf(o.outcome);
+    return i < 0 ? order.length : i;
+  };
+  // HT/FT: rows by half-time result, columns by full-time result (1/1 1/X 1/2, X/1 ...)
+  const results = ['home', 'draw', 'away'];
+  const htFt = (o: OddsOption) => {
+    const [ht, ft] = o.outcome.split('/');
+    return results.indexOf(ht) * 3 + results.indexOf(ft);
+  };
+  if (options.every((o) => /^(home|draw|away)\/(home|draw|away)$/.test(o.outcome))) {
+    return [...options].sort((a, b) => htFt(a) - htFt(b));
+  }
+  // handicap results come in rows per line: 1 (-1) | X (-1) | 2 (+1)
+  const byLine = options.every((o) => o.lineValue != null && !/^\d+-\d+$/.test(o.lineValue));
   return [...options].sort(
-    (a, b) => order.indexOf(a.outcome) - order.indexOf(b.outcome)
+    (a, b) => (byLine ? lineNumber(a.lineValue) - lineNumber(b.lineValue) : 0) || rank(a) - rank(b)
   );
 }

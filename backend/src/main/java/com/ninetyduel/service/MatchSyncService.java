@@ -80,7 +80,8 @@ public class MatchSyncService {
                     && match.getHomeScore() != null
                     && match.getHomeScore().equals(result.getHomeScore())
                     && match.getAwayScore() != null
-                    && match.getAwayScore().equals(result.getAwayScore())) {
+                    && match.getAwayScore().equals(result.getAwayScore())
+                    && (result.getHtHomeScore() == null || match.getHtHomeScore() != null)) {
                 scoringService.scoreFinishedMatch(match);
                 return;
             }
@@ -88,6 +89,10 @@ public class MatchSyncService {
             match.setHomeScore(result.getHomeScore());
             match.setAwayScore(result.getAwayScore());
             match.setResult(result.getResult());
+            if (result.getHtHomeScore() != null && result.getHtAwayScore() != null) {
+                match.setHtHomeScore(result.getHtHomeScore());
+                match.setHtAwayScore(result.getHtAwayScore());
+            }
             match.setStatus(MatchStatus.FINISHED);
             matchRepository.save(match);
             scoringService.scoreFinishedMatch(match);
@@ -150,6 +155,10 @@ public class MatchSyncService {
             match.setHomeScore(dto.getHomeScore());
             match.setAwayScore(dto.getAwayScore());
             match.setResult(dto.getResult());
+        }
+        if (dto.getHtHomeScore() != null && dto.getHtAwayScore() != null) {
+            match.setHtHomeScore(dto.getHtHomeScore());
+            match.setHtAwayScore(dto.getHtAwayScore());
         }
         Match saved = matchRepository.save(match);
         if ((saved.getStatus() == MatchStatus.FINISHED && saved.getResult() != null)

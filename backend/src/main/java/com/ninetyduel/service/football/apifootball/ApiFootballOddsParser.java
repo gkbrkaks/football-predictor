@@ -32,6 +32,8 @@ public final class ApiFootballOddsParser {
 
     private static final Pattern SIDE_LINE = Pattern.compile("^(home|away|over|under)\\s+([+-]?\\d+(?:\\.\\d+)?)$",
             Pattern.CASE_INSENSITIVE);
+    private static final Pattern HANDICAP_3WAY = Pattern.compile("^(home|draw|away)\\s+([+-]?\\d+(?:\\.\\d+)?)$",
+            Pattern.CASE_INSENSITIVE);
     private static final Pattern SCORE = Pattern.compile("^(\\d+)\\s*[:-]\\s*(\\d+)$");
 
     private ApiFootballOddsParser() {}
@@ -50,7 +52,7 @@ public final class ApiFootballOddsParser {
                 if (!type.isSupported() || bet.values() == null) {
                     continue;
                 }
-                List<OddsOptionResponse> options = switch (type) {
+                List<OddsOptionResponse> options = switch (type.kind()) {
                     case ASIAN_HANDICAP -> asianHandicap(bookmaker.name(), bet);
                     default -> simple(bookmaker.name(), bet, type);
                 };
@@ -67,6 +69,12 @@ public final class ApiFootballOddsParser {
                 .toList();
     }
 
+    private record Parsed(String outcome, String line, String display, PredictionPick pick) {
+        Parsed(String outcome, String display) {
+            this(outcome, null, display, null);
+        }
+    }
+
     private static List<OddsOptionResponse> simple(String bookmaker, Bet bet, MarketType type) {
         List<OddsOptionResponse> options = new ArrayList<>();
         for (BetValue value : bet.values()) {
@@ -74,57 +82,177 @@ public final class ApiFootballOddsParser {
             if (odds == null || value.value() == null) {
                 continue;
             }
-            String raw = value.value().trim();
-            String v = raw.toLowerCase(Locale.ROOT);
-            String outcome = null;
-            String line = null;
-            String side = null;
-            PredictionPick pick = null;
-
-            switch (type) {
-                case MATCH_WINNER -> {
-                    switch (v) {
-                        case "home" -> { outcome = "home"; side = "1"; pick = PredictionPick.H; }
-                        case "draw" -> { outcome = "draw"; side = "X"; pick = PredictionPick.D; }
-                        case "away" -> { outcome = "away"; side = "2"; pick = PredictionPick.A; }
-                        default -> { }
-                    }
-                }
-                case DOUBLE_CHANCE -> {
-                    switch (v.replace(" ", "")) {
-                        case "home/draw" -> { outcome = "1x"; side = "1X"; }
-                        case "home/away" -> { outcome = "12"; side = "12"; }
-                        case "draw/away" -> { outcome = "x2"; side = "X2"; }
-                        default -> { }
-                    }
-                }
-                case OVER_UNDER -> {
-                    Matcher m = SIDE_LINE.matcher(raw);
-                    if (m.matches() && (m.group(1).equalsIgnoreCase("over") || m.group(1).equalsIgnoreCase("under"))) {
-                        outcome = m.group(1).toLowerCase(Locale.ROOT);
-                        line = normalizeLine(m.group(2));
-                        side = outcome.equals("over") ? "Üst" : "Alt";
-                    }
-                }
-                case BOTH_TEAMS_SCORE -> {
-                    if (v.equals("yes")) { outcome = "yes"; side = "Evet"; }
-                    if (v.equals("no")) { outcome = "no"; side = "Hayır"; }
-                }
-                case CORRECT_SCORE -> {
-                    Matcher m = SCORE.matcher(raw);
-                    if (m.matches()) {
-                        outcome = m.group(1) + "-" + m.group(2);
-                        side = outcome;
-                    }
-                }
-                default -> { }
-            }
-            if (outcome == null) {
+            Parsed parsed = parseValue(type, value.value().trim());
+            if (parsed == null) {
                 continue;
             }
-            options.add(option(bookmaker, bet.name(), outcome, line, side, odds, pick));
+            OddsOptionResponse option = option(bookmaker, bet.name(), parsed.outcome(), parsed.line(), null,
+                    odds, parsed.pick());
+            option.setLabel(parsed.display() + " @ " + odds.stripTrailingZeros().toPlainString());
+            options.add(option);
         }
         return options;
+    }
+
+    /** Normalises one API-Football value ("Home", "Over 2.5", "Home/Draw", "more 7", ...); null = skip. */
+    static Parsed parseValue(MarketType type, String raw) {
+        String v = raw.toLowerCase(Locale.ROOT).trim();
+        Matcher m;
+        return switch (type.kind()) {
+            case WINNER -> {
+                boolean ml = type == MarketType.MATCH_WINNER;
+                yield switch (v) {
+                    case "home" -> new Parsed("home", null, "1", ml ? PredictionPick.H : null);
+                    case "draw" -> new Parsed("draw", null, "X", ml ? PredictionPick.D : null);
+                    case "away" -> new Parsed("away", null, "2", ml ? PredictionPick.A : null);
+                    default -> null;
+                };
+            }
+            case DOUBLE_CHANCE -> switch (v.replace(" ", "")) {
+                case "home/draw" -> new Parsed("1x", "1X");
+                case "home/away" -> new Parsed("12", "12");
+                case "draw/away" -> new Parsed("x2", "X2");
+                default -> null;
+            };
+            case DRAW_NO_BET, WIN_TO_NIL, WIN_BOTH_HALVES, WIN_EITHER_HALF, SCORE_BOTH_HALVES -> switch (v) {
+                case "home" -> new Parsed("home", "1");
+                case "away" -> new Parsed("away", "2");
+                default -> null;
+            };
+            case OVER_UNDER -> {
+                m = SIDE_LINE.matcher(raw);
+                if (!m.matches() || !(m.group(1).equalsIgnoreCase("over") || m.group(1).equalsIgnoreCase("under"))) {
+                    yield null;
+                }
+                String outcome = m.group(1).toLowerCase(Locale.ROOT);
+                String line = normalizeLine(m.group(2));
+                yield new Parsed(outcome, line, (outcome.equals("over") ? "Üst" : "Alt") + " (" + line + ")", null);
+            }
+            case BTTS, CLEAN_SHEET -> switch (v) {
+                case "yes" -> new Parsed("yes", "Evet");
+                case "no" -> new Parsed("no", "Hayır");
+                default -> null;
+            };
+            case CORRECT_SCORE -> {
+                m = SCORE.matcher(raw);
+                yield m.matches() ? new Parsed(m.group(1) + "-" + m.group(2), m.group(1) + "-" + m.group(2)) : null;
+            }
+            case HANDICAP_RESULT -> {
+                m = HANDICAP_3WAY.matcher(raw);
+                if (!m.matches()) {
+                    yield null;
+                }
+                String outcome = m.group(1).toLowerCase(Locale.ROOT);
+                BigDecimal homeLine = new BigDecimal(m.group(2).replace("+", "")).stripTrailingZeros();
+                if (homeLine.scale() > 0) {
+                    yield null; // whole goals only
+                }
+                BigDecimal shown = outcome.equals("away") ? homeLine.negate() : homeLine;
+                String side = switch (outcome) {
+                    case "home" -> "1";
+                    case "draw" -> "X";
+                    default -> "2";
+                };
+                yield new Parsed(outcome, normalizeLine(homeLine.toPlainString()),
+                        side + " (" + (shown.signum() > 0 ? "+" : "") + shown.toPlainString() + ")", null);
+            }
+            case ODD_EVEN -> switch (v) {
+                case "odd" -> new Parsed("odd", "Tek");
+                case "even" -> new Parsed("even", "Çift");
+                default -> null;
+            };
+            case GOAL_COUNT -> {
+                if ((m = Pattern.compile("^(\\d+)$").matcher(v)).matches()) {
+                    yield new Parsed(m.group(1), m.group(1) + " gol");
+                }
+                if ((m = Pattern.compile("^more (\\d+)$").matcher(v)).matches()) {
+                    yield new Parsed(m.group(1) + "+", m.group(1) + "+ gol");
+                }
+                if ((m = Pattern.compile("^under (\\d+) goals?$").matcher(v)).matches()) {
+                    int max = Integer.parseInt(m.group(1)) - 1;
+                    yield max < 0 ? null : new Parsed("0.." + max, max == 0 ? "0 gol" : "0-" + max + " gol");
+                }
+                if ((m = Pattern.compile("^(\\d+) or (\\d+) goals?$").matcher(v)).matches()) {
+                    yield new Parsed(m.group(1) + ".." + m.group(2), m.group(1) + "-" + m.group(2) + " gol");
+                }
+                if ((m = Pattern.compile("^over (\\d+) goals?$").matcher(v)).matches()) {
+                    int min = Integer.parseInt(m.group(1)) + 1;
+                    yield new Parsed(min + "+", min + "+ gol");
+                }
+                yield null;
+            }
+            case RESULT_BTTS -> {
+                String[] parts = v.split("/");
+                if (parts.length != 2 || result(parts[0]) == null) {
+                    yield null;
+                }
+                yield switch (parts[1].trim()) {
+                    case "yes" -> new Parsed(parts[0] + "/yes", result(parts[0]) + " & KG Var");
+                    case "no" -> new Parsed(parts[0] + "/no", result(parts[0]) + " & KG Yok");
+                    default -> null;
+                };
+            }
+            case RESULT_TOTAL -> {
+                m = Pattern.compile("^(home|draw|away)/(over|under) (\\d+\\.5)$").matcher(v);
+                if (!m.matches()) {
+                    yield null;
+                }
+                String line = normalizeLine(m.group(3));
+                yield new Parsed(m.group(1) + "/" + m.group(2), line,
+                        result(m.group(1)) + " & " + line.replace('.', ',') + (m.group(2).equals("over") ? " Üst" : " Alt"), null);
+            }
+            case TOTAL_BTTS -> {
+                m = Pattern.compile("^(o|u)/(yes|no) (\\d+\\.5)$").matcher(v);
+                if (!m.matches()) {
+                    yield null;
+                }
+                String line = normalizeLine(m.group(3));
+                boolean over = m.group(1).equals("o");
+                boolean yes = m.group(2).equals("yes");
+                yield new Parsed((over ? "over" : "under") + "/" + m.group(2), line,
+                        line.replace('.', ',') + (over ? " Üst" : " Alt") + (yes ? " & KG Var" : " & KG Yok"), null);
+            }
+            case WINNING_MARGIN -> {
+                if (v.equals("score draw")) {
+                    yield new Parsed("score_draw", "Gollü beraberlik");
+                }
+                if (v.equals("draw")) {
+                    yield new Parsed("no_score_draw", "0-0 beraberlik");
+                }
+                m = Pattern.compile("^([12]) by (\\d+)(\\+?)$").matcher(v);
+                if (!m.matches()) {
+                    yield null;
+                }
+                String team = m.group(1).equals("1") ? "home" : "away";
+                yield new Parsed(team + ":" + m.group(2) + m.group(3),
+                        m.group(1) + " – " + m.group(2) + m.group(3) + " fark");
+            }
+            case HT_FT -> {
+                String[] parts = v.split("/");
+                if (parts.length != 2 || result(parts[0]) == null || result(parts[1]) == null) {
+                    yield null;
+                }
+                yield new Parsed(parts[0].trim() + "/" + parts[1].trim(),
+                        result(parts[0]) + "/" + result(parts[1]));
+            }
+            case HIGHEST_SCORING_HALF -> switch (v) {
+                case "1st half" -> new Parsed("first", "1. Yarı");
+                case "2nd half" -> new Parsed("second", "2. Yarı");
+                case "draw" -> new Parsed("equal", "Eşit");
+                default -> null;
+            };
+            case ASIAN_HANDICAP, NONE -> null;
+        };
+    }
+
+    /** "home" / "draw" / "away" to 1 / X / 2; null for anything else. */
+    private static String result(String value) {
+        return switch (value.trim()) {
+            case "home" -> "1";
+            case "draw" -> "X";
+            case "away" -> "2";
+            default -> null;
+        };
     }
 
     /**

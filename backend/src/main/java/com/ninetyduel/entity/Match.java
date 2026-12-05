@@ -48,6 +48,13 @@ public class Match {
     @Column(name = "away_score")
     private Integer awayScore;
 
+    /** Half-time score; null when the provider did not report it (half-based markets are then void). */
+    @Column(name = "ht_home_score")
+    private Integer htHomeScore;
+
+    @Column(name = "ht_away_score")
+    private Integer htAwayScore;
+
     @Enumerated(EnumType.STRING)
     @Column(length = 1, columnDefinition = "varchar(1)")
     private PredictionPick result;

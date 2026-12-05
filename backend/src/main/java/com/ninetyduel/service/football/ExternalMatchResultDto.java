@@ -11,4 +11,6 @@ public class ExternalMatchResultDto {
     private int homeScore;
     private int awayScore;
     private PredictionPick result;
+    private Integer htHomeScore;
+    private Integer htAwayScore;
 }

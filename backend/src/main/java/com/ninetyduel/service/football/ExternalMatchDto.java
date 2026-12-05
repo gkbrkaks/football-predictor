@@ -18,6 +18,8 @@ public class ExternalMatchDto {
     private Integer homeScore;
     private Integer awayScore;
     private PredictionPick result;
+    private Integer htHomeScore;
+    private Integer htAwayScore;
 
     // optional metadata (filled by providers that have it)
     private String competitionExternalId;
