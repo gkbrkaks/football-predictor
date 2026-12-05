@@ -24,3 +24,11 @@ mobile/ios/.xcode.env.local
 
 # Canlı sunucu gizli dosyaları
 deploy/secrets/
+
+# signing keys (Android upload keystore, iOS certificates) never go into git
+*.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision
+credentials.json
