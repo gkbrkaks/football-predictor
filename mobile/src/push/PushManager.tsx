@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, AppState, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { spacing, useTheme } from '../theme';
 import { notificationService } from '../services/notificationService';
 import { onForegroundMessage, onNotificationTap, onTokenRefresh, registerDevice, type PushData } from './push';
 import { navigationRef } from './navigationRef';
+import { syncAppBadge } from './badge';
 import { openForNotification } from './routes';
 
 interface Banner {
@@ -28,15 +29,27 @@ export function PushManager() {
   const pendingTap = useRef<PushData | null>(null);
 
   const open = (data: PushData) => {
-    if (data.notificationId) notificationService.markRead(Number(data.notificationId)).catch(() => undefined);
+    if (data.notificationId) {
+      notificationService
+        .markRead(Number(data.notificationId))
+        .then(() => syncAppBadge())
+        .catch(() => undefined);
+    }
     if (!openForNotification(data)) pendingTap.current = data; // navigator not mounted yet (cold start)
   };
 
   useEffect(() => {
     registerDevice().catch(() => undefined);
+    syncAppBadge();
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') syncAppBadge();
+    });
     const offRefresh = onTokenRefresh(() => registerDevice().catch(() => undefined));
     const offTap = onNotificationTap(open);
-    const offForeground = onForegroundMessage((title, body, data) => setBanner({ title, body, data }));
+    const offForeground = onForegroundMessage((title, body, data) => {
+      setBanner({ title, body, data });
+      syncAppBadge();
+    });
     const retry = setInterval(() => {
       if (pendingTap.current && navigationRef.isReady()) {
         const data = pendingTap.current;
@@ -45,6 +58,7 @@ export function PushManager() {
       }
     }, 500);
     return () => {
+      appState.remove();
       offRefresh();
       offTap();
       offForeground();

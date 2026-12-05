@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { setAppBadgeCount, syncAppBadge } from '../push/badge';
 import { FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -45,6 +46,7 @@ export function NotificationsScreen() {
     if (!item.read) {
       await notificationService.markRead(item.id);
       await load();
+      syncAppBadge();
     }
     if (item.type === 'FRIEND_REQUEST') navigation.navigate('FriendRequests');
     else if (item.type === 'LEAGUE_INVITATION') navigation.navigate('IncomingLeagueInvitations');
@@ -53,6 +55,7 @@ export function NotificationsScreen() {
   const markAllRead = async () => {
     await notificationService.markAllRead();
     await load();
+    setAppBadgeCount(0);
   };
 
   const typeLabel = (type: string): string => {

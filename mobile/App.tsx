@@ -5,6 +5,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { navigationRef } from './src/push/navigationRef';
 import { PushManager } from './src/push/PushManager';
 import { initPushBackgroundHandler, unregisterDevice } from './src/push/push';
+import { setAppBadgeCount } from './src/push/badge';
 
 initPushBackgroundHandler();
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -375,6 +376,7 @@ export default function App() {
 
   const logout = async () => {
     await unregisterDevice(); // while the session is still valid
+    setAppBadgeCount(0); // the next account starts with a clean icon
     await authService.logout();
     setToken(null);
     setAuthScreen('login');

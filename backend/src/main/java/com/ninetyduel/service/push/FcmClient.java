@@ -58,7 +58,10 @@ public class FcmClient {
         return credentials != null && projectId != null && !projectId.isBlank();
     }
 
-    /** iOS only: sets the app-icon badge without showing anything. */
+    /**
+     * iOS only: sets the app-icon badge without showing anything. Priority 10: with 5 APNs may hold
+     * the push back for a long time (power saving), leaving a badge for notifications already read.
+     */
     public Result sendBadge(String token, long badge) {
         if (!isEnabled()) {
             return Result.FAILED;
@@ -66,7 +69,7 @@ public class FcmClient {
         Map<String, Object> message = new LinkedHashMap<>();
         message.put("token", token);
         message.put("apns", Map.of(
-                "headers", Map.of("apns-priority", "5", "apns-push-type", "alert"),
+                "headers", Map.of("apns-priority", "10", "apns-push-type", "alert"),
                 "payload", Map.of("aps", Map.of("badge", badge))));
         return post(message);
     }
