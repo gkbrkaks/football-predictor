@@ -205,3 +205,47 @@ main.l-main { max-width: none; margin: 0; padding: 0; }
 @media (max-width: 1000px) { .l-media.two .phone { width: 190px; } }
 @media (max-width: 600px) { .l-media.two .phone { width: 46%; } }
 @media (max-width: 600px) { .l-media .phone:only-child { width: 66%; } .l-steps .phone { margin-inline: auto; } }
+
+/* İstatistiklerim: uygulamadaki ekranın HTML örneği */
+.l-statcard {
+  width: 320px; max-width: 100%; display: grid; gap: 10px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 28px; padding: 14px;
+  box-shadow: 0 18px 40px rgba(10, 30, 22, .14);
+}
+.l-statcard .hero { background: var(--pitch); color: var(--on-pitch); border-radius: 18px; padding: 16px; display: grid; gap: 4px; }
+.l-statcard .hero .top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; opacity: .85; }
+.l-statcard .hero .top i { font-style: normal; font-size: 11px; background: rgba(255,255,255,.14); border-radius: 99px; padding: 3px 9px; }
+.l-statcard .hero > b { font-size: 42px; line-height: 1.05; letter-spacing: -.02em; }
+.l-statcard .hero .sub { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.l-statcard .bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.l-statcard .hero .bar { background: rgba(255,255,255,.18); }
+.l-statcard .bar u { display: block; height: 100%; border-radius: 4px; background: var(--gold); text-decoration: none; }
+.l-statcard .best {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 10px;
+  background: var(--surface); border: 1px solid var(--gold); border-radius: 14px; padding: 10px 14px;
+}
+.l-statcard .best span { font-size: 12px; color: var(--muted); font-weight: 600; grid-column: 1; }
+.l-statcard .best b { font-size: 15px; grid-column: 1; }
+.l-statcard .best em { grid-column: 2; grid-row: 1 / span 2; font-style: normal; font-weight: 900; font-size: 20px; color: #1F8A4C; }
+.l-statcard .row { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; display: grid; gap: 6px; }
+.l-statcard .row > div:first-child { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.l-statcard .row b { font-size: 15px; }
+.l-statcard .row em { font-style: normal; font-weight: 900; font-size: 17px; }
+.l-statcard .row > span { font-size: 12px; color: var(--muted); font-weight: 600; }
+.l-statcard .ok { color: #1F8A4C; } .l-statcard u.ok { background: #1F8A4C; }
+.l-statcard .mid { color: #B38A12; } .l-statcard u.mid { background: var(--gold); }
+.l-statcard .low { color: #C0392B; } .l-statcard u.low { background: #C0392B; }
+.l-statcard .w20 { width: 20%; } .l-statcard .w43 { width: 43%; } .l-statcard .w58 { width: 58%; }
+.l-statcard .w60 { width: 60%; } .l-statcard .w67 { width: 67%; }
+@media (prefers-color-scheme: dark) {
+  .l-statcard { box-shadow: none; }
+  .l-statcard .ok { color: #4CC27E; } .l-statcard .best em { color: #4CC27E; }
+  .l-statcard .low { color: #F0715F; } .l-statcard .mid { color: var(--gold); }
+}
+@media (max-width: 600px) { .l-statcard { width: 100%; } }
+
+/* Instagram bağlantısı */
+.l-social { margin: 18px 0 0; }
+.l-social a, footer a.ig-link { display: inline-flex; align-items: center; gap: 6px; }
+.l-social a { font-weight: 700; }
+svg.ig { flex: none; }
