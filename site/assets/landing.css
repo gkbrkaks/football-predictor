@@ -220,3 +220,12 @@ main.l-main { max-width: none; margin: 0; padding: 0; }
 @media (prefers-color-scheme: dark) { .l-social a b { color: var(--gold); } }
 footer a.ig-link { display: inline-flex; align-items: center; gap: 6px; }
 svg.ig { flex: none; }
+
+/* Dil seçimi (TR / EN) */
+.l-lang {
+  margin-left: 6px; padding: 5px 12px; border-radius: 99px;
+  border: 1px solid rgba(255,255,255,.3); color: var(--on-pitch);
+  font-size: 13px; font-weight: 700; text-decoration: none;
+}
+.l-lang:hover { background: rgba(255,255,255,.1); }
+@media (max-width: 600px) { .l-lang { margin-left: auto; } }
