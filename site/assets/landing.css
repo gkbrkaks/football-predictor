@@ -245,7 +245,16 @@ main.l-main { max-width: none; margin: 0; padding: 0; }
 @media (max-width: 600px) { .l-statcard { width: 100%; } }
 
 /* Instagram bağlantısı */
-.l-social { margin: 18px 0 0; }
-.l-social a, footer a.ig-link { display: inline-flex; align-items: center; gap: 6px; }
-.l-social a { font-weight: 700; }
+.l-cta .l-intro { margin-inline: auto; }
+.l-social { margin: 22px 0 0; }
+.l-social a {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 18px; border-radius: 99px;
+  border: 1px solid var(--line); background: var(--bg);
+  color: var(--text); font-weight: 700; font-size: 15px; text-decoration: none;
+}
+.l-social a:hover { border-color: var(--gold); }
+.l-social a b { color: var(--pitch-2); font-weight: 700; }
+@media (prefers-color-scheme: dark) { .l-social a b { color: var(--gold); } }
+footer a.ig-link { display: inline-flex; align-items: center; gap: 6px; }
 svg.ig { flex: none; }
