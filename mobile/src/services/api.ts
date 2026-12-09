@@ -1,5 +1,5 @@
 import axios from 'axios';
-import * as SecureStore from 'expo-secure-store';
+import { clearSessionToken, getSessionToken } from './session';
 import { API_BASE } from '../config';
 
 export const api = axios.create({ baseURL: API_BASE });
@@ -11,12 +11,12 @@ export function setOnUnauthorized(callback: () => void) {
 }
 
 export async function clearSession() {
-  await SecureStore.deleteItemAsync('token');
+  await clearSessionToken();
   onUnauthorized?.();
 }
 
 api.interceptors.request.use(async (config) => {
-  const token = await SecureStore.getItemAsync('token');
+  const token = await getSessionToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -32,7 +32,7 @@ api.interceptors.response.use(
     const sessionInvalid =
       status === 401 || (status === 403 && String(error.config?.url ?? '').endsWith('/auth/me'));
     if (sessionInvalid) {
-      await SecureStore.deleteItemAsync('token');
+      await clearSessionToken();
       onUnauthorized?.();
     }
     return Promise.reject(error);

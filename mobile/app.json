@@ -29,6 +29,7 @@
         "backgroundColor": "#0F3D2E"
       },
       "package": "com.ninetyduel.app",
+      "allowBackup": false,
       "blockedPermissions": [
         "com.google.android.gms.permission.AD_ID"
       ]

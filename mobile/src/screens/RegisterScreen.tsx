@@ -1,15 +1,15 @@
 import { useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, type TextInputInstance } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import * as SecureStore from 'expo-secure-store';
 import { Button } from '../components/ui';
 import { AuthHero } from '../components/auth/AuthHero';
 import { AuthField } from '../components/auth/AuthField';
 import { AuthMessage } from '../components/auth/AuthMessage';
 import { useTranslation } from '../i18n';
 import { authService } from '../services/authService';
+import { setSessionToken } from '../services/session';
 import { spacing, useTheme } from '../theme';
-import { extractError } from '../utils/errors';
+import { authErrorMessage, extractError } from '../utils/errors';
 import { createAuthStyles } from './LoginScreen';
 
 interface Props {
@@ -43,11 +43,11 @@ export function RegisterScreen({ onSuccess, onLogin }: Props) {
     setLoading(true);
     try {
       const { data } = await authService.register(username.trim(), email.trim(), password, ageConfirmed);
-      await SecureStore.setItemAsync('token', data.token);
+      await setSessionToken(data.token);
       onSuccess();
     } catch (e) {
       const status = (e as { response?: { status?: number } }).response?.status;
-      setError(status === 409 || status === 400 ? extractError(e) : t('auth.registerError'));
+      setError(status === 409 || status === 400 ? extractError(e) : authErrorMessage(e, t('auth.registerError'), t));
     } finally {
       setLoading(false);
     }

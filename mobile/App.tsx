@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { LoadingScreen } from './src/components/ui';
-import * as SecureStore from 'expo-secure-store';
 import { NavigationContainer } from '@react-navigation/native';
 import { navigationRef } from './src/push/navigationRef';
 import { PushManager } from './src/push/PushManager';
@@ -43,6 +42,7 @@ import { setChecklistState } from './src/utils/onboarding';
 import { PremiumScreen } from './src/screens/PremiumScreen';
 import { PremiumProvider } from './src/premium/PremiumContext';
 import { setOnUnauthorized } from './src/services/api';
+import { getSessionToken } from './src/services/session';
 import { authService } from './src/services/authService';
 import { LocaleProvider, useTranslation } from './src/i18n';
 import {
@@ -372,7 +372,7 @@ export default function App() {
   const [ready, setReady] = useState(false);
   const [authScreen, setAuthScreen] = useState<AuthScreenName>('login');
 
-  const refreshToken = () => SecureStore.getItemAsync('token').then(setToken);
+  const refreshToken = () => getSessionToken().then(setToken);
 
   const logout = async () => {
     await unregisterDevice(); // while the session is still valid
@@ -391,7 +391,7 @@ export default function App() {
     // Open straight into the app with the stored session. It is checked by the first API call
     // (DisclaimerGate's /me): an expired or revoked session answers 401, which signs out via
     // onUnauthorized. A network error no longer signs the user out.
-    SecureStore.getItemAsync('token')
+    getSessionToken()
       .catch(() => null)
       .then((stored) => {
         setToken(stored);
