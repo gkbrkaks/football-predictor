@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, AppState, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { spacing, useTheme } from '../theme';
 import { notificationService } from '../services/notificationService';
 import { onForegroundMessage, onNotificationTap, onTokenRefresh, registerDevice, type PushData } from './push';

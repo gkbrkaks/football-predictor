@@ -33,6 +33,26 @@ class EndpointSecurityTest {
     }
 
     @Test
+    void webAppOriginPassesCorsPreflightOthersDoNot() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options("/api/auth/login")
+                        .header("Origin", "https://ninetyduel.com")
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "content-type"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .header().string("Access-Control-Allow-Origin", "https://ninetyduel.com"));
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options("/api/auth/login")
+                        .header("Origin", "https://evil.example")
+                        .header("Access-Control-Request-Method", "POST"))
+                .andExpect(status().isForbidden());
+        // a real request from the web app carries the header too
+        mockMvc.perform(get("/api/leaderboard").header("Origin", "https://www.ninetyduel.com"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .header().string("Access-Control-Allow-Origin", "https://www.ninetyduel.com"));
+    }
+
+    @Test
     void publicLeaderboardStaysOpenWithoutLogin() throws Exception {
         mockMvc.perform(get("/api/leaderboard")).andExpect(status().isOk());
     }

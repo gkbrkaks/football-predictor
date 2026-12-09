@@ -16,7 +16,7 @@ import { leaderboardService } from '../services/leaderboardService';
 import { leagueService } from '../services/leagueService';
 import type { LeaderboardEntry, LeaderboardMe, League, PeriodType } from '../types';
 import { EmptyState, LoadingScreen, SegmentedControl } from '../components/ui';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { radius, spacing } from '../theme';
 import { PremiumBadge } from '../components/PremiumBadge';
 import { relationIcon, usePlayerTap } from '../hooks/usePlayerTap';

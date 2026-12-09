@@ -14,7 +14,8 @@
     },
     "platforms": [
       "ios",
-      "android"
+      "android",
+      "web"
     ],
     "ios": {
       "supportsTablet": false,
@@ -33,6 +34,18 @@
       "blockedPermissions": [
         "com.google.android.gms.permission.AD_ID"
       ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "name": "NinetyDuel",
+      "shortName": "NinetyDuel",
+      "themeColor": "#0F3D2E",
+      "backgroundColor": "#0F3D2E",
+      "favicon": "./assets/icon.png"
+    },
+    "experiments": {
+      "baseUrl": "/app"
     },
     "plugins": [
       [

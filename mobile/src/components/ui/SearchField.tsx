@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, TextInput, TouchableOpacity, View, type ViewStyle } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { radius, useTheme } from '../../theme';
 
 /** A search box that clearly looks like one: magnifier, frame, focus ring and a clear button. */

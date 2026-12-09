@@ -3,7 +3,6 @@ import {
   Alert,
   FlatList,
   RefreshControl,
-  Share,
   StyleSheet,
   Text,
   View,
@@ -12,13 +11,14 @@ import {
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useWalletChanged } from '../stores/walletEvents';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Badge, Button, EmptyState, LoadingScreen } from '../components/ui';
 import { radius, spacing, useTheme } from '../theme';
 import { useTranslation } from '../i18n';
 import { usePremiumGate } from '../premium/usePremiumGate';
 import { useActivateLeague } from '../premium/useActivateLeague';
 import { extractError } from '../utils/errors';
+import { shareText } from '../utils/share';
 import { creditService } from '../services/creditService';
 import { rankingService } from '../services/rankingService';
 import { leagueService } from '../services/leagueService';
@@ -92,12 +92,11 @@ export function LeagueDetailScreen() {
 
   const shareInvite = async () => {
     if (!league?.inviteCode) return;
-    await Share.share({
-      message: t('leagueDetail.shareMessage', {
-        name: league.name,
-        code: league.inviteCode,
-      }),
-    });
+    await shareText(
+      t('leagueDetail.shareMessage', { name: league.name, code: league.inviteCode }),
+      undefined,
+      t('share.copied')
+    );
   };
 
   const handleJoin = async () => {

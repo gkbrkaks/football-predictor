@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import * as SecureStore from 'expo-secure-store';
+import { storage } from '../utils/storage';
 import { en } from './locales/en';
 import { tr, type TranslationSchema } from './locales/tr';
 
@@ -45,7 +45,7 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>('tr');
 
   useEffect(() => {
-    SecureStore.getItemAsync(LOCALE_KEY).then((stored) => {
+    storage.getItem(LOCALE_KEY).then((stored) => {
       if (stored === 'tr' || stored === 'en') {
         setLocaleState(stored);
       }
@@ -54,7 +54,7 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
 
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);
-    SecureStore.setItemAsync(LOCALE_KEY, next);
+    storage.setItem(LOCALE_KEY, next);
   }, []);
 
   const dictionary = dictionaries[locale];

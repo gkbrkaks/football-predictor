@@ -32,3 +32,4 @@ deploy/secrets/
 *.p8
 *.mobileprovision
 credentials.json
+.wrangler/

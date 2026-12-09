@@ -8,3 +8,13 @@
 
 /assets/*
   Cache-Control: public, max-age=86400
+
+# Web uygulaması (Expo / react-native-web): kendi JS dosyasını çalıştırır, stilleri çalışırken ekler
+# ve api.ninetyduel.com'a bağlanır. Sitenin genel CSP'si script çalıştırmayı yasakladığı için burada değiştiriliyor.
+/app/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://api.ninetyduel.com; frame-ancestors 'none'; base-uri 'self'; form-action 'none'
+  X-Robots-Tag: noindex
+
+/app/_expo/*
+  Cache-Control: public, max-age=31536000, immutable

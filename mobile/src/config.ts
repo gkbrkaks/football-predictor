@@ -22,6 +22,9 @@ if (!__DEV__ && (!process.env.EXPO_PUBLIC_API_URL || !API_BASE.startsWith('https
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const ANDROID_PACKAGE: string | undefined = require('../app.json').expo?.android?.package;
 const APPLE_APP_ID = process.env.EXPO_PUBLIC_APPLE_APP_ID;
+/** The browser version of the app (ninetyduel.com/app). */
+export const WEB_APP_URL = process.env.EXPO_PUBLIC_WEB_APP_URL ?? 'https://ninetyduel.com/app';
+
 export const APP_STORE_URL: string | null =
   process.env.EXPO_PUBLIC_APP_STORE_URL ?? (APPLE_APP_ID ? `https://apps.apple.com/app/id${APPLE_APP_ID}` : null);
 export const PLAY_STORE_URL: string | null =

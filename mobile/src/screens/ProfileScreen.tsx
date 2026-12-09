@@ -18,7 +18,7 @@ import { profileService } from '../services/profileService';
 import type { ProfileMe, UserProfile } from '../types';
 import type { RootStackParamList } from '../navigation/types';
 import { Avatar, IconButton, LoadingScreen } from '../components/ui';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { PremiumBadge } from '../components/PremiumBadge';
 import { MembershipCard } from '../components/MembershipCard';
 import { MyStatsCard } from '../components/MyStatsCard';

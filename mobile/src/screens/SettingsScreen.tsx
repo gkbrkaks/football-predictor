@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTranslation, type Locale } from '../i18n';
 import { spacing, useTheme, type ThemePreference } from '../theme';
 import { Card, SegmentedControl } from '../components/ui';

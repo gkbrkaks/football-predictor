@@ -1,5 +1,5 @@
-import { Share } from 'react-native';
-import { APP_STORE_URL, PLAY_STORE_URL } from '../config';
+import { APP_STORE_URL, PLAY_STORE_URL, WEB_APP_URL } from '../config';
+import { shareText } from './share';
 
 /**
  * Opens the system share sheet with an invite: short pitch, the user's code (so the friend can
@@ -11,11 +11,8 @@ export async function shareApp(t: (key: string, params?: Record<string, string |
   const links = [
     APP_STORE_URL && t('share.ios', { url: APP_STORE_URL }),
     PLAY_STORE_URL && t('share.android', { url: PLAY_STORE_URL }),
+    t('share.web', { url: WEB_APP_URL }),
   ].filter(Boolean) as string[];
   if (links.length) lines.push('', ...links);
-  try {
-    await Share.share({ message: lines.join('\n'), title: t('share.title') });
-  } catch {
-    // share sheet dismissed / not available
-  }
+  await shareText(lines.join('\n'), t('share.title'), t('share.copied'));
 }

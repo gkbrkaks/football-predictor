@@ -71,6 +71,9 @@ app:
     from: ${MAIL_FROM:${SMTP_FROM:NinetyDuel <no-reply@example.com>}}   # SMTP_FROM also accepted
     # Writes password reset codes to the log when no SMTP host is set (dev only, never in production).
     log-codes: false
+  cors:
+    # Browser origins of the web app (ninetyduel.com/app); comma separated
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:https://ninetyduel.com,https://www.ninetyduel.com}
   internal:
     # Required header X-Internal-Key for /api/internal/** and POST /api/demo/**. Empty = disabled.
     api-key: ${INTERNAL_API_KEY:}

@@ -3,7 +3,7 @@ import { setAppBadgeCount, syncAppBadge } from '../push/badge';
 import { FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, radius, spacing } from '../theme';
 import { useTranslation } from '../i18n';
 import { notificationService } from '../services/notificationService';

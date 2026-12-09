@@ -16,7 +16,7 @@ import { CompactMatchRow } from '../components/CompactMatchRow';
 import { CouponBottomSheet } from '../components/CouponBottomSheet';
 import { useFloatingBottomInset } from '../hooks/useFloatingBottomInset';
 import { PlayAreaPicker } from '../components/PlayAreaPicker';
-import * as SecureStore from 'expo-secure-store';
+import { storage } from '../utils/storage';
 import { leagueService } from '../services/leagueService';
 import { leagueDisplayName } from '../utils/leagueName';
 import { useCouponSubmit } from '../hooks/useCouponSubmit';
@@ -30,7 +30,7 @@ import { useTranslation } from '../i18n';
 import { radius, spacing, useTheme } from '../theme';
 import { useResponsive } from '../hooks/useResponsive';
 import { TeamAvatar } from '../components/ui';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 type Route = RouteProp<MatchesStackParamList & RootStackParamList, 'MatchesList' | 'CouponMatches'>;
 
@@ -137,7 +137,7 @@ export function MatchesScreen() {
   // remembered play area of the Matches tab
   useEffect(() => {
     if (!canPickArea) return;
-    SecureStore.getItemAsync(PLAY_AREA_KEY)
+    storage.getItem(PLAY_AREA_KEY)
       .then((v) => {
         const id = v ? Number(v) : NaN;
         if (Number.isFinite(id)) setPickedLeagueId((cur) => cur ?? id);
@@ -162,7 +162,7 @@ export function MatchesScreen() {
     setPickerOpen(false);
     const id = league.leagueType === 'GLOBAL' ? null : league.id;
     setPickedLeagueId(id);
-    (id == null ? SecureStore.deleteItemAsync(PLAY_AREA_KEY) : SecureStore.setItemAsync(PLAY_AREA_KEY, String(id))).catch(
+    (id == null ? storage.deleteItem(PLAY_AREA_KEY) : storage.setItem(PLAY_AREA_KEY, String(id))).catch(
       () => undefined
     );
   }, []);

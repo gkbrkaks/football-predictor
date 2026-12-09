@@ -10,7 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTranslation } from '../i18n';
 import { radius, spacing, useTheme } from '../theme';
 import { usePremium } from '../premium/PremiumContext';
@@ -26,7 +26,9 @@ export function PremiumScreen() {
   const [restoring, setRestoring] = useState(false);
   const wasPremium = useState(() => status?.premium ?? false)[0];
 
-  const store = Platform.OS === 'ios' ? t('premium.appStore') : t('premium.googlePlay');
+  const isWeb = Platform.OS === 'web';
+  const store =
+    Platform.OS === 'ios' ? t('premium.appStore') : Platform.OS === 'android' ? t('premium.googlePlay') : t('premium.appStores');
 
   useEffect(() => {
     refresh();
@@ -120,7 +122,7 @@ export function PremiumScreen() {
       ) : !storeAvailable ? (
         <View style={styles.notice}>
           <Ionicons name="information-circle" size={18} color={colors.warning} />
-          <Text style={styles.noticeText}>{t('premium.storeUnavailable')}</Text>
+          <Text style={styles.noticeText}>{t(isWeb ? 'premium.webNotice' : 'premium.storeUnavailable')}</Text>
         </View>
       ) : plans.length === 0 ? (
         <View style={styles.loadingBox}>

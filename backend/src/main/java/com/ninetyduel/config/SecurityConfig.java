@@ -22,6 +22,13 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.time.Duration;
+import java.util.Arrays;
+import java.util.List;
 
 @Configuration
 @EnableWebSecurity
@@ -37,6 +44,10 @@ public class SecurityConfig {
     @Value("${app.auth.rate-limit-per-minute:10}")
     private int authRateLimitPerMinute;
 
+    /** Browser origins allowed to call the API (the web app at ninetyduel.com/app). */
+    @Value("${app.cors.allowed-origins:https://ninetyduel.com,https://www.ninetyduel.com}")
+    private String corsAllowedOrigins;
+
     /** JwtAuthFilter is a bean only for injection; keep it out of the servlet chain (it runs in the security chain). */
     @Bean
     public FilterRegistrationBean<JwtAuthFilter> jwtAuthFilterRegistration(JwtAuthFilter filter) {
@@ -51,6 +62,7 @@ public class SecurityConfig {
 
         http
                 .csrf(AbstractHttpConfigurer::disable)
+                .cors(c -> c.configurationSource(corsConfigurationSource()))
                 .headers(h -> {
                     if (devProfile) {
                         h.frameOptions(f -> f.sameOrigin()); // H2 console uses frames
@@ -81,6 +93,23 @@ public class SecurityConfig {
                 .addFilterBefore(new InternalApiKeyFilter(internalApiKey), JwtAuthFilter.class)
                 .addFilterBefore(new AuthRateLimitFilter(authRateLimitPerMinute), InternalApiKeyFilter.class);
         return http.build();
+    }
+
+    /**
+     * The web app sends the session as a Bearer header (no cookies), so credentials stay off and
+     * only the listed origins get CORS headers; native apps send no Origin and are unaffected.
+     */
+    CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowedOrigins(Arrays.stream(corsAllowedOrigins.split(","))
+                .map(String::trim).filter(s -> !s.isEmpty()).toList());
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Accept-Language"));
+        config.setAllowCredentials(false);
+        config.setMaxAge(Duration.ofHours(1));
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**", config);
+        return source;
     }
 
     @Bean

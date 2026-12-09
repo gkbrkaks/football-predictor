@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFloatingBottomInset } from '../hooks/useFloatingBottomInset';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTranslation } from '../i18n';
 import { radius, shadows, spacing, useTheme } from '../theme';
 import type { CouponDraftEntry } from '../stores/couponDraft';

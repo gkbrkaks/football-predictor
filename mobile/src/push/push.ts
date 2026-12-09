@@ -1,5 +1,5 @@
 import { Linking, PermissionsAndroid, Platform } from 'react-native';
-import * as SecureStore from 'expo-secure-store';
+import { storage } from '../utils/storage';
 import type { Messaging, RemoteMessage } from '@react-native-firebase/messaging';
 import { deviceService } from '../services/deviceService';
 
@@ -74,14 +74,14 @@ export async function registerDevice(): Promise<void> {
   const token = await f.api.getToken(f.m);
   if (!token) return;
   await deviceService.register(token, Platform.OS === 'ios' ? 'IOS' : 'ANDROID');
-  await SecureStore.setItemAsync(TOKEN_KEY, token).catch(() => undefined);
+  await storage.setItem(TOKEN_KEY, token).catch(() => undefined);
 }
 
 /** Logout: this phone stops receiving the account's pushes. Never blocks the logout. */
 export async function unregisterDevice(): Promise<void> {
   try {
     const f = fcm();
-    const token = (await SecureStore.getItemAsync(TOKEN_KEY)) ?? (f ? await f.api.getToken(f.m) : null);
+    const token = (await storage.getItem(TOKEN_KEY)) ?? (f ? await f.api.getToken(f.m) : null);
     if (token) await deviceService.unregister(token);
   } catch {
     // offline / expired session: the server drops the token on the next failed push
@@ -120,12 +120,12 @@ export function onNotificationTap(listener: (data: PushData) => void): () => voi
 /** True once: the custom "should we notify you?" question was not asked yet. */
 export async function shouldAskAfterCoupon(): Promise<boolean> {
   if ((await getPermission()) !== 'undetermined') return false;
-  const shown = await SecureStore.getItemAsync(PROMPT_KEY).catch(() => null);
+  const shown = await storage.getItem(PROMPT_KEY).catch(() => null);
   return !shown;
 }
 
 export async function markAskedAfterCoupon(): Promise<void> {
-  await SecureStore.setItemAsync(PROMPT_KEY, '1').catch(() => undefined);
+  await storage.setItem(PROMPT_KEY, '1').catch(() => undefined);
 }
 
 export function openSystemSettings() {

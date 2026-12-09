@@ -229,3 +229,11 @@ svg.ig { flex: none; }
 }
 .l-lang:hover { background: rgba(255,255,255,.1); }
 @media (max-width: 600px) { .l-lang { margin-left: auto; } }
+
+/* Web uygulamasına giden düğmeler */
+.l-store.l-play { background: var(--gold); color: #0A0F0C; border-color: var(--gold); text-decoration: none; }
+.l-store.l-play:hover { filter: brightness(1.06); }
+.l-lang.l-navplay { background: var(--gold); color: #0A0F0C; border-color: var(--gold); font-weight: 700; }
+.l-lang.l-navplay:hover { background: var(--gold); filter: brightness(1.06); }
+.l-lang.l-navplay + .l-lang { margin-left: 8px; }
+@media (max-width: 600px) { .l-lang.l-navplay + .l-lang { margin-left: 8px; } }

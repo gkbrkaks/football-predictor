@@ -1,7 +1,7 @@
-import * as SecureStore from 'expo-secure-store';
+import { storage } from '../utils/storage';
 
 /**
- * The signed-in session token. Kept in memory as well as in SecureStore: on some Android devices the
+ * The signed-in session token. Kept in memory as well as in the device store: on some Android devices the
  * keystore cannot write (e.g. data restored from a backup made with a key that no longer exists).
  * Then the user still signs in, the session only lasts until the app is closed.
  */
@@ -11,10 +11,10 @@ let memory: string | null | undefined; // undefined = not read yet
 export async function getSessionToken(): Promise<string | null> {
   if (memory !== undefined) return memory;
   try {
-    memory = await SecureStore.getItemAsync(KEY);
+    memory = await storage.getItem(KEY);
   } catch {
     // unreadable entry (broken key): drop it so the next write can succeed
-    await SecureStore.deleteItemAsync(KEY).catch(() => undefined);
+    await storage.deleteItem(KEY).catch(() => undefined);
     memory = null;
   }
   return memory;
@@ -24,12 +24,12 @@ export async function getSessionToken(): Promise<string | null> {
 export async function setSessionToken(token: string): Promise<boolean> {
   memory = token;
   try {
-    await SecureStore.setItemAsync(KEY, token);
+    await storage.setItem(KEY, token);
     return true;
   } catch {
     try {
-      await SecureStore.deleteItemAsync(KEY);
-      await SecureStore.setItemAsync(KEY, token);
+      await storage.deleteItem(KEY);
+      await storage.setItem(KEY, token);
       return true;
     } catch (e) {
       console.warn('[session] token kept in memory only', e);
@@ -40,5 +40,5 @@ export async function setSessionToken(token: string): Promise<boolean> {
 
 export async function clearSessionToken(): Promise<void> {
   memory = null;
-  await SecureStore.deleteItemAsync(KEY).catch(() => undefined);
+  await storage.deleteItem(KEY).catch(() => undefined);
 }

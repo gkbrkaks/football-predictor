@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, type TextInputInstance } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Button } from '../components/ui';
 import { AuthHero } from '../components/auth/AuthHero';
 import { AuthField } from '../components/auth/AuthField';

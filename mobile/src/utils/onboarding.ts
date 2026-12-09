@@ -1,4 +1,4 @@
-import * as SecureStore from 'expo-secure-store';
+import { storage } from './storage';
 
 /**
  * "Getting started" checklist state, per account and per device:
@@ -11,10 +11,10 @@ export type ChecklistState = 'active' | 'dismissed';
 const key = (userId: number) => `onboardingChecklist_${userId}`;
 
 export async function getChecklistState(userId: number): Promise<ChecklistState | null> {
-  const v = await SecureStore.getItemAsync(key(userId)).catch(() => null);
+  const v = await storage.getItem(key(userId)).catch(() => null);
   return v === 'active' || v === 'dismissed' ? v : null;
 }
 
 export async function setChecklistState(userId: number, state: ChecklistState): Promise<void> {
-  await SecureStore.setItemAsync(key(userId), state).catch(() => undefined);
+  await storage.setItem(key(userId), state).catch(() => undefined);
 }

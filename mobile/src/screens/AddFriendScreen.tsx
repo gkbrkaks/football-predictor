@@ -12,7 +12,7 @@ import { useTranslation } from '../i18n';
 import { extractError } from '../utils/errors';
 import { friendService } from '../services/friendService';
 import type { UserSearchResult } from '../types';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { TouchableOpacity } from 'react-native';
 import { profileService } from '../services/profileService';
 import { shareApp } from '../utils/shareApp';

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AppState, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { AppState, Platform, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTranslation } from '../i18n';
 import { spacing, useTheme } from '../theme';
 import { Card } from './ui';
@@ -62,7 +62,7 @@ export function NotificationSettingsCard() {
       <Text style={styles.hint}>{t('push.sectionHint')}</Text>
 
       {permission === 'unavailable' ? (
-        <Text style={styles.note}>{t('push.unavailable')}</Text>
+        <Text style={styles.note}>{t(Platform.OS === 'web' ? 'push.webNote' : 'push.unavailable')}</Text>
       ) : permission !== 'granted' ? (
         <View style={styles.offBox}>
           <Ionicons name="notifications-off-outline" size={18} color={colors.warning} />

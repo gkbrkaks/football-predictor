@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { radius, spacing, useTheme } from '../../theme';
 import { useTranslation } from '../../i18n';
 import type { HomeSummary, LeagueCardSummary, ProfileMe } from '../../types';
