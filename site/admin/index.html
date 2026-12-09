@@ -7,8 +7,9 @@
 <title>NinetyDuel Yönetim</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="stylesheet" href="/assets/style.css?v=7">
-<link rel="stylesheet" href="/admin/admin.css?v=3">
-<script src="/admin/admin.js?v=3" defer></script>
+<link rel="stylesheet" href="/admin/admin.css?v=4">
+<script src="/admin/qrcode.js?v=1" defer></script>
+<script src="/admin/admin.js?v=4" defer></script>
 </head>
 <body>
 <header class="top"><div class="in adm-top">
@@ -24,6 +25,30 @@
       <label>Şifre<input type="password" name="password" autocomplete="current-password" required></label>
       <button type="submit">Giriş yap</button>
       <p class="adm-error" id="login-error" role="alert"></p>
+    </form>
+  </section>
+
+  <section id="setup" hidden>
+    <h1>İki adımlı doğrulamayı kur</h1>
+    <p class="adm-muted">Bu sadece bir kez yapılır. Telefonunda Google Authenticator, Microsoft Authenticator ya da Authy gibi bir doğrulama uygulaması aç ve aşağıdaki QR kodunu okut.</p>
+    <img id="qr" class="adm-qr" alt="Doğrulama uygulaması için QR kodu" width="232" height="232">
+    <p class="adm-muted">QR okutamıyorsan uygulamada "Kurulum anahtarı gir" seçeneğine şu anahtarı yaz:</p>
+    <p><code id="secret" class="adm-secret"></code></p>
+    <form id="setup-form" class="adm-form">
+      <label>Uygulamadaki 6 haneli kod<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required></label>
+      <button type="submit">Doğrula ve kurulumu bitir</button>
+      <p class="adm-error" id="setup-error" role="alert"></p>
+    </form>
+  </section>
+
+  <section id="code" hidden>
+    <h1>Doğrulama kodu</h1>
+    <p class="adm-muted">Doğrulama uygulamasındaki NinetyDuel Admin kodunu yaz. Oturum 1 saat açık kalır.</p>
+    <form id="code-form" class="adm-form">
+      <label>6 haneli kod<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required></label>
+      <button type="submit">Giriş yap</button>
+      <button type="button" class="adm-link" id="code-cancel">Vazgeç</button>
+      <p class="adm-error" id="code-error" role="alert"></p>
     </form>
   </section>
 
@@ -89,6 +114,10 @@
 
     <h2>En kalabalık ligler</h2>
     <div class="adm-scroll"><table id="t-leagues"></table></div>
+
+    <h2>Son yönetici girişleri</h2>
+    <p class="adm-muted">Yönetici sayfasına yapılan girişler ve hatalı kod denemeleri. Tanımadığın bir IP görürsen şifreni değiştir.</p>
+    <div class="adm-scroll"><table id="t-access"></table></div>
 
     <h2>Veri sağlayıcı (API-Football)</h2>
     <div class="adm-tiles" id="tiles-api"></div>

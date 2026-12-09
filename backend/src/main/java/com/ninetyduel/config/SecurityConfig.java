@@ -81,6 +81,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/internal/**").hasRole(InternalApiKeyFilter.ROLE)
                         // store server-to-server notifications (verified inside the handlers)
                         .requestMatchers(HttpMethod.POST, "/api/store/apple/notifications", "/api/store/google/notifications").permitAll()
+                        // admin data: checked by the one-hour admin token inside the controller
+                        .requestMatchers(HttpMethod.GET, "/api/admin/stats", "/api/admin/users").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/demo/status").permitAll()
                         .requestMatchers("/api/demo/**").hasRole(InternalApiKeyFilter.ROLE)
                         .requestMatchers(HttpMethod.GET, "/api/matches/**").permitAll()
@@ -105,7 +107,7 @@ public class SecurityConfig {
                 .map(String::trim).filter(s -> !s.isEmpty()).toList());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Accept-Language",
-                com.ninetyduel.i18n.Languages.HEADER));
+                com.ninetyduel.i18n.Languages.HEADER, com.ninetyduel.admin.AdminController.TOKEN_HEADER));
         config.setAllowCredentials(false);
         config.setMaxAge(Duration.ofHours(1));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

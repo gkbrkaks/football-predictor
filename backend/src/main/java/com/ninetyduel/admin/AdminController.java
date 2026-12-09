@@ -1,58 +1,69 @@
 package com.ninetyduel.admin;
 
 import com.ninetyduel.exception.ApiException;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
-import java.util.Arrays;
-import java.util.Locale;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
- * Read-only usage numbers for the owner. Only the e-mails in {@code app.admin.emails} get an answer;
- * everybody else sees 404, so the endpoint does not reveal that it exists.
+ * Admin page API. Step 1: the normal app login (Bearer token) of an allow-listed e-mail opens
+ * {@code /session/*}. Step 2: a valid authenticator code returns a one-hour admin token, sent as
+ * {@code X-Admin-Token}; only that token opens the data endpoints. Non-admins get 404.
  */
 @RestController
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor
 public class AdminController {
 
-    private final AdminStatsService statsService;
+    public static final String TOKEN_HEADER = "X-Admin-Token";
 
-    @Value("${app.admin.emails:}")
-    private String adminEmails;
+    private final AdminStatsService statsService;
+    private final AdminSecurityService security;
+
+    @GetMapping("/session/status")
+    public Map<String, Object> status(@AuthenticationPrincipal UserDetails user) {
+        String email = requireAdminUser(user);
+        return Map.of("enrolled", security.isEnrolled(email));
+    }
+
+    @PostMapping("/session/setup")
+    public Map<String, String> setup(@AuthenticationPrincipal UserDetails user, HttpServletRequest request) {
+        return security.setup(requireAdminUser(user), request);
+    }
+
+    @PostMapping("/session")
+    public Map<String, Object> start(@AuthenticationPrincipal UserDetails user,
+                                     @RequestBody Map<String, String> body, HttpServletRequest request) {
+        return security.startSession(requireAdminUser(user), body.get("code"), request);
+    }
 
     @GetMapping("/stats")
-    public Map<String, Object> stats(@AuthenticationPrincipal UserDetails user) {
-        requireAdmin(user);
-        return statsService.stats();
+    public Map<String, Object> stats(@RequestHeader(value = TOKEN_HEADER, required = false) String token) {
+        security.requireAdminToken(token);
+        Map<String, Object> out = statsService.stats();
+        out.put("adminAccess", security.recentAccess());
+        return out;
     }
 
     @GetMapping("/users")
-    public java.util.List<Map<String, Object>> users(@AuthenticationPrincipal UserDetails user,
-                                                     @org.springframework.web.bind.annotation.RequestParam("q") String q) {
-        requireAdmin(user);
+    public List<Map<String, Object>> users(@RequestHeader(value = TOKEN_HEADER, required = false) String token,
+                                           @RequestParam("q") String q) {
+        security.requireAdminToken(token);
         if (q == null || q.trim().length() < 2) {
             throw new ApiException("En az 2 karakter yaz.", HttpStatus.BAD_REQUEST);
         }
         return statsService.searchUsers(q);
     }
 
-    void requireAdmin(UserDetails user) {
-        Set<String> allowed = Arrays.stream(adminEmails.split(","))
-                .map(e -> e.trim().toLowerCase(Locale.ROOT))
-                .filter(e -> !e.isEmpty())
-                .collect(Collectors.toSet());
-        if (user == null || !allowed.contains(user.getUsername().toLowerCase(Locale.ROOT))) {
-            throw new ApiException("Not found", HttpStatus.NOT_FOUND);
-        }
+    private String requireAdminUser(UserDetails user) {
+        String email = user == null ? null : user.getUsername();
+        security.requireAdmin(email);
+        return email;
     }
 }

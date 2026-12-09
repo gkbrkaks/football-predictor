@@ -4,7 +4,8 @@
   if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
     API = (new URLSearchParams(location.search).get('api')) || 'http://127.0.0.1:8080/api';
   }
-  var KEY = 'nd_admin_token';
+  var KEY = 'nd_admin_session';   // the one-hour admin token, never the 30-day app token
+  var appToken = null;            // app login token: kept in memory only, dropped after the code step
   var $ = function (id) { return document.getElementById(id); };
 
   function getToken() { try { return sessionStorage.getItem(KEY); } catch (e) { return null; } }
@@ -21,6 +22,8 @@
 
   function show(which) {
     $('login').hidden = which !== 'login';
+    $('setup').hidden = which !== 'setup';
+    $('code').hidden = which !== 'code';
     $('dash').hidden = which !== 'dash';
     $('logout').hidden = which !== 'dash';
   }
@@ -88,6 +91,14 @@
     p[0] = STATUS[p[0]] || ENDED[p[0]] || p[0];
     if (p[1]) p[1] = plan(p[1]);
     return p.join(' · ');
+  }
+  var EVENTS = { LOGIN: 'Giriş', BAD_CODE: 'Hatalı kod', LOCKED: 'Kilitli (çok fazla hatalı kod)', SETUP: 'Kurulum başlatıldı' };
+  function device(ua) {
+    if (!ua) return '–';
+    var os = /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'Mac'
+      : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : '';
+    var br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : '';
+    return [br, os].filter(Boolean).join(' · ') || ua.slice(0, 40);
   }
   function nameCell(td, r) {
     td.textContent = r.username;
@@ -161,20 +172,27 @@
       ['Tutma oranı', 'won', true, function (td, r) { td.textContent = r.decided > 0 ? pct(r.won, r.decided) : '–'; }]
     ], d.markets, 'Son 30 günde seçim yok.');
 
-    var api = d.apiFootball || {};
-    if (!api.configured) {
-      tiles('tiles-api', [['sağlayıcı', String(api.provider || '–')]]);
+    table('t-access', [
+      ['Zaman', 'at'],
+      ['Olay', 'event', false, function (td, r) { td.textContent = EVENTS[r.event] || r.event; }],
+      ['IP', 'ip'],
+      ['Cihaz', 'user_agent', false, function (td, r) { td.textContent = device(r.user_agent); }]
+    ], d.adminAccess || [], 'Henüz kayıt yok.');
+
+    var af = d.apiFootball || {};
+    if (!af.configured) {
+      tiles('tiles-api', [['sağlayıcı', String(af.provider || '–')]]);
       $('api-note').textContent = 'API-Football anahtarı tanımlı değil ya da başka bir sağlayıcı kullanılıyor.';
-    } else if (api.error) {
+    } else if (af.error) {
       tiles('tiles-api', []);
-      $('api-note').textContent = api.error + '. Birkaç dakika sonra tekrar dene.';
+      $('api-note').textContent = af.error + '. Birkaç dakika sonra tekrar dene.';
     } else {
       tiles('tiles-api', [
-        ['bugün kullanılan istek', api.current, pct(api.current, api.limit) + ' günlük limitin'],
-        ['günlük limit', api.limit],
-        ['kalan', Math.max(0, api.limit - api.current)]
+        ['bugün kullanılan istek', af.current, pct(af.current, af.limit) + ' günlük limitin'],
+        ['günlük limit', af.limit],
+        ['kalan', Math.max(0, af.limit - af.current)]
       ]);
-      $('api-note').textContent = (api.plan ? 'Plan: ' + api.plan : '') + (api.end ? ' · bitiş: ' + api.end.slice(0, 10) : '') +
+      $('api-note').textContent = (af.plan ? 'Plan: ' + af.plan : '') + (af.end ? ' · bitiş: ' + af.end.slice(0, 10) : '') +
         ' · Sayaç API-Football tarafında UTC gece yarısı sıfırlanır (Türkiye saatiyle 03:00). Birkaç dakikada bir güncellenir.';
     }
 
@@ -231,21 +249,56 @@
     $('updated').textContent = 'Güncellendi: ' + new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) + ' · Günler Türkiye saatine göre.';
   }
 
+
+  // Calls made with the app login token during the two-step sign-in.
+  function api(method, path, body) {
+    var h = { Authorization: 'Bearer ' + appToken, 'X-App-Language': 'tr' };
+    if (body) h['Content-Type'] = 'application/json';
+    return fetch(API + path, { method: method, headers: h, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (r.status === 404 || r.status === 403) throw new Error('Bu hesap yönetici değil.');
+          if (!r.ok) throw new Error(j.error || ('Sunucu hatası (' + r.status + ').'));
+          return j;
+        });
+      });
+  }
+
+  function submitCode(form, errorId) {
+    var btn = form.querySelector('button[type=submit]');
+    $(errorId).textContent = '';
+    btn.disabled = true;
+    api('POST', '/admin/session', { code: form.code.value.replace(/\s/g, '') })
+      .then(function (d) {
+        setToken(d.adminToken);
+        appToken = null;
+        form.code.value = '';
+        load();
+      })
+      .catch(function (e) {
+        $(errorId).textContent = e.message || 'Sunucuya bağlanılamadı.';
+        if (/yönetici değil|Oturum geçersiz/.test(e.message)) { appToken = null; show('login'); }
+      })
+      .then(function () { btn.disabled = false; });
+  }
+
   function load() {
     var token = getToken();
     if (!token) { show('login'); return; }
     $('dash-error').textContent = '';
     $('refresh').disabled = true;
-    fetch(API + '/admin/stats', { headers: { Authorization: 'Bearer ' + token, 'X-App-Language': 'tr' } })
+    fetch(API + '/admin/stats', { headers: { 'X-Admin-Token': token, 'X-App-Language': 'tr' } })
       .then(function (r) {
-        if (r.status === 401) { setToken(null); show('login'); throw new Error('Oturum süresi doldu, tekrar giriş yap.'); }
-        if (r.status === 404 || r.status === 403) { setToken(null); show('login'); throw new Error('Bu hesap yönetici değil.'); }
+        if (r.status === 401 || r.status === 403 || r.status === 404) {
+          setToken(null); show('login'); throw new Error('Yönetici oturumunun süresi doldu. Tekrar giriş yap.');
+        }
         if (!r.ok) throw new Error('Sunucu hatası (' + r.status + ').');
         return r.json();
       })
       .then(function (d) { show('dash'); render(d); })
       .catch(function (e) {
         var target = $('login').hidden ? $('dash-error') : $('login-error');
+        if (!$('login').hidden) $('dash-error').textContent = '';
         target.textContent = e.message || 'Sunucuya bağlanılamadı.';
       })
       .then(function () { $('refresh').disabled = false; });
@@ -267,21 +320,33 @@
         if (!r.ok) throw new Error('Sunucu hatası (' + r.status + ').');
         return r.json();
       }).then(function (d) {
-        setToken(d.token);
+        appToken = d.token;
         f.password.value = '';
         $('who').textContent = d.user && d.user.username ? d.user.username : '';
-        load();
+        return api('GET', '/admin/session/status');
+      }).then(function (st) {
+        if (st.enrolled) { show('code'); $('code-form').code.focus(); return; }
+        return api('POST', '/admin/session/setup').then(function (s) {
+          var qr = qrcode(0, 'M'); qr.addData(s.uri); qr.make();
+          $('qr').src = qr.createDataURL(6, 2);
+          $('secret').textContent = s.secret.replace(/(.{4})/g, '$1 ').trim();
+          show('setup'); $('setup-form').code.focus();
+        });
       }).catch(function (e) {
+        appToken = null;
         $('login-error').textContent = e.message || 'Sunucuya bağlanılamadı.';
       }).then(function () { btn.disabled = false; });
     });
     $('refresh').addEventListener('click', load);
+    $('setup-form').addEventListener('submit', function (ev) { ev.preventDefault(); submitCode(ev.target, 'setup-error'); });
+    $('code-form').addEventListener('submit', function (ev) { ev.preventDefault(); submitCode(ev.target, 'code-error'); });
+    $('code-cancel').addEventListener('click', function () { appToken = null; $('who').textContent = ''; show('login'); });
     $('search-form').addEventListener('submit', function (ev) {
       ev.preventDefault();
       var q = ev.target.q.value.trim(), box = $('search-results');
       box.textContent = '';
       if (q.length < 2) { box.appendChild(el('p', null, 'En az 2 karakter yaz.')); return; }
-      fetch(API + '/admin/users?q=' + encodeURIComponent(q), { headers: { Authorization: 'Bearer ' + getToken() } })
+      fetch(API + '/admin/users?q=' + encodeURIComponent(q), { headers: { 'X-Admin-Token': getToken() } })
         .then(function (r) { if (!r.ok) throw new Error('Arama yapılamadı (' + r.status + ').'); return r.json(); })
         .then(function (users) {
           if (!users.length) { box.appendChild(el('p', null, 'Eşleşen kullanıcı yok.')); return; }
@@ -306,7 +371,7 @@
         })
         .catch(function (e) { box.appendChild(el('p', null, e.message)); });
     });
-    $('logout').addEventListener('click', function () { setToken(null); $('who').textContent = ''; show('login'); });
+    $('logout').addEventListener('click', function () { setToken(null); appToken = null; $('who').textContent = ''; show('login'); });
     load();
   });
 })();
