@@ -17,4 +17,17 @@ rm -f "$OUT/metadata.json"
 sed -i.bak -e 's/<html lang="en">/<html lang="tr">/' \
   -e 's#<title>NinetyDuel</title>#<title>NinetyDuel</title>\n    <meta name="robots" content="noindex" />#' "$OUT/index.html"
 rm -f "$OUT/index.html.bak"
+# Cloudflare, dosya yolundaki "@" işaretini %40'a çevirip sonsuz yönlendirmeye giriyor:
+# node_modules/@paket klasörlerini node_modules/_paket yap ve JS'teki yolları güncelle.
+for d in "$OUT"/assets/node_modules/@*; do [ -d "$d" ] && mv "$d" "$(dirname "$d")/_$(basename "$d" | cut -c2-)"; done
+find "$OUT/assets" -name '*@[0-9]x.*' -delete
+for js in "$OUT"/_expo/static/js/web/*.js; do sed -i.bak 's#/assets/node_modules/@#/assets/node_modules/_#g' "$js" && rm -f "$js.bak"; done
+# İçerik değiştiği için dosya adlarını yeni içeriğe göre yeniden üret (uzun önbellek sorunu olmasın)
+for js in "$OUT"/_expo/static/js/web/*.js; do
+  old=$(basename "$js"); new="${old%-*}-$(md5sum "$js" | cut -c1-32).js"
+  [ "$old" = "$new" ] && continue
+  mv "$js" "$(dirname "$js")/$new"
+  grep -rl "$old" "$OUT/index.html" "$OUT"/_expo/static/js/web/*.js | xargs sed -i.bak "s#$old#$new#g"
+  find "$OUT" -name '*.bak' -delete
+done
 echo "Web build hazır: site/app"
