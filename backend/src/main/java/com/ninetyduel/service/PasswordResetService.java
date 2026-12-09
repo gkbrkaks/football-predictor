@@ -26,6 +26,17 @@ import java.util.Optional;
 @Slf4j
 public class PasswordResetService {
 
+    /** Turkish reset e-mail; i18n/server-messages.json has it in the other app languages. */
+    private static final String RESET_MAIL_TR = """
+            Merhaba %s,
+
+            NinetyDuel şifreni sıfırlamak için kodun:
+
+                %s
+
+            Kod 15 dakika geçerlidir. Bu isteği sen yapmadıysan bu e-postayı yok sayabilirsin; şifren değişmez.
+            """;
+
     public static final String INVALID_CODE = "INVALID_RESET_CODE";
     static final Duration CODE_TTL = Duration.ofMinutes(15);
     static final Duration RESEND_AFTER = Duration.ofSeconds(60);
@@ -81,7 +92,15 @@ public class PasswordResetService {
                 .createdAt(now)
                 .build());
 
-        boolean sent = mailService.send(user.getEmail(), "Şifre sıfırlama kodun: " + code, """
+        String language = com.ninetyduel.i18n.Languages.currentRequest();
+        if (language == null) {
+            language = user.getLanguage();
+        }
+        boolean sent = language != null
+                ? mailService.send(user.getEmail(),
+                        com.ninetyduel.i18n.ServerMessages.translate(language, "Şifre sıfırlama kodun: " + code),
+                        com.ninetyduel.i18n.ServerMessages.translate(language, RESET_MAIL_TR.formatted(user.getUsername(), code)))
+                : mailService.send(user.getEmail(), "Şifre sıfırlama kodun: " + code, """
                 Merhaba %s,
 
                 NinetyDuel şifreni sıfırlamak için kodun:

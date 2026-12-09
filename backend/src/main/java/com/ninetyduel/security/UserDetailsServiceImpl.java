@@ -28,7 +28,8 @@ public class UserDetailsServiceImpl implements UserDetailsService {
                 user.getEmail(),
                 user.getPasswordHash(),
                 List.of(new SimpleGrantedAuthority("ROLE_USER")),
-                user.getTokensValidAfter()
+                user.getTokensValidAfter(),
+                user.getLanguage()
         );
     }
 }

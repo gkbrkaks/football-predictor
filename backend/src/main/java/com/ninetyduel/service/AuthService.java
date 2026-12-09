@@ -63,6 +63,7 @@ public class AuthService {
                 .league(league)
                 .publicUserCode(publicUserCodeService.generateUniqueCode())
                 .displayName(request.getUsername())
+                .language(com.ninetyduel.i18n.Languages.currentRequest())
                 .searchableByCode(true)
                 .credits(CreditService.DEFAULT_MAX_CREDITS)
                 .maxCredits(CreditService.DEFAULT_MAX_CREDITS)

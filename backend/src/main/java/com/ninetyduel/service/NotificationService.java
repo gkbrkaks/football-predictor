@@ -25,6 +25,9 @@ public class NotificationService {
     @Transactional
     public Notification notify(User user, NotificationType type, String title, String body,
                                String dataJson, Long relatedEntityId) {
+        // written in the receiver's app language (the texts are Turkish in the code)
+        title = com.ninetyduel.i18n.ServerMessages.translate(user.getLanguage(), title);
+        body = com.ninetyduel.i18n.ServerMessages.translate(user.getLanguage(), body);
         Notification saved = notificationRepository.save(Notification.builder()
                 .user(user)
                 .type(type)

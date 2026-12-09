@@ -23,6 +23,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final UserDetailsService userDetailsService;
+    private final com.ninetyduel.repository.UserRepository userRepository;
 
     @Override
     protected void doFilterInternal(
@@ -48,6 +49,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                             new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authToken);
+                    rememberLanguage(request, userDetails);
                 }
             }
         } catch (UsernameNotFoundException | io.jsonwebtoken.JwtException ex) {
@@ -56,5 +58,19 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    /** Keeps the user's app language up to date so notifications and e-mails are written in it. */
+    private void rememberLanguage(HttpServletRequest request, UserDetails userDetails) {
+        String language = com.ninetyduel.i18n.Languages.fromRequest(request);
+        if (language == null || !(userDetails instanceof AppUserDetails details)
+                || language.equals(details.getLanguage())) {
+            return;
+        }
+        try {
+            userRepository.updateLanguage(details.getUsername(), language);
+        } catch (RuntimeException ex) {
+            logger.warn("Could not save the app language", ex);
+        }
     }
 }

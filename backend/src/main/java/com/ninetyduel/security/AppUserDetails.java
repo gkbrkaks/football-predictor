@@ -10,11 +10,17 @@ import java.util.Collection;
 public class AppUserDetails extends User {
 
     private final Instant tokensValidAfter;
+    private final String language;
 
     public AppUserDetails(String username, String password, Collection<? extends GrantedAuthority> authorities,
-                          Instant tokensValidAfter) {
+                          Instant tokensValidAfter, String language) {
         super(username, password, authorities);
         this.tokensValidAfter = tokensValidAfter;
+        this.language = language;
+    }
+
+    public String getLanguage() {
+        return language;
     }
 
     public Instant getTokensValidAfter() {

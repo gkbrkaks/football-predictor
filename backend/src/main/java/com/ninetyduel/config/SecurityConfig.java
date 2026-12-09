@@ -104,7 +104,8 @@ public class SecurityConfig {
         config.setAllowedOrigins(Arrays.stream(corsAllowedOrigins.split(","))
                 .map(String::trim).filter(s -> !s.isEmpty()).toList());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Accept-Language"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Accept-Language",
+                com.ninetyduel.i18n.Languages.HEADER));
         config.setAllowCredentials(false);
         config.setMaxAge(Duration.ofHours(1));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

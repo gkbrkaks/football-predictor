@@ -12,6 +12,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
     java.util.Optional<User> findByStoreAccountToken(java.util.UUID storeAccountToken);
 
     Optional<User> findByEmail(String email);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.transaction.annotation.Transactional
+    @Query("update User u set u.language = :language where u.email = :email")
+    int updateLanguage(@Param("email") String email, @Param("language") String language);
     Optional<User> findFirstByEmailIgnoreCase(String email);
     boolean existsByEmail(String email);
     boolean existsByEmailIgnoreCase(String email);

@@ -70,6 +70,10 @@ public class User {
     @Column(name = "display_name", length = 100)
     private String displayName;
 
+    /** App language (tr, en, de, ...); notifications and e-mails use it. Null: Turkish. */
+    @Column(name = "language", length = 8)
+    private String language;
+
     /** Push notification preferences (categories in {@link com.ninetyduel.service.push.PushCategory}). */
     @Builder.Default
     @Column(name = "push_coupons", nullable = false)
