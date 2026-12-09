@@ -1,3 +1,5 @@
+import { translate } from '../i18n/LocaleContext';
+import { getCurrentLocale } from '../i18n/languages';
 import type { OddsMarketGroup, OddsOption } from '../types';
 
 export type MarketFilter = 'all' | 'ms' | 'goals' | 'half' | 'handicap';
@@ -21,64 +23,58 @@ export interface OddsPair {
   right?: OddsOption;
 }
 
-const FILTER_LABELS: Record<MarketFilter, string> = {
-  all: 'Tümü',
-  ms: 'MS',
-  goals: 'Gol',
-  half: 'Yarılar',
-  handicap: 'Handikap',
-};
-
 export function getFilterLabel(filter: MarketFilter): string {
-  return FILTER_LABELS[filter];
+  return translate(`markets.filters.${filter}`);
 }
+
+const marketName = (key: string) => translate(`markets.names.${key}`);
 
 export const MARKET_FILTERS: MarketFilter[] = ['all', 'ms', 'goals', 'half', 'handicap'];
 
-/** Turkish names of the API-Football markets the game offers (keys are lower case). */
-const MARKET_NAMES: Record<string, string> = {
-  'home/away': 'Beraberlikte İade',
-  'handicap result': 'Handikaplı Maç Sonucu',
-  'goal line': 'Gol Çizgisi (Asya Alt/Üst)',
-  'total - home': 'Ev Sahibi Gol Alt/Üst',
-  'total - away': 'Deplasman Gol Alt/Üst',
-  'odd/even': 'Toplam Gol Tek/Çift',
-  'home odd/even': 'Ev Sahibi Gol Tek/Çift',
-  'away odd/even': 'Deplasman Gol Tek/Çift',
-  'exact goals number': 'Toplam Gol Sayısı',
-  'number of goals in match': 'Gol Aralığı',
-  'home team exact goals number': 'Ev Sahibi Gol Sayısı',
-  'away team exact goals number': 'Deplasman Gol Sayısı',
-  'clean sheet - home': 'Ev Sahibi Gol Yemez',
-  'clean sheet - away': 'Deplasman Gol Yemez',
-  'win to nil': 'Gol Yemeden Kazanır',
-  'results/both teams score': 'Maç Sonucu & Karşılıklı Gol',
-  'result/total goals': 'Maç Sonucu & Alt/Üst',
-  'total goals/both teams to score': 'Alt/Üst & Karşılıklı Gol',
-  'winning margin': 'Galibiyet Farkı',
-  'first half winner': 'İlk Yarı Sonucu',
-  'second half winner': 'İkinci Yarı Sonucu',
-  'double chance - first half': 'İlk Yarı Çifte Şans',
-  'goals over/under first half': 'İlk Yarı Gol Alt/Üst',
-  'goal line (1st half)': 'İlk Yarı Gol Çizgisi (Asya Alt/Üst)',
-  'goals over/under - second half': 'İkinci Yarı Gol Alt/Üst',
-  'both teams score - first half': 'İlk Yarı Karşılıklı Gol',
-  'both teams to score - second half': 'İkinci Yarı Karşılıklı Gol',
-  'correct score - first half': 'İlk Yarı Skoru',
-  'asian handicap first half': 'İlk Yarı Handikap',
-  'handicap result - first half': 'İlk Yarı Handikaplı Sonuç',
-  'odd/even - first half': 'İlk Yarı Tek/Çift',
-  'odd/even - second half': 'İkinci Yarı Tek/Çift',
-  'exact goals number - first half': 'İlk Yarı Gol Sayısı',
-  'second half exact goals number': 'İkinci Yarı Gol Sayısı',
-  rtg_h1: 'İlk Yarı Sonucu & Alt/Üst',
-  'ht/ft double': 'İlk Yarı / Maç Sonucu',
-  'win both halves': 'İki Yarıyı da Kazanır',
-  'to win either half': 'Yarılardan Birini Kazanır',
-  'to score in both halves by teams': 'İki Yarıda da Gol Atar',
-  'highest scoring half': 'En Çok Gol Olan Yarı',
-  'home highest scoring half': 'Ev Sahibinin En Golcü Yarısı',
-  'away highest scoring half': 'Deplasmanın En Golcü Yarısı',
+/** Translation keys (markets.names.*) of the API-Football markets the game offers (keys are lower case). */
+const MARKET_KEYS: Record<string, string> = {
+  'home/away': 'drawNoBet',
+  'handicap result': 'handicapResult',
+  'goal line': 'goalLine',
+  'total - home': 'homeOverUnder',
+  'total - away': 'awayOverUnder',
+  'odd/even': 'oddEven',
+  'home odd/even': 'homeOddEven',
+  'away odd/even': 'awayOddEven',
+  'exact goals number': 'exactGoals',
+  'number of goals in match': 'goalRange',
+  'home team exact goals number': 'homeExactGoals',
+  'away team exact goals number': 'awayExactGoals',
+  'clean sheet - home': 'cleanSheetHome',
+  'clean sheet - away': 'cleanSheetAway',
+  'win to nil': 'winToNil',
+  'results/both teams score': 'resultBtts',
+  'result/total goals': 'resultOverUnder',
+  'total goals/both teams to score': 'overUnderBtts',
+  'winning margin': 'winningMargin',
+  'first half winner': 'firstHalfWinner',
+  'second half winner': 'secondHalfWinner',
+  'double chance - first half': 'firstHalfDoubleChance',
+  'goals over/under first half': 'firstHalfOverUnder',
+  'goal line (1st half)': 'firstHalfGoalLine',
+  'goals over/under - second half': 'secondHalfOverUnder',
+  'both teams score - first half': 'firstHalfBtts',
+  'both teams to score - second half': 'secondHalfBtts',
+  'correct score - first half': 'firstHalfCorrectScore',
+  'asian handicap first half': 'firstHalfHandicap',
+  'handicap result - first half': 'firstHalfHandicapResult',
+  'odd/even - first half': 'firstHalfOddEven',
+  'odd/even - second half': 'secondHalfOddEven',
+  'exact goals number - first half': 'firstHalfExactGoals',
+  'second half exact goals number': 'secondHalfExactGoals',
+  'rtg_h1': 'firstHalfResultOverUnder',
+  'ht/ft double': 'htFt',
+  'win both halves': 'winBothHalves',
+  'to win either half': 'winEitherHalf',
+  'to score in both halves by teams': 'scoreBothHalves',
+  'highest scoring half': 'highestScoringHalf',
+  'home highest scoring half': 'homeHighestScoringHalf',
+  'away highest scoring half': 'awayHighestScoringHalf',
 };
 
 /** Half-based markets (first/second half, HT/FT, ...): the "Yarılar" filter. */
@@ -122,24 +118,24 @@ export function marketCategory(marketName: string): MarketFilter {
   return 'all';
 }
 
-export function displayMarketName(marketName: string): string {
-  const n = normalizeMarket(marketName);
-  if (MARKET_NAMES[n]) return MARKET_NAMES[n];
-  if (n === 'ml' || n.includes('match result') || n === 'match winner') return 'Maç Sonucu';
-  if (n === 'double chance') return 'Çifte Şans';
-  if (n === 'correct score' || n === 'exact score') return 'Doğru Skor';
-  if (n.includes('both teams') || n.includes('btts')) return 'Karşılıklı Gol';
-  if (n.includes('asian handicap') || n.includes('spread')) return 'Handikap';
-  if (n === 'goals over/under' || n === 'totals') return 'Toplam Gol Alt/Üst';
+export function displayMarketName(name: string): string {
+  const n = normalizeMarket(name);
+  if (MARKET_KEYS[n]) return marketName(MARKET_KEYS[n]);
+  if (n === 'ml' || n.includes('match result') || n === 'match winner') return marketName('matchWinner');
+  if (n === 'double chance') return marketName('doubleChance');
+  if (n === 'correct score' || n === 'exact score') return marketName('correctScore');
+  if (n.includes('both teams') || n.includes('btts')) return marketName('btts');
+  if (n.includes('asian handicap') || n.includes('spread')) return marketName('handicap');
+  if (n === 'goals over/under' || n === 'totals') return marketName('overUnder');
   if (n.includes('over') || n.includes('under') || n.includes('total')) {
     if (n.includes('first') || n.includes('1st') || n.includes('half')) {
-      return 'İlk Yarı Gol Alt/Üst';
+      return marketName('firstHalfOverUnder');
     }
-    if (n.includes('home')) return 'Ev Sahibi Gol Alt/Üst';
-    if (n.includes('away')) return 'Deplasman Gol Alt/Üst';
-    return 'Toplam Gol Alt/Üst';
+    if (n.includes('home')) return marketName('homeOverUnder');
+    if (n.includes('away')) return marketName('awayOverUnder');
+    return marketName('overUnder');
   }
-  return marketName;
+  return name;
 }
 
 function pickBestOptions(options: OddsOption[]): OddsOption[] {
@@ -240,19 +236,44 @@ function buildPairs(options: OddsOption[]): OddsPair[] {
   );
 }
 
+/** Server labels are Turkish ("2,5 Üst & KG Var", "1. Yarı", "3 gol"): swap the words for the app language. */
+const LABEL_WORDS: [RegExp, string][] = [
+  [/KG Var/g, 'bttsYes'],
+  [/KG Yok/g, 'bttsNo'],
+  [/Gollü beraberlik/g, 'scoreDraw'],
+  [/0-0 beraberlik/g, 'noScoreDraw'],
+  [/1\. Yarı/g, 'firstHalf'],
+  [/2\. Yarı/g, 'secondHalf'],
+  [/Üst/g, 'over'],
+  [/\bAlt\b/g, 'under'],
+  [/\bEvet\b/g, 'yes'],
+  [/Hayır/g, 'no'],
+  [/\bTek\b/g, 'odd'],
+  [/Çift/g, 'even'],
+  [/Eşit/g, 'equal'],
+  [/ gol\b/g, 'goalsSuffix'],
+  [/ fark\b/g, 'marginSuffix'],
+];
+
+function localizeProviderLabel(label: string): string {
+  if (getCurrentLocale() === 'tr') return label;
+  return LABEL_WORDS.reduce((text, [pattern, key]) => text.replace(pattern, translate(`markets.short.${key}`)), label);
+}
+
 export function shortOutcomeLabel(marketName: string, option: OddsOption): string {
   const n = normalizeMarket(marketName);
   if (n === 'ml' || n.includes('match result') || n.includes('1x2')) {
-    if (option.outcome === 'home') return 'MS 1';
-    if (option.outcome === 'draw') return 'MS X';
-    if (option.outcome === 'away') return 'MS 2';
+    const ft = translate('markets.short.fullTime');
+    if (option.outcome === 'home') return `${ft} 1`;
+    if (option.outcome === 'draw') return `${ft} X`;
+    if (option.outcome === 'away') return `${ft} 2`;
   }
   if (n.includes('both teams') || n.includes('btts')) {
-    if (option.outcome === 'yes') return 'KG Var';
-    if (option.outcome === 'no') return 'KG Yok';
+    if (option.outcome === 'yes') return translate('markets.short.bttsYes');
+    if (option.outcome === 'no') return translate('markets.short.bttsNo');
   }
-  if (option.outcome === 'over') return `${formatLine(option.lineValue)} Üst`;
-  if (option.outcome === 'under') return `${formatLine(option.lineValue)} Alt`;
+  if (option.outcome === 'over') return `${formatLine(option.lineValue)} ${translate('markets.short.over')}`;
+  if (option.outcome === 'under') return `${formatLine(option.lineValue)} ${translate('markets.short.under')}`;
   if (option.outcome === '1x') return '1X';
   if (option.outcome === '12') return '12';
   if (option.outcome === 'x2') return 'X2';
@@ -267,7 +288,7 @@ export function shortOutcomeLabel(marketName: string, option: OddsOption): strin
   if (option.outcome === 'draw') return 'X';
   if (/^\d+-\d+$/.test(option.outcome)) return option.outcome;
   // provider labels look like "Evet @ 1.72": never repeat the price next to the price
-  return option.label.replace(/\s*@\s*[\d.]+$/, '');
+  return localizeProviderLabel(option.label.replace(/\s*@\s*[\d.]+$/, ''));
 }
 
 /**

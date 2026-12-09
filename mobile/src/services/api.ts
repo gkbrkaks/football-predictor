@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getCurrentLocale } from '../i18n/languages';
 import { clearSessionToken, getSessionToken } from './session';
 import { API_BASE } from '../config';
 
@@ -20,6 +21,8 @@ api.interceptors.request.use(async (config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  // server texts (errors, notifications, e-mails) in the app's language
+  config.headers['X-App-Language'] = getCurrentLocale();
   return config;
 });
 

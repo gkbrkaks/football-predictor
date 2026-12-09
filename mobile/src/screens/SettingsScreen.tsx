@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useTranslation, type Locale } from '../i18n';
+import { LANGUAGES, useTranslation } from '../i18n';
 import { spacing, useTheme, type ThemePreference } from '../theme';
 import { Card, SegmentedControl } from '../components/ui';
 import { NotificationSettingsCard } from '../components/NotificationSettingsCard';
@@ -40,14 +40,25 @@ export function SettingsScreen() {
       <Card style={styles.card}>
         <Text style={styles.sectionTitle}>{t('settings.language')}</Text>
         <Text style={styles.hint}>{t('settings.languageHint')}</Text>
-        <SegmentedControl<Locale>
-          options={[
-            { key: 'tr', label: t('settings.languageTr') },
-            { key: 'en', label: t('settings.languageEn') },
-          ]}
-          value={locale}
-          onChange={setLocale}
-        />
+        <View style={styles.langGrid}>
+          {LANGUAGES.map((lang) => {
+            const selected = lang.code === locale;
+            return (
+              <TouchableOpacity
+                key={lang.code}
+                style={[styles.langItem, selected && styles.langItemSelected]}
+                onPress={() => setLocale(lang.code)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+              >
+                <Text style={[styles.langText, selected && styles.langTextSelected]} numberOfLines={1}>
+                  {lang.name}
+                </Text>
+                {selected ? <Ionicons name="checkmark-circle" size={18} color={colors.primary} /> : null}
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       </Card>
 
       <Card style={styles.card}>
@@ -86,6 +97,24 @@ function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
     dangerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
     aboutText: { flex: 1, color: colors.text, fontWeight: '700', fontSize: 15 },
     dangerText: { flex: 1, color: colors.danger, fontWeight: '700', fontSize: 15 },
+    langGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+    langItem: {
+      flexBasis: '47%',
+      flexGrow: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.xs,
+      paddingVertical: 10,
+      paddingHorizontal: spacing.md,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.background,
+    },
+    langItemSelected: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+    langText: { flexShrink: 1, color: colors.text, fontSize: 15, fontWeight: '600' },
+    langTextSelected: { color: colors.primary, fontWeight: '700' },
     hint: {
       fontSize: 13,
       color: colors.textSecondary,

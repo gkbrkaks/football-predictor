@@ -1,3 +1,5 @@
+import { translate } from '../i18n/LocaleContext';
+
 export function extractError(e: unknown): string {
   const err = e as {
     response?: { status?: number; data?: { error?: string; message?: string } };
@@ -5,10 +7,10 @@ export function extractError(e: unknown): string {
   };
   if (err.response?.data?.error) return err.response.data.error;
   if (err.response?.data?.message) return err.response.data.message;
-  if (err.response?.status === 401) return 'Oturum geçersiz. Tekrar giriş yap.';
-  if (err.response?.status === 403) return 'Bu işlem için yetkin yok.';
-  if (err.message === 'Network Error') return "Backend'e bağlanılamıyor.";
-  return err.message ?? 'Bilinmeyen hata';
+  if (err.response?.status === 401) return translate('errors.sessionExpired');
+  if (err.response?.status === 403) return translate('errors.forbidden');
+  if (err.message === 'Network Error') return translate('auth.networkError');
+  return err.message ?? translate('errors.unknown');
 }
 
 /** Backend refused because the free plan limit was reached (show the premium paywall). */

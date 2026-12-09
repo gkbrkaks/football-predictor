@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useTranslation } from '../i18n';
+import { translate, useTranslation } from '../i18n';
 import { radius, spacing, useTheme } from '../theme';
 import { EmptyState, LoadingScreen } from '../components/ui';
 import { profileService } from '../services/profileService';
@@ -10,28 +10,32 @@ import { displayMarketName } from '../utils/oddsLayout';
 import type { MarketStats, MarketStatsRow } from '../types';
 
 /** Names for bet types that group several provider markets (e.g. "Goal Line" is an over/under too). */
-const TYPE_NAMES: Record<string, string> = {
-  MATCH_WINNER: 'Maç Sonucu',
-  OVER_UNDER: 'Toplam Gol Alt/Üst',
-  FIRST_HALF_OVER_UNDER: 'İlk Yarı Gol Alt/Üst',
-  BOTH_TEAMS_SCORE: 'Karşılıklı Gol',
-  CORRECT_SCORE: 'Doğru Skor',
-  ASIAN_HANDICAP: 'Handikap',
-  TOTAL_GOALS: 'Toplam Gol Sayısı',
+const TYPE_KEYS: Record<string, string> = {
+  MATCH_WINNER: 'matchWinner',
+  OVER_UNDER: 'overUnder',
+  FIRST_HALF_OVER_UNDER: 'firstHalfOverUnder',
+  BOTH_TEAMS_SCORE: 'btts',
+  CORRECT_SCORE: 'correctScore',
+  ASIAN_HANDICAP: 'handicap',
+  TOTAL_GOALS: 'exactGoals',
 };
 
 function rowName(row: MarketStatsRow): string {
-  if (row.marketType && TYPE_NAMES[row.marketType]) return TYPE_NAMES[row.marketType];
+  if (row.marketType && TYPE_KEYS[row.marketType]) return translate(`markets.names.${TYPE_KEYS[row.marketType]}`);
   return row.marketName ? displayMarketName(row.marketName) : '—';
 }
 
-function formatPercent(value: number): string {
-  return `%${Number.isInteger(value) ? value : value.toFixed(1).replace('.', ',')}`;
+function formatPercent(value: number, locale: string): string {
+  try {
+    return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(value / 100);
+  } catch {
+    return `${Number.isInteger(value) ? value : value.toFixed(1)}%`;
+  }
 }
 
 /** Premium: the user's own hit rate per bet type over the last 30 days of coupons. */
 export function MyStatsScreen() {
-  const { t } = useTranslation();
+  const { t, dateLocale } = useTranslation();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [stats, setStats] = useState<MarketStats | null>(null);
@@ -96,7 +100,7 @@ export function MyStatsScreen() {
               </View>
             </View>
             <Text style={styles.heroValue}>
-              {stats.total.accuracy != null ? formatPercent(stats.total.accuracy) : '—'}
+              {stats.total.accuracy != null ? formatPercent(stats.total.accuracy, dateLocale) : '—'}
             </Text>
             <Text style={styles.heroSub}>
               {stats.total.played > 0
@@ -123,7 +127,7 @@ export function MyStatsScreen() {
                 <Text style={styles.bestLabel}>{t('myStats.best')}</Text>
                 <Text style={styles.bestName}>{rowName(best)}</Text>
               </View>
-              <Text style={[styles.bestValue, { color: tone(best.accuracy) }]}>{formatPercent(best.accuracy!)}</Text>
+              <Text style={[styles.bestValue, { color: tone(best.accuracy) }]}>{formatPercent(best.accuracy!, dateLocale)}</Text>
             </View>
           )}
 
@@ -134,7 +138,7 @@ export function MyStatsScreen() {
                   {rowName(row)}
                 </Text>
                 <Text style={[styles.rowValue, { color: tone(row.accuracy) }]}>
-                  {row.accuracy != null ? formatPercent(row.accuracy) : '—'}
+                  {row.accuracy != null ? formatPercent(row.accuracy, dateLocale) : '—'}
                 </Text>
               </View>
               <Bar value={row.accuracy} color={tone(row.accuracy)} track={colors.border} styles={styles} />
