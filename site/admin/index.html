@@ -7,8 +7,8 @@
 <title>NinetyDuel Yönetim</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="stylesheet" href="/assets/style.css?v=7">
-<link rel="stylesheet" href="/admin/admin.css?v=1">
-<script src="/admin/admin.js?v=1" defer></script>
+<link rel="stylesheet" href="/admin/admin.css?v=2">
+<script src="/admin/admin.js?v=2" defer></script>
 </head>
 <body>
 <header class="top"><div class="in adm-top">
@@ -35,8 +35,18 @@
     <p class="adm-muted" id="updated"></p>
     <div class="adm-tiles" id="tiles-today"></div>
 
+    <h2>Aktif kullanıcılar</h2>
+    <p class="adm-muted">Uygulamayı açan herkes sayılır. Giriş kaydı bu güncellemeyle başladı; önceki girişler bilinmiyor.</p>
+    <div class="adm-tiles" id="tiles-active"></div>
+
     <h2>Genel</h2>
     <div class="adm-tiles" id="tiles-total"></div>
+
+    <h2>Premium üyeler</h2>
+    <div class="adm-scroll"><table id="t-premium"></table></div>
+
+    <h2>Son girenler</h2>
+    <div class="adm-scroll"><table id="t-seen"></table></div>
 
     <h2>Bugün kupon yapanlar</h2>
     <div class="adm-scroll"><table id="t-players"></table></div>
@@ -46,6 +56,9 @@
 
     <h2>Son kayıt olanlar</h2>
     <div class="adm-scroll"><table id="t-signups"></table></div>
+
+    <h2>Uygulama dilleri</h2>
+    <div class="adm-scroll"><table id="t-langs"></table></div>
 
     <h2>En kalabalık ligler</h2>
     <div class="adm-scroll"><table id="t-leagues"></table></div>

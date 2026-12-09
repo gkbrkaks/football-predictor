@@ -38,6 +38,15 @@ public class AdminStatsService {
                         + "(select count(*) from leagues where league_type = 'PUBLIC') as public_leagues, "
                         + "(select count(distinct user_id) from coupons where created_at >= now() - interval '7 days') as players_7d"));
 
+        out.put("active", jdbc.queryForMap(
+                "select count(*) filter (where last_seen_at >= " + TODAY_START + ") as today, "
+                        + "count(*) filter (where last_seen_at >= now() - interval '7 days') as week, "
+                        + "count(*) filter (where last_seen_at >= now() - interval '30 days') as month, "
+                        + "count(*) filter (where last_seen_at >= now() - interval '7 days' and last_platform = 'ios') as ios_7d, "
+                        + "count(*) filter (where last_seen_at >= now() - interval '7 days' and last_platform = 'android') as android_7d, "
+                        + "count(*) filter (where last_seen_at >= now() - interval '7 days' and last_platform = 'web') as web_7d "
+                        + "from users"));
+
         out.put("days", jdbc.queryForList(
                 "with d as (select generate_series((now() at time zone 'Europe/Istanbul')::date - 13, "
                         + "(now() at time zone 'Europe/Istanbul')::date, interval '1 day')::date as day) "
@@ -61,6 +70,23 @@ public class AdminStatsService {
                         + "to_char(u.created_at at time zone 'Europe/Istanbul', 'YYYY-MM-DD HH24:MI') as created, "
                         + "(select count(*) from coupons c where c.user_id = u.id) as coupons "
                         + "from users u order by u.created_at desc limit 20"));
+
+        out.put("lastSeen", jdbc.queryForList(
+                "select u.username, u.last_platform as platform, u.language, "
+                        + "to_char(u.last_seen_at at time zone 'Europe/Istanbul', 'YYYY-MM-DD HH24:MI') as seen, "
+                        + "(u.id in (" + PREMIUM_USERS + ")) as premium "
+                        + "from users u where u.last_seen_at is not null order by u.last_seen_at desc limit 50"));
+
+        out.put("premiumUsers", jdbc.queryForList(
+                "select u.username, s.platform, s.product_id as product, s.status, s.auto_renew, s.in_trial, s.environment, "
+                        + "to_char(s.started_at at time zone 'Europe/Istanbul', 'YYYY-MM-DD') as started, "
+                        + "to_char(s.expires_at at time zone 'Europe/Istanbul', 'YYYY-MM-DD') as expires "
+                        + "from subscriptions s join users u on u.id = s.user_id "
+                        + "where s.status in ('ACTIVE','GRACE_PERIOD','BILLING_RETRY') and s.replaced_by_id is null "
+                        + "order by s.started_at desc nulls last limit 500"));
+
+        out.put("languages", jdbc.queryForList(
+                "select coalesce(language, '?') as language, count(*) as users from users group by 1 order by 2 desc"));
 
         List<Map<String, Object>> leagues = jdbc.queryForList(
                 "select l.name, l.league_type as type, count(m.id) as members "

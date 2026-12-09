@@ -17,6 +17,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @org.springframework.transaction.annotation.Transactional
     @Query("update User u set u.language = :language where u.email = :email")
     int updateLanguage(@Param("email") String email, @Param("language") String language);
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.transaction.annotation.Transactional
+    @Query(value = "update users set last_seen_at = now(), last_platform = :platform where email = :email", nativeQuery = true)
+    int touchLastSeen(@Param("email") String email, @Param("platform") String platform);
     Optional<User> findFirstByEmailIgnoreCase(String email);
     boolean existsByEmail(String email);
     boolean existsByEmailIgnoreCase(String email);

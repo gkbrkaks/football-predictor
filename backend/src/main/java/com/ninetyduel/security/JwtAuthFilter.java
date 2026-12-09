@@ -24,6 +24,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
     private final UserDetailsService userDetailsService;
     private final com.ninetyduel.repository.UserRepository userRepository;
+    private final LastSeenTracker lastSeenTracker;
 
     @Override
     protected void doFilterInternal(
@@ -50,6 +51,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authToken);
                     rememberLanguage(request, userDetails);
+                    lastSeenTracker.touch(userDetails.getUsername(), request.getHeader("User-Agent"));
                 }
             }
         } catch (UsernameNotFoundException | io.jsonwebtoken.JwtException ex) {
