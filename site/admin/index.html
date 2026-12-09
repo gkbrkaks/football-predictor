@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>NinetyDuel Yönetim</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="stylesheet" href="/assets/style.css?v=7">
+<link rel="stylesheet" href="/admin/admin.css?v=1">
+<script src="/admin/admin.js?v=1" defer></script>
+</head>
+<body>
+<header class="top"><div class="in adm-top">
+  <a class="brand" href="/"><img src="/assets/icon-256.png" alt="">NinetyDuel</a>
+  <nav><span class="adm-who" id="who"></span><button type="button" class="adm-link" id="logout" hidden>Çıkış</button></nav>
+</div></header>
+<main class="adm">
+  <section id="login" hidden>
+    <h1>Yönetim</h1>
+    <p class="adm-muted">Yönetici hesabınla giriş yap.</p>
+    <form id="login-form" class="adm-form">
+      <label>E-posta<input type="email" name="email" autocomplete="username" required></label>
+      <label>Şifre<input type="password" name="password" autocomplete="current-password" required></label>
+      <button type="submit">Giriş yap</button>
+      <p class="adm-error" id="login-error" role="alert"></p>
+    </form>
+  </section>
+
+  <section id="dash" hidden>
+    <div class="adm-head">
+      <h1>Bugün</h1>
+      <button type="button" class="adm-link" id="refresh">Yenile</button>
+    </div>
+    <p class="adm-muted" id="updated"></p>
+    <div class="adm-tiles" id="tiles-today"></div>
+
+    <h2>Genel</h2>
+    <div class="adm-tiles" id="tiles-total"></div>
+
+    <h2>Bugün kupon yapanlar</h2>
+    <div class="adm-scroll"><table id="t-players"></table></div>
+
+    <h2>Son 14 gün</h2>
+    <div class="adm-scroll"><table id="t-days"></table></div>
+
+    <h2>Son kayıt olanlar</h2>
+    <div class="adm-scroll"><table id="t-signups"></table></div>
+
+    <h2>En kalabalık ligler</h2>
+    <div class="adm-scroll"><table id="t-leagues"></table></div>
+  </section>
+  <p class="adm-error" id="dash-error" role="alert"></p>
+</main>
+</body>
+</html>

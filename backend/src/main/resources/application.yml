@@ -74,6 +74,9 @@ app:
   cors:
     # Browser origins of the web app (ninetyduel.com/app); comma separated
     allowed-origins: ${CORS_ALLOWED_ORIGINS:https://ninetyduel.com,https://www.ninetyduel.com}
+  admin:
+    # E-mail addresses that may open the admin stats page (ninetyduel.com/admin); comma separated. Empty = nobody.
+    emails: ${ADMIN_EMAILS:}
   internal:
     # Required header X-Internal-Key for /api/internal/** and POST /api/demo/**. Empty = disabled.
     api-key: ${INTERNAL_API_KEY:}

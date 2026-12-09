@@ -1,0 +1,28 @@
+.adm { max-width: 960px; }
+.adm h1 { margin: 0; }
+.adm-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.adm-muted { color: var(--muted); font-size: 14px; margin: 4px 0 18px; }
+.adm-who { font-size: 14px; opacity: .85; }
+.adm-link { background: none; border: 0; padding: 0; font: inherit; font-size: 14px; color: var(--link); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.top .adm-link { color: var(--on-pitch); }
+.adm-form { display: grid; gap: 14px; max-width: 360px; }
+.adm-form label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+.adm-form input { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); }
+.adm-form button { font: inherit; font-weight: 700; padding: 11px 16px; border: 0; border-radius: 10px; background: var(--pitch); color: var(--on-pitch); cursor: pointer; }
+.adm-form button:disabled { opacity: .6; cursor: default; }
+.adm-error { color: #B42318; font-size: 14px; min-height: 1em; margin: 0; }
+@media (prefers-color-scheme: dark) { .adm-error { color: #F97066; } }
+.adm-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.adm-tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+.adm-tile b { display: block; font-size: 28px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.adm-tile span { color: var(--muted); font-size: 13px; }
+.adm-scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.adm table { width: 100%; border-collapse: collapse; margin: 0; font-size: 14px; }
+.adm th, .adm td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.adm th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+.adm tr:last-child td { border-bottom: 0; }
+.adm td.n, .adm th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.adm td.empty { color: var(--muted); text-align: center; white-space: normal; }
+.adm-badge { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: var(--gold); color: #14241D; font-size: 11px; font-weight: 700; }
+.adm-bar { display: inline-block; height: 8px; border-radius: 4px; background: var(--pitch-2); vertical-align: middle; margin-right: 8px; }
+.top .adm-top { max-width: 960px; }
