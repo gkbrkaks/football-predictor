@@ -35,6 +35,7 @@ public class LastSeenTracker {
         lastWritten.put(email, now);
         try {
             userRepository.touchLastSeen(email, platform(userAgent));
+            userRepository.recordActivityDay(email);
         } catch (RuntimeException ex) {
             log.warn("Could not save last seen time", ex);
         }

@@ -29,8 +29,9 @@
     var box = $(id); box.textContent = '';
     items.forEach(function (it) {
       var t = el('div', { 'class': 'adm-tile' });
-      t.appendChild(el('b', null, num(it[1])));
+      t.appendChild(el('b', null, typeof it[1] === 'string' ? it[1] : num(it[1])));
       t.appendChild(el('span', null, it[0]));
+      if (it[2]) t.appendChild(el('small', null, it[2]));
       box.appendChild(t);
     });
   }
@@ -70,6 +71,24 @@
     if (s.indexOf('month') >= 0) return 'Aylık';
     return id;
   }
+
+  function pct(n, base) {
+    n = Number(n || 0); base = Number(base || 0);
+    return base > 0 ? Math.round(100 * n / base) + '%' : '–';
+  }
+  function statusText(r) {
+    var t = STATUS[r.status] || ENDED[r.status] || r.status;
+    if (r.in_trial) t += ' · deneme';
+    if (r.environment === 'SANDBOX') t += ' · test';
+    return t;
+  }
+  var ENDED = { EXPIRED: 'Sona erdi', REVOKED: 'İade / iptal', PAUSED: 'Duraklatıldı', PENDING: 'Bekliyor' };
+  function premiumText(t) {
+    var p = t.split(' · ');
+    p[0] = STATUS[p[0]] || ENDED[p[0]] || p[0];
+    if (p[1]) p[1] = plan(p[1]);
+    return p.join(' · ');
+  }
   function nameCell(td, r) {
     td.textContent = r.username;
     if (r.premium) td.appendChild(el('span', { 'class': 'adm-badge' }, 'Premium'));
@@ -96,16 +115,74 @@
       ['özel lig', d.totals.private_leagues],
       ['açık lig', d.totals.public_leagues]
     ]);
+    table('t-retention', [
+      ['Kayıt haftası', 'week', false, function (td, r) { var p = r.week.split('-'); td.textContent = p[2] + '.' + p[1] + ' haftası'; }],
+      ['Kayıt', 'users', true],
+      ['1. gün', 'd1', true, function (td, r) { td.textContent = r.d1_base > 0 ? pct(r.d1, r.d1_base) + ' (' + r.d1 + '/' + r.d1_base + ')' : ''; }],
+      ['7. gün', 'd7', true, function (td, r) { td.textContent = r.d7_base > 0 ? pct(r.d7, r.d7_base) + ' (' + r.d7 + '/' + r.d7_base + ')' : ''; }],
+      ['30. gün', 'd30', true, function (td, r) { td.textContent = r.d30_base > 0 ? pct(r.d30, r.d30_base) + ' (' + r.d30 + '/' + r.d30_base + ')' : ''; }]
+    ], d.retention, 'Son 9 haftada kayıt yok.');
+
+    var g = d.growth;
+    tiles('tiles-growth', [
+      ['yeni kayıt', g.new_users],
+      ['ilk gün bir lige katılan', g.joined_league_first_day, pct(g.joined_league_first_day, g.new_users) + ' yeni kayıtların'],
+      ['yeni özel lig', g.private_created],
+      ['yeni açık lig', g.public_created],
+      ['özel lig başına üye', g.avg_private_members == null ? '–' : String(g.avg_private_members).replace('.', ','), 'ortalama']
+    ]);
+
+    var pm = d.premiumMoves;
+    tiles('tiles-premium', [
+      ['yeni abonelik (30 gün)', pm.new_30d],
+      ['ücretsiz denemede', pm.in_trial],
+      ['iptal etmiş, süresi bitmemiş', pm.cancelling, 'yenileme kapalı'],
+      ['sona eren (30 gün)', pm.ended_30d]
+    ]);
+
+    table('t-premium-events', [
+      ['Kullanıcı', 'username'],
+      ['Durum', 'status', false, function (td, r) { td.textContent = statusText(r) + (r.auto_renew ? '' : ' · yenileme kapalı'); }],
+      ['Plan', 'product', false, function (td, r) { td.textContent = plan(r.product) + ' · ' + (STORES[r.platform] || r.platform); }],
+      ['Zaman', 'updated']
+    ], d.premiumEvents, 'Henüz Premium olayı yok.');
+
+    var c = d.couponResults, refund = Math.max(0, Number(c.settled) - Number(c.won) - Number(c.lost));
+    tiles('tiles-coupons', [
+      ['kupon', c.total],
+      ['sonuç bekleyen', c.open],
+      ['kazanan', c.won, pct(c.won, c.settled) + ' sonuçlananların'],
+      ['kaybeden', c.lost, pct(c.lost, c.settled) + ' sonuçlananların'],
+      ['iade', refund, pct(refund, c.settled) + ' sonuçlananların']
+    ]);
+
+    table('t-markets', [
+      ['Tahmin türü', 'market'], ['Seçim', 'picks', true],
+      ['Tutma oranı', 'won', true, function (td, r) { td.textContent = r.decided > 0 ? pct(r.won, r.decided) : '–'; }]
+    ], d.markets, 'Son 30 günde seçim yok.');
+
+    var api = d.apiFootball || {};
+    if (!api.configured) {
+      tiles('tiles-api', [['sağlayıcı', String(api.provider || '–')]]);
+      $('api-note').textContent = 'API-Football anahtarı tanımlı değil ya da başka bir sağlayıcı kullanılıyor.';
+    } else if (api.error) {
+      tiles('tiles-api', []);
+      $('api-note').textContent = api.error + '. Birkaç dakika sonra tekrar dene.';
+    } else {
+      tiles('tiles-api', [
+        ['bugün kullanılan istek', api.current, pct(api.current, api.limit) + ' günlük limitin'],
+        ['günlük limit', api.limit],
+        ['kalan', Math.max(0, api.limit - api.current)]
+      ]);
+      $('api-note').textContent = (api.plan ? 'Plan: ' + api.plan : '') + (api.end ? ' · bitiş: ' + api.end.slice(0, 10) : '') +
+        ' · Sayaç API-Football tarafında UTC gece yarısı sıfırlanır (Türkiye saatiyle 03:00). Birkaç dakikada bir güncellenir.';
+    }
+
     table('t-premium', [
       ['Kullanıcı', 'username'],
       ['Mağaza', 'platform', false, function (td, r) { td.textContent = STORES[r.platform] || r.platform; }],
       ['Plan', 'product', false, function (td, r) { td.textContent = plan(r.product); }],
-      ['Durum', 'status', false, function (td, r) {
-        var t = STATUS[r.status] || r.status;
-        if (r.in_trial) t += ' · deneme';
-        if (r.environment === 'SANDBOX') t += ' · test';
-        td.textContent = t;
-      }],
+      ['Durum', 'status', false, function (td, r) { td.textContent = statusText(r); }],
       ['Yenileme', 'auto_renew', false, function (td, r) { td.textContent = r.auto_renew ? 'Açık' : 'Kapalı'; }],
       ['Başlangıç', 'started'], ['Bitiş', 'expires']
     ], d.premiumUsers, 'Henüz Premium üye yok.');
@@ -199,6 +276,36 @@
       }).then(function () { btn.disabled = false; });
     });
     $('refresh').addEventListener('click', load);
+    $('search-form').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var q = ev.target.q.value.trim(), box = $('search-results');
+      box.textContent = '';
+      if (q.length < 2) { box.appendChild(el('p', null, 'En az 2 karakter yaz.')); return; }
+      fetch(API + '/admin/users?q=' + encodeURIComponent(q), { headers: { Authorization: 'Bearer ' + getToken() } })
+        .then(function (r) { if (!r.ok) throw new Error('Arama yapılamadı (' + r.status + ').'); return r.json(); })
+        .then(function (users) {
+          if (!users.length) { box.appendChild(el('p', null, 'Eşleşen kullanıcı yok.')); return; }
+          users.forEach(function (u) {
+            var card = el('div', { 'class': 'adm-user' });
+            card.appendChild(el('h3', null, u.username));
+            var dl = el('dl');
+            [
+              ['Kayıt', u.created],
+              ['Son giriş', u.seen ? u.seen + (u.platform ? ' · ' + (PLATFORMS[u.platform] || u.platform) : '') : 'Kayıt yok'],
+              ['Son 30 günde aktif', num(u.active_days_30d) + ' gün'],
+              ['Dil', LANGS[u.language] || u.language || '–'],
+              ['Kupon', num(u.coupons) + ' (kazanan ' + num(u.won) + ')'],
+              ['Puan (kayıtlı kuponlardan)', num(u.points)],
+              ['Genel lig kredisi', u.global_credits == null ? '–' : num(u.global_credits)],
+              ['Ligler', u.leagues || '–'],
+              ['Premium', u.premium ? premiumText(u.premium) : 'Hiç almadı']
+            ].forEach(function (row) { dl.appendChild(el('dt', null, row[0])); dl.appendChild(el('dd', null, row[1])); });
+            card.appendChild(dl);
+            box.appendChild(card);
+          });
+        })
+        .catch(function (e) { box.appendChild(el('p', null, e.message)); });
+    });
     $('logout').addEventListener('click', function () { setToken(null); $('who').textContent = ''; show('login'); });
     load();
   });

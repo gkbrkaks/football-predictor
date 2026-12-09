@@ -26,3 +26,15 @@
 .adm-badge { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: var(--gold); color: #14241D; font-size: 11px; font-weight: 700; }
 .adm-bar { display: inline-block; height: 8px; border-radius: 4px; background: var(--pitch-2); vertical-align: middle; margin-right: 8px; }
 .top .adm-top { max-width: 960px; }
+.adm-tile small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.adm-search { display: flex; gap: 8px; margin: 0 0 12px; }
+.adm-search input { flex: 1; min-width: 0; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); }
+.adm-search button { font: inherit; font-weight: 700; padding: 10px 16px; border: 0; border-radius: 10px; background: var(--pitch); color: var(--on-pitch); cursor: pointer; }
+.adm-results { display: grid; gap: 10px; margin: 0 0 22px; }
+.adm-results:empty { display: none; }
+.adm-user { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+.adm-user h3 { margin: 0 0 8px; font-size: 17px; }
+.adm-user dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; font-size: 14px; }
+.adm-user dt { color: var(--muted); }
+.adm-user dd { margin: 0; overflow-wrap: anywhere; }
+.adm-results p { margin: 0; color: var(--muted); font-size: 14px; }

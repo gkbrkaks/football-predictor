@@ -19,8 +19,15 @@ public interface UserRepository extends JpaRepository<User, Long> {
     int updateLanguage(@Param("email") String email, @Param("language") String language);
     @org.springframework.data.jpa.repository.Modifying
     @org.springframework.transaction.annotation.Transactional
-    @Query(value = "update users set last_seen_at = now(), last_platform = :platform where email = :email", nativeQuery = true)
+    @Query(value = "update users set last_seen_at = now(), last_platform = coalesce(:platform, last_platform) where email = :email", nativeQuery = true)
     int touchLastSeen(@Param("email") String email, @Param("platform") String platform);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.transaction.annotation.Transactional
+    @Query(value = "insert into user_activity_days (user_id, day) "
+            + "select id, (now() at time zone 'Europe/Istanbul')::date from users where email = :email "
+            + "on conflict do nothing", nativeQuery = true)
+    int recordActivityDay(@Param("email") String email);
     Optional<User> findFirstByEmailIgnoreCase(String email);
     boolean existsByEmail(String email);
     boolean existsByEmailIgnoreCase(String email);

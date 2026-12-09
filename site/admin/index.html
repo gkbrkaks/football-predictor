@@ -7,8 +7,8 @@
 <title>NinetyDuel Yönetim</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="stylesheet" href="/assets/style.css?v=7">
-<link rel="stylesheet" href="/admin/admin.css?v=2">
-<script src="/admin/admin.js?v=2" defer></script>
+<link rel="stylesheet" href="/admin/admin.css?v=3">
+<script src="/admin/admin.js?v=3" defer></script>
 </head>
 <body>
 <header class="top"><div class="in adm-top">
@@ -33,6 +33,13 @@
       <button type="button" class="adm-link" id="refresh">Yenile</button>
     </div>
     <p class="adm-muted" id="updated"></p>
+
+    <form id="search-form" class="adm-search" role="search">
+      <input type="search" name="q" placeholder="Kullanıcı adı ya da e-posta ara" aria-label="Kullanıcı ara" minlength="2" autocomplete="off">
+      <button type="submit">Ara</button>
+    </form>
+    <div id="search-results" class="adm-results"></div>
+
     <div class="adm-tiles" id="tiles-today"></div>
 
     <h2>Aktif kullanıcılar</h2>
@@ -42,14 +49,34 @@
     <h2>Genel</h2>
     <div class="adm-tiles" id="tiles-total"></div>
 
+    <h2>Kalıcılık</h2>
+    <p class="adm-muted">Kayıt haftasına göre geri gelenler. <b>1. gün:</b> kayıttan sonraki gün uygulamayı açanlar. <b>7. gün:</b> 7.–13. günler arasında açanlar. <b>30. gün:</b> 30.–59. günler arasında açanlar. Süresi dolmayan hücreler boş kalır. Bu güncellemeden önceki günler için sadece kupon yapılan günler bilindiğinden eski haftalar olduğundan düşük görünebilir.</p>
+    <div class="adm-scroll"><table id="t-retention"></table></div>
+
+    <h2>Lig davetlerinin etkisi (son 30 gün)</h2>
+    <div class="adm-tiles" id="tiles-growth"></div>
+
+    <h2>Premium hareketleri</h2>
+    <p class="adm-muted">Test (sandbox) satın alımları sayılara dahil değil.</p>
+    <div class="adm-tiles" id="tiles-premium"></div>
+
     <h2>Premium üyeler</h2>
     <div class="adm-scroll"><table id="t-premium"></table></div>
+
+    <h2>Son Premium olayları</h2>
+    <div class="adm-scroll"><table id="t-premium-events"></table></div>
 
     <h2>Son girenler</h2>
     <div class="adm-scroll"><table id="t-seen"></table></div>
 
     <h2>Bugün kupon yapanlar</h2>
     <div class="adm-scroll"><table id="t-players"></table></div>
+
+    <h2>Kupon sonuçları (son 30 gün)</h2>
+    <div class="adm-tiles" id="tiles-coupons"></div>
+
+    <h2>En çok oynanan tahmin türleri (son 30 gün)</h2>
+    <div class="adm-scroll"><table id="t-markets"></table></div>
 
     <h2>Son 14 gün</h2>
     <div class="adm-scroll"><table id="t-days"></table></div>
@@ -62,6 +89,10 @@
 
     <h2>En kalabalık ligler</h2>
     <div class="adm-scroll"><table id="t-leagues"></table></div>
+
+    <h2>Veri sağlayıcı (API-Football)</h2>
+    <div class="adm-tiles" id="tiles-api"></div>
+    <p class="adm-muted" id="api-note"></p>
   </section>
   <p class="adm-error" id="dash-error" role="alert"></p>
 </main>

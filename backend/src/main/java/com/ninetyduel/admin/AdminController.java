@@ -36,6 +36,16 @@ public class AdminController {
         return statsService.stats();
     }
 
+    @GetMapping("/users")
+    public java.util.List<Map<String, Object>> users(@AuthenticationPrincipal UserDetails user,
+                                                     @org.springframework.web.bind.annotation.RequestParam("q") String q) {
+        requireAdmin(user);
+        if (q == null || q.trim().length() < 2) {
+            throw new ApiException("En az 2 karakter yaz.", HttpStatus.BAD_REQUEST);
+        }
+        return statsService.searchUsers(q);
+    }
+
     void requireAdmin(UserDetails user) {
         Set<String> allowed = Arrays.stream(adminEmails.split(","))
                 .map(e -> e.trim().toLowerCase(Locale.ROOT))
