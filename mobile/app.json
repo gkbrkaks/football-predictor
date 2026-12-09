@@ -21,7 +21,9 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.ninetyduel.app",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleAllowMixedLocalizations": true,
+        "CFBundleLocalizations": ["tr", "en", "de", "es", "pt-BR", "fr", "it", "nl", "ru", "az"]
       }
     },
     "android": {
