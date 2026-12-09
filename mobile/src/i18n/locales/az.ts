@@ -41,7 +41,7 @@ export const az: TranslationSchema = {
   tabs: {
     home: 'Ana səhifə',
     matches: 'Matçlar',
-    predictions: 'Kuponlarım',
+    predictions: 'Kuponlar',
     leaderboard: 'Reytinq',
     leagues: 'Liqalar',
     profile: 'Profil',

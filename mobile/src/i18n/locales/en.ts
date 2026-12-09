@@ -41,7 +41,7 @@ export const en: TranslationSchema = {
   tabs: {
     home: 'Home',
     matches: 'Matches',
-    predictions: 'My Coupons',
+    predictions: 'Coupons',
     leaderboard: 'Ranking',
     leagues: 'Leagues',
     profile: 'Profile',

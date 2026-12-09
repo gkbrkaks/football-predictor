@@ -41,7 +41,7 @@ export const ru: TranslationSchema = {
   tabs: {
     home: 'Главная',
     matches: 'Матчи',
-    predictions: 'Мои купоны',
+    predictions: 'Купоны',
     leaderboard: 'Рейтинг',
     leagues: 'Лиги',
     profile: 'Профиль',

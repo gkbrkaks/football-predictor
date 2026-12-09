@@ -40,10 +40,10 @@ export const nl: TranslationSchema = {
   },
   tabs: {
     home: 'Home',
-    matches: 'Wedstrijden',
-    predictions: 'Mijn bonnen',
+    matches: 'Matches',
+    predictions: 'Bonnen',
     leaderboard: 'Ranglijst',
-    leagues: 'Competities',
+    leagues: 'Poules',
     profile: 'Profiel',
   },
   nav: {
