@@ -88,6 +88,8 @@ public class ScoringService {
             Coupon coupon = selection.getCoupon();
             SettlementResult result = oddsSelectionEvaluator.settle(selection, match);
 
+            boolean alreadyClosed = coupon.getStatus() == CouponStatus.SCORED;
+
             selection.setScored(true);
             selection.setSettlement(result);
             selection.setPoints(result.isWinning() ? 1 : 0);
@@ -95,8 +97,17 @@ public class ScoringService {
 
             couponSelectionRepository.save(selection);
 
+            if (alreadyClosed) {
+                // Coupon was already lost on an earlier selection: record this result for display only.
+                couponRepository.save(coupon);
+                continue;
+            }
+
             boolean couponComplete = coupon.getScoredCount() >= coupon.getSelectionsCount();
-            if (couponComplete) {
+            // One losing selection decides the coupon: close it now instead of waiting for the other matches.
+            boolean couponLost = result.multiplier(selection.getOdds()).signum() == 0
+                    || couponSelectionRepository.existsByCouponIdAndSettlement(coupon.getId(), SettlementResult.LOST);
+            if (couponComplete || couponLost) {
                 finalizeCoupon(coupon, match.getUpdatedAt());
             } else {
                 couponRepository.save(coupon);

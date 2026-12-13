@@ -13,11 +13,13 @@ public interface CouponSelectionRepository extends JpaRepository<CouponSelection
             SELECT s FROM CouponSelection s
             JOIN FETCH s.coupon c
             JOIN FETCH c.user
-            WHERE s.match.id = :matchId AND s.scored = false AND c.status <> com.ninetyduel.enums.CouponStatus.SCORED
+            WHERE s.match.id = :matchId AND s.scored = false
             """)
     List<CouponSelection> findUnscoredByMatchId(@Param("matchId") Long matchId);
 
     List<CouponSelection> findByCouponIdOrderByCreatedAtAsc(Long couponId);
+
+    boolean existsByCouponIdAndSettlement(Long couponId, com.ninetyduel.enums.SettlementResult settlement);
 
     /** Settled matches that still have unscored selections (missed scoring run). */
     @Query("""

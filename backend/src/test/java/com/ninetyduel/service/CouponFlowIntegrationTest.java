@@ -177,6 +177,37 @@ class CouponFlowIntegrationTest {
         assertThat(couponRepository.findById(coupon.getId()).orElseThrow().getTotalPoints()).isEqualTo(200);
     }
 
+    @Test
+    void couponIsLostAsSoonAsOneSelectionLosesAndLaterMatchesAreStillRecorded() {
+        Match m1 = matchWithOdds("2.00");
+        Match m2 = matchWithOdds("1.50");
+        Match m3 = matchWithOdds("1.80");
+        CouponSubmitRequest req = new CouponSubmitRequest();
+        req.setStakeAmount(100);
+        req.setSelections(List.of(selection(m1, "home", "2.00"), selection(m2, "home", "1.50"),
+                selection(m3, "home", "1.80")));
+        CouponResponse coupon = couponService.submitGlobal(user, req);
+        int afterStake = balance();
+
+        finish(m1, 1, 0);   // won, coupon still open
+        assertThat(couponRepository.findById(coupon.getId()).orElseThrow().getStatus())
+                .isNotEqualTo(CouponStatus.SCORED);
+
+        finish(m2, 0, 2);   // lost: coupon closes now, m3 not played yet
+        var lost = couponRepository.findById(coupon.getId()).orElseThrow();
+        assertThat(lost.getStatus()).isEqualTo(CouponStatus.SCORED);
+        assertThat(lost.getTotalPoints()).isZero();
+        assertThat(couponService.getHistory(user).stream().filter(c -> c.getId().equals(coupon.getId()))
+                .findFirst().orElseThrow().getWon()).isFalse();
+
+        finish(m3, 3, 0);   // recorded for display only, coupon stays lost, no credits
+        var done = couponRepository.findById(coupon.getId()).orElseThrow();
+        assertThat(done.getTotalPoints()).isZero();
+        assertThat(done.getScoredCount()).isEqualTo(3);
+        assertThat(done.getSelections()).allMatch(s -> s.getSettlement() != null);
+        assertThat(balance()).isEqualTo(afterStake);
+    }
+
     private int balance() {
         return creditWalletService.ensureGlobalWallet(user).getBalance();
     }
