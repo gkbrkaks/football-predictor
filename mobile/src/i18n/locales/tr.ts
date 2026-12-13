@@ -493,6 +493,9 @@ export const tr = {
     couponFailed: 'Kupon gönderilemedi',
   },
   predictions: {
+    scoreHalfTime: 'İY {{score}}',
+    matchCancelled: 'İptal',
+    matchPostponed: 'Ertelendi',
     title: 'Kuponlarım',
     subtitle: 'Son 30 gün · Tüm maçlar tutmalı',
     pending: 'Bekleyen',

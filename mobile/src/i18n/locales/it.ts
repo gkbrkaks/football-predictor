@@ -495,6 +495,9 @@ export const it: TranslationSchema = {
     couponFailed: 'Impossibile inviare la schedina',
   },
   predictions: {
+    scoreHalfTime: '1T {{score}}',
+    matchCancelled: 'Annullata',
+    matchPostponed: 'Rinviata',
     title: 'Le mie schedine',
     subtitle: 'Ultimi 30 giorni · Tutte le partite devono essere giuste',
     pending: 'In corso',

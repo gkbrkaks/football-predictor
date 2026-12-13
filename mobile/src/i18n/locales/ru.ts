@@ -495,6 +495,9 @@ export const ru: TranslationSchema = {
     couponFailed: 'Не удалось отправить купон',
   },
   predictions: {
+    scoreHalfTime: '1-й тайм {{score}}',
+    matchCancelled: 'Отменён',
+    matchPostponed: 'Перенесён',
     title: 'Мои купоны',
     subtitle: 'Последние 30 дней · Все матчи должны сыграть',
     pending: 'В игре',

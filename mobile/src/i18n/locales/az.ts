@@ -495,6 +495,9 @@ export const az: TranslationSchema = {
     couponFailed: 'Kupon göndərilə bilmədi',
   },
   predictions: {
+    scoreHalfTime: '1-ci hissə {{score}}',
+    matchCancelled: 'Ləğv edildi',
+    matchPostponed: 'Təxirə salındı',
     title: 'Kuponlarım',
     subtitle: 'Son 30 gün · Bütün matçlar tutmalıdır',
     pending: 'Gözləyən',

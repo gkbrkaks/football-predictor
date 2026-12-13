@@ -52,18 +52,44 @@ function SelectionLine({ sel, styles }: { sel: CouponSelection; styles: ReturnTy
   const market = sel.marketName ? displayMarketName(sel.marketName) : null;
   const won = sel.scored && sel.points > 0;
   const lost = sel.scored && sel.points === 0 && sel.settlement !== 'VOID' && sel.settlement !== 'PUSH';
+  const hasScore = sel.homeScore != null && sel.awayScore != null;
+  const isLive = sel.matchStatus === 'LIVE';
+  const halfTime =
+    sel.htHomeScore != null && sel.htAwayScore != null && sel.matchStatus !== 'LIVE'
+      ? t('predictions.scoreHalfTime', { score: `${sel.htHomeScore}-${sel.htAwayScore}` })
+      : null;
+  const statusLabel =
+    sel.matchStatus === 'CANCELLED' || sel.matchStatus === 'ABANDONED'
+      ? t('predictions.matchCancelled')
+      : sel.matchStatus === 'POSTPONED'
+        ? t('predictions.matchPostponed')
+        : isLive && !hasScore
+          ? t('common.live')
+          : null;
 
   return (
     <View style={styles.selRow}>
       <View style={styles.selMain}>
-        <Text style={[styles.selTeams, lost && styles.selectionLost]} numberOfLines={1}>
-          {sel.homeTeam} – {sel.awayTeam}
-        </Text>
+        <View style={styles.selTeamsRow}>
+          <Text style={[styles.selTeams, styles.selTeamsShrink, lost && styles.selectionLost]} numberOfLines={1}>
+            {sel.homeTeam} – {sel.awayTeam}
+          </Text>
+          {hasScore && (
+            <View style={[styles.scoreChip, isLive && styles.scoreChipLive]}>
+              {isLive && <View style={styles.liveDot} />}
+              <Text style={[styles.scoreText, isLive && styles.scoreTextLive]}>
+                {sel.homeScore}-{sel.awayScore}
+              </Text>
+            </View>
+          )}
+          {statusLabel && <Text style={styles.matchStatusText}>{statusLabel}</Text>}
+        </View>
         <View style={styles.selMeta}>
           {market && <Text style={styles.selMarket} numberOfLines={1}>{market}</Text>}
           <View style={styles.selChip}>
             <Text style={styles.selChipText} numberOfLines={1}>{pick}</Text>
           </View>
+          {halfTime && <Text style={styles.halfTimeText} numberOfLines={1}>{halfTime}</Text>}
         </View>
       </View>
       {sel.odds != null && <Text style={styles.selOdds}>{sel.odds.toFixed(2)}</Text>}
@@ -325,6 +351,23 @@ export const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
   selRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 6 },
   selMain: { flex: 1, minWidth: 0 },
   selTeams: { fontSize: 14, fontWeight: '700', color: colors.text },
+  selTeamsRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  selTeamsShrink: { flexShrink: 1 },
+  scoreChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 7,
+    paddingVertical: 1,
+    borderRadius: radius.sm,
+    backgroundColor: colors.pickDefault,
+  },
+  scoreChipLive: { backgroundColor: colors.dangerSoft },
+  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.danger },
+  scoreText: { fontSize: 13, fontWeight: '800', color: colors.text, fontVariant: ['tabular-nums'] },
+  scoreTextLive: { color: colors.danger },
+  matchStatusText: { fontSize: 11, fontWeight: '700', color: colors.textMuted },
+  halfTimeText: { fontSize: 11, color: colors.textLight, fontWeight: '600', flexShrink: 0 },
   selMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 },
   selMarket: { fontSize: 12, color: colors.textMuted, fontWeight: '600', flexShrink: 1 },
   selChip: { backgroundColor: colors.selection, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },

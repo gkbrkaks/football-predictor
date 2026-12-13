@@ -495,6 +495,9 @@ export const nl: TranslationSchema = {
     couponFailed: 'Bon kon niet worden verstuurd',
   },
   predictions: {
+    scoreHalfTime: 'Rust {{score}}',
+    matchCancelled: 'Afgelast',
+    matchPostponed: 'Uitgesteld',
     title: 'Mijn bonnen',
     subtitle: 'Laatste 30 dagen · Alle wedstrijden moeten goed zijn',
     pending: 'Open',

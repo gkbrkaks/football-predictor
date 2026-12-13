@@ -495,6 +495,9 @@ export const es: TranslationSchema = {
     couponFailed: 'No se pudo enviar el cupón',
   },
   predictions: {
+    scoreHalfTime: 'Desc. {{score}}',
+    matchCancelled: 'Cancelado',
+    matchPostponed: 'Aplazado',
     title: 'Mis cupones',
     subtitle: 'Últimos 30 días · Hay que acertar todos los partidos',
     pending: 'Pendientes',

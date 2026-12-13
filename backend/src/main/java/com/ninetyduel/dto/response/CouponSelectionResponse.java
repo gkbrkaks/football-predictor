@@ -26,4 +26,10 @@ public class CouponSelectionResponse {
     private int points;
     private boolean scored;
     private com.ninetyduel.enums.SettlementResult settlement;
+    /** Match state and score, so a coupon shows how each match actually ended. */
+    private com.ninetyduel.enums.MatchStatus matchStatus;
+    private Integer homeScore;
+    private Integer awayScore;
+    private Integer htHomeScore;
+    private Integer htAwayScore;
 }

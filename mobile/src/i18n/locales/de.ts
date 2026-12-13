@@ -495,6 +495,9 @@ export const de: TranslationSchema = {
     couponFailed: 'Tippschein konnte nicht abgegeben werden',
   },
   predictions: {
+    scoreHalfTime: 'HZ {{score}}',
+    matchCancelled: 'Abgesagt',
+    matchPostponed: 'Verschoben',
     title: 'Meine Tippscheine',
     subtitle: 'Letzte 30 Tage · Alle Spiele müssen stimmen',
     pending: 'Offen',

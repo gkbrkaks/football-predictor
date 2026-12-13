@@ -463,6 +463,12 @@ export interface CouponSelection {
   points: number;
   scored: boolean;
   settlement?: SettlementResult | null;
+  /** Older servers leave these out. */
+  matchStatus?: MatchStatus | null;
+  homeScore?: number | null;
+  awayScore?: number | null;
+  htHomeScore?: number | null;
+  htAwayScore?: number | null;
 }
 
 export interface Coupon {

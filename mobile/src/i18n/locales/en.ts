@@ -495,6 +495,9 @@ export const en: TranslationSchema = {
     couponFailed: 'Could not submit coupon',
   },
   predictions: {
+    scoreHalfTime: 'HT {{score}}',
+    matchCancelled: 'Cancelled',
+    matchPostponed: 'Postponed',
     title: 'My Coupons',
     subtitle: 'Last 30 days · All matches must win',
     pending: 'Pending',

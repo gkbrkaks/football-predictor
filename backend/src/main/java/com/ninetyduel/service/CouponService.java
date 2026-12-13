@@ -248,6 +248,11 @@ public class CouponService {
                         .points(s.getPoints())
                         .scored(s.isScored())
                         .settlement(s.getSettlement())
+                        .matchStatus(s.getMatch().getStatus())
+                        .homeScore(s.getMatch().getHomeScore())
+                        .awayScore(s.getMatch().getAwayScore())
+                        .htHomeScore(s.getMatch().getHtHomeScore())
+                        .htAwayScore(s.getMatch().getHtAwayScore())
                         .build())
                 .toList();
 
