@@ -21,7 +21,6 @@ public class MatchOddsService {
 
     private final MatchRepository matchRepository;
     private final MatchOddsStore matchOddsStore;
-    private final OddsSyncService oddsSyncService;
 
     @Transactional(readOnly = true)
     public MatchOddsResponse getMatchOdds(Long matchId) {
@@ -33,7 +32,7 @@ public class MatchOddsService {
         }
 
         List<OddsMarketGroupResponse> markets = matchOddsStore.readMarkets(match);
-        oddsSyncService.scheduleOddsFetch(matchId); // no-op unless missing/stale and not in cooldown
+        // stored odds only: refreshing them is the background job's work, user traffic never calls the provider
 
         return MatchOddsResponse.builder()
                 .matchId(match.getId())

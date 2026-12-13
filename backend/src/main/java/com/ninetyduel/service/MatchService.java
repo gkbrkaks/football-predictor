@@ -29,7 +29,6 @@ public class MatchService {
     private final MatchRepository matchRepository;
     private final PredictionRepository predictionRepository;
     private final DemoRoundService demoRoundService;
-    private final OddsSyncService oddsSyncService;
     private final MatchOddsStore matchOddsStore;
     private final com.ninetyduel.config.ActiveDataProvider activeProvider;
 
@@ -67,14 +66,7 @@ public class MatchService {
                 activeProvider.name(), statuses, from, to);
 
         if (status == MatchStatus.SCHEDULED) {
-            List<Long> missingOddsIds = matches.stream()
-                    .filter(m -> m.getStatus() == MatchStatus.SCHEDULED && m.getKickoffAt().isAfter(now))
-                    .filter(m -> !matchOddsStore.hasOdds(m))
-                    .map(Match::getId)
-                    .toList();
-            if (!missingOddsIds.isEmpty()) {
-                oddsSyncService.syncMissingForMatchIds(missingOddsIds); // async, batched, with cooldown
-            }
+            // missing odds are fetched by the background job only: user traffic never calls the provider
             if (listOnlyWithOdds) {
                 // matches appear as soon as their odds arrive; live ones stay visible
                 matches = matches.stream()

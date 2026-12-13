@@ -50,10 +50,17 @@ public class DataSyncScheduler {
         runSafely("odds", oddsSyncService::syncOddsBatch);
     }
 
-    @Scheduled(initialDelayString = "60000", fixedDelayString = "${football.sync.results-interval-ms:900000}")
-    @SchedulerLock(name = "sync-results", lockAtMostFor = "PT14M")
+    @Scheduled(initialDelayString = "60000", fixedDelayString = "${football.sync.results-interval-ms:60000}")
+    @SchedulerLock(name = "sync-results", lockAtMostFor = "PT5M")
     public void syncResults() {
         runSafely("results", matchResultSyncService::syncPendingResults);
+    }
+
+    /** Live scores; makes no provider call while none of our matches can be in play. */
+    @Scheduled(initialDelayString = "30000", fixedDelayString = "${football.sync.live-interval-ms:15000}")
+    @SchedulerLock(name = "sync-live", lockAtMostFor = "PT2M")
+    public void syncLive() {
+        runSafely("live", matchResultSyncService::syncLiveScores);
     }
 
     private void runSafely(String job, Runnable task) {

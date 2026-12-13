@@ -187,13 +187,23 @@
       tiles('tiles-api', []);
       $('api-note').textContent = af.error + '. Birkaç dakika sonra tekrar dene.';
     } else {
-      tiles('tiles-api', [
-        ['bugün kullanılan istek', af.current, pct(af.current, af.limit) + ' günlük limitin'],
-        ['günlük limit', af.limit],
-        ['kalan', Math.max(0, af.limit - af.current)]
-      ]);
+      var used = Math.max(af.current || 0, af.usedNow || 0);
+      var items = [
+        ['bugün kullanılan istek', used, pct(used, af.limit) + ' plan limitinin'],
+        ['plan limiti', af.limit]
+      ];
+      if (af.budget) {
+        items.push(['bizim günlük sınırımız', af.budget, 'oranlar ' + num(af.oddsStopAt) + ', canlı skor ' + num(af.liveStopAt) + ' istekte durur']);
+        items.push(['sınıra kalan', Math.max(0, af.budget - used)]);
+      }
+      tiles('tiles-api', items);
+      var JOBS = { live: 'canlı skor', results: 'maç sonucu', fixtures: 'fikstür', odds: 'oranlar', leagues: 'lig listesi', other: 'diğer' };
+      var rows = Object.keys(af.byJob || {}).map(function (k) { return { job: JOBS[k] || k, count: af.byJob[k] }; })
+        .sort(function (a, b) { return b.count - a.count; });
+      table('t-api-jobs', [['İş', 'job'], ['İstek', 'count', true]], rows,
+        'Sunucu yeniden başladığından beri istek yok.');
       $('api-note').textContent = (af.plan ? 'Plan: ' + af.plan : '') + (af.end ? ' · bitiş: ' + af.end.slice(0, 10) : '') +
-        ' · Sayaç API-Football tarafında UTC gece yarısı sıfırlanır (Türkiye saatiyle 03:00). Birkaç dakikada bir güncellenir.';
+        ' · Sayaç UTC gece yarısı sıfırlanır (Türkiye saatiyle 03:00). İş dağılımı sunucunun bellekte tuttuğu sayıdır; sunucu yeniden başlarsa sıfırdan sayar.';
     }
 
     table('t-premium', [

@@ -8,7 +8,6 @@ import com.ninetyduel.service.odds.MatchOddsStore;
 import com.ninetyduel.service.odds.OddsProvider;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -34,7 +33,6 @@ public class OddsSyncService {
     private final Duration refreshAfterSoon;
     private final Duration soonWindow;
     private final Duration retryCooldown;
-    private final int onDemandLimit;
     private final com.ninetyduel.config.ActiveDataProvider activeProvider;
 
     /** Last attempt per match, so missing odds do not trigger a provider call on every request. */
@@ -49,8 +47,7 @@ public class OddsSyncService {
                            @Value("${football.odds.refresh-after-minutes:180}") long refreshAfterMinutes,
                            @Value("${football.odds.refresh-after-minutes-soon:60}") long refreshAfterSoonMinutes,
                            @Value("${football.odds.soon-window-hours:24}") long soonWindowHours,
-                           @Value("${football.odds.retry-cooldown-minutes:30}") long retryCooldownMinutes,
-                           @Value("${football.odds.on-demand-limit:200}") int onDemandLimit) {
+                           @Value("${football.odds.retry-cooldown-minutes:30}") long retryCooldownMinutes) {
         this.matchRepository = matchRepository;
         this.matchOddsStore = matchOddsStore;
         this.oddsProvider = oddsProvider;
@@ -60,7 +57,6 @@ public class OddsSyncService {
         this.refreshAfterSoon = Duration.ofMinutes(refreshAfterSoonMinutes);
         this.soonWindow = Duration.ofHours(soonWindowHours);
         this.retryCooldown = Duration.ofMinutes(retryCooldownMinutes);
-        this.onDemandLimit = onDemandLimit;
         this.activeProvider = activeProvider;
     }
 
@@ -94,39 +90,6 @@ public class OddsSyncService {
         }
         log.info("Odds sync: saved {} / {} due matches", saved, due.size());
         return saved;
-    }
-
-    @Async
-    public void scheduleOddsFetch(Long matchId) {
-        matchRepository.findById(matchId).ifPresent(this::fetchAndPersistOdds);
-    }
-
-    @Async
-    public void syncMissingForMatchIds(List<Long> matchIds) {
-        if (!isEnabled() || matchIds == null || matchIds.isEmpty()) {
-            return;
-        }
-        Instant now = Instant.now(clock);
-        List<Match> matches = matchRepository.findAllById(matchIds).stream()
-                .filter(m -> hasExternalId(m) && !matchOddsStore.hasOdds(m) && !inCooldown(m, now))
-                .limit(onDemandLimit)
-                .toList();
-        int batchSize = oddsProvider.get().batchSize();
-        for (int i = 0; i < matches.size(); i += batchSize) {
-            fetchAndStore(matches.subList(i, Math.min(matches.size(), i + batchSize)), now);
-        }
-    }
-
-    /** Returns stored odds, refreshing them from the provider when missing or stale. */
-    public List<OddsMarketGroupResponse> fetchAndPersistOdds(Match match) {
-        List<OddsMarketGroupResponse> existing = matchOddsStore.readMarkets(match);
-        Instant now = Instant.now(clock);
-        if (!isEnabled() || !hasExternalId(match) || !needsRefresh(match, now) || inCooldown(match, now)) {
-            return existing;
-        }
-        fetchAndStore(List.of(match), now);
-        List<OddsMarketGroupResponse> refreshed = matchOddsStore.readMarkets(match);
-        return refreshed.isEmpty() ? existing : refreshed;
     }
 
     private int fetchAndStore(List<Match> matches, Instant now) {

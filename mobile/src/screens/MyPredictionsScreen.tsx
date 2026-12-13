@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import {
   FlatList,
   RefreshControl,
@@ -196,11 +197,27 @@ export function MyPredictionsScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    load();
-    const interval = setInterval(load, 8000);
-    return () => clearInterval(interval);
-  }, [load]);
+  // Live match on a coupon: refresh every 15 s (the server updates live scores that often);
+  // other open selections: every minute; nothing open: no polling. Only while this tab is focused.
+  const pollMs = useMemo(() => {
+    const open = coupons.flatMap((c) => c.selections).filter((s) => !s.scored);
+    if (open.some((s) => s.matchStatus === 'LIVE')) return 15_000;
+    return open.length > 0 ? 60_000 : 0;
+  }, [coupons]);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load])
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!pollMs) return undefined;
+      const interval = setInterval(load, pollMs);
+      return () => clearInterval(interval);
+    }, [load, pollMs])
+  );
 
   const filtered = useMemo(() => {
     if (activeTab === 'pending') return coupons.filter(isPending);

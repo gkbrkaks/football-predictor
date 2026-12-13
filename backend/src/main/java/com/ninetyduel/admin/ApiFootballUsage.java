@@ -27,6 +27,8 @@ public class ApiFootballUsage {
 
     private final ApiFootballProperties properties;
     private final ObjectMapper objectMapper;
+    private final org.springframework.beans.factory.ObjectProvider<
+            com.ninetyduel.service.football.apifootball.ApiFootballClient> client;
 
     @Value("${football.data.provider:mock}")
     private String provider;
@@ -36,7 +38,7 @@ public class ApiFootballUsage {
 
     public Map<String, Object> usage() {
         if (cached != null && cachedAt.plus(CACHE).isAfter(Instant.now())) {
-            return cached;
+            return withBudget(cached);
         }
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("provider", provider);
@@ -60,6 +62,22 @@ public class ApiFootballUsage {
         }
         cached = out;
         cachedAt = Instant.now();
+        return withBudget(out);
+    }
+
+    /** Our own budget and this process's per-job counts: live, not cached. */
+    private Map<String, Object> withBudget(Map<String, Object> base) {
+        var c = client.getIfAvailable();
+        if (c == null) {
+            return base;
+        }
+        Map<String, Object> out = new LinkedHashMap<>(base);
+        var limiter = c.limiter();
+        out.put("budget", limiter.dailyBudget());
+        out.put("oddsStopAt", limiter.oddsStopAt());
+        out.put("liveStopAt", limiter.liveStopAt());
+        out.put("usedNow", limiter.usedToday());
+        out.put("byJob", limiter.sentByJob());
         return out;
     }
 }

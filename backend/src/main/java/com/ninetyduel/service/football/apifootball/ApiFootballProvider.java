@@ -166,6 +166,19 @@ public class ApiFootballProvider implements FootballDataProvider {
         return result;
     }
 
+    @Override
+    public boolean supportsLiveFeed() {
+        return true;
+    }
+
+    @Override
+    public Optional<List<ExternalMatchDto>> fetchLiveMatches() {
+        return client.liveFixtures().map(items -> items.stream()
+                .map(ApiFootballProvider::toExternalMatch)
+                .flatMap(Optional::stream)
+                .toList());
+    }
+
     // ---- mapping ----
 
     static Optional<ExternalMatchDto> toExternalMatch(FixtureItem item) {
@@ -202,6 +215,16 @@ public class ApiFootballProvider implements FootballDataProvider {
                     .competitionFlag(item.league().flag());
         }
 
+        if (status == MatchStatus.LIVE) {
+            // running score for display only: no result, so nothing is settled on it
+            if (item.goals() != null && item.goals().home() != null && item.goals().away() != null) {
+                builder.homeScore(item.goals().home()).awayScore(item.goals().away());
+            }
+            Goals halftime = item.score() != null ? item.score().halftime() : null;
+            if (halftime != null && halftime.home() != null && halftime.away() != null) {
+                builder.htHomeScore(halftime.home()).htAwayScore(halftime.away());
+            }
+        }
         if (status == MatchStatus.FINISHED) {
             regularTimeScore(item, statusCode).ifPresent(score -> builder
                     .homeScore(score.home())

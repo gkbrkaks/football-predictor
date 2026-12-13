@@ -69,6 +69,55 @@ class ResultSyncIntegrationTest {
         verify(provider, never()).fetchMatchesByIds(anyList());
     }
 
+    @Test
+    void liveFeedUpdatesTheRunningScoreWithoutSettlingAndSkipsIdLookups() {
+        when(provider.supportsLiveFeed()).thenReturn(true);
+        when(provider.supportsLookupByIds()).thenReturn(true);
+        Match match = save("live-1", Instant.now().minus(30, ChronoUnit.MINUTES));
+        when(provider.fetchLiveMatches()).thenReturn(java.util.Optional.of(List.of(
+                live("live-1", 1, 0), live("not-ours", 2, 2))));
+
+        assertThat(resultSync.syncLiveScores()).isEqualTo(1);
+
+        Match m = matchRepository.findById(match.getId()).orElseThrow();
+        assertThat(m.getStatus()).isEqualTo(MatchStatus.LIVE);
+        assertThat(m.getHomeScore()).isEqualTo(1);
+        assertThat(m.getResult()).isNull();
+        assertThat(resultSync.syncPendingResults()).isZero(); // still in play: no id lookup
+        verify(provider, never()).fetchMatchesByIds(anyList());
+    }
+
+    @Test
+    void matchThatLeftTheLiveFeedIsLookedUpRightAway() {
+        when(provider.supportsLiveFeed()).thenReturn(true);
+        when(provider.supportsLookupByIds()).thenReturn(true);
+        Match match = save("live-2", Instant.now().minus(100, ChronoUnit.MINUTES)); // before the old 105 min rule
+        when(provider.fetchLiveMatches()).thenReturn(java.util.Optional.of(List.of()));
+        when(provider.fetchMatchesByIds(anyList())).thenReturn(List.of(dto("live-2", MatchStatus.FINISHED, 2, 1)));
+
+        resultSync.syncLiveScores();
+        assertThat(resultSync.syncPendingResults()).isEqualTo(1);
+
+        Match m = matchRepository.findById(match.getId()).orElseThrow();
+        assertThat(m.getStatus()).isEqualTo(MatchStatus.FINISHED);
+        assertThat(m.getResult()).isEqualTo(PredictionPick.H);
+    }
+
+    @Test
+    void noLiveCallWhileNoneOfOurMatchesCanBeInPlay() {
+        when(provider.supportsLiveFeed()).thenReturn(true);
+        save("later", Instant.now().plus(2, ChronoUnit.DAYS));
+
+        assertThat(resultSync.syncLiveScores()).isZero();
+        verify(provider, never()).fetchLiveMatches();
+    }
+
+    private static ExternalMatchDto live(String id, int home, int away) {
+        return ExternalMatchDto.builder().externalId(id).homeTeam("H").awayTeam("A")
+                .kickoffAt(Instant.now().minus(30, ChronoUnit.MINUTES)).status(MatchStatus.LIVE)
+                .homeScore(home).awayScore(away).build();
+    }
+
     private Match save(String externalId, Instant kickoff) {
         return matchRepository.save(Match.builder().externalId(externalId).dataProvider("mock").homeTeam("H").awayTeam("A")
                 .kickoffAt(kickoff).status(MatchStatus.SCHEDULED).build());

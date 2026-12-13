@@ -34,6 +34,12 @@ public class ApiFootballProperties {
     private long minRequestIntervalMs = 6_500;
     /** Low-priority calls (odds) are skipped when the remaining daily quota drops to this value. */
     private int dailyRequestReserve = 10;
+    /** Our own daily ceiling (well below the plan's limit). 0 = no ceiling. */
+    private int dailyBudget = 0;
+    /** Odds refreshes stop once this many requests were used today (0 = only the budget applies). */
+    private int oddsStopAt = 0;
+    /** Live score polling stops once this many requests were used today (0 = only the budget applies). */
+    private int liveStopAt = 0;
 
     /** When a league+date odds call misses a fixture, ask for that fixture directly (costs 1 request each). */
     private boolean fixtureFallback = true;

@@ -23,4 +23,14 @@ public interface FootballDataProvider {
     default List<ExternalMatchDto> fetchMatchesByIds(List<String> externalIds) {
         return List.of();
     }
+
+    /** Providers with a live feed (all fixtures in play, one call) return true. */
+    default boolean supportsLiveFeed() {
+        return false;
+    }
+
+    /** Every fixture in play right now, with its current score; empty when the call was skipped or failed. */
+    default Optional<List<ExternalMatchDto>> fetchLiveMatches() {
+        return Optional.empty();
+    }
 }

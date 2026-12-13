@@ -126,6 +126,11 @@ football:
       min-request-interval-ms: ${API_FOOTBALL_MIN_INTERVAL_MS:200}
       # Odds calls stop when this many daily requests remain (results/fixtures continue)
       daily-request-reserve: ${API_FOOTBALL_DAILY_RESERVE:500}
+      # Our own daily ceiling (the plan allows more; the rest is a safety margin).
+      # Odds refreshes stop first, then live scores; results/fixtures run until the budget.
+      daily-budget: ${API_FOOTBALL_DAILY_BUDGET:50000}
+      odds-stop-at: ${API_FOOTBALL_ODDS_STOP_AT:45000}
+      live-stop-at: ${API_FOOTBALL_LIVE_STOP_AT:48000}
       # Ask single fixtures directly when a league+date odds call misses them.
       # Off by default: with all leagues many fixtures simply have no odds and would cost 1 request each.
       fixture-fallback: false
@@ -135,12 +140,10 @@ football:
     # Only matches kicking off within this window get odds
     window-hours: 72
     # Stored odds older than this are refreshed by the odds job / on demand
-    refresh-after-minutes: 180
+    refresh-after-minutes: ${ODDS_REFRESH_AFTER_MINUTES:120}
     # ...and for matches kicking off within soon-window-hours
-    refresh-after-minutes-soon: 60
+    refresh-after-minutes-soon: ${ODDS_REFRESH_AFTER_MINUTES_SOON:30}
     soon-window-hours: 24
-    # Max matches a single list request may queue for an async odds fetch
-    on-demand-limit: 200
     # Do not retry a match whose odds fetch returned nothing for this long
     retry-cooldown-minutes: 30
   matches:
@@ -153,14 +156,16 @@ football:
     enabled: false
     wait-seconds: 60
     show-seconds: 60
-  # Rough daily cost with N leagues: fixtures 4*N, odds ~ N * days-in-window * (24h / refresh age),
-  # results ~1 per 20 finished matches. 20 leagues stays well under a few thousand requests/day.
+  # User traffic never calls the provider: everything below is background work.
+  # Rough daily cost: live <= 5,760 (15s, only while our matches are in play), results <= 1,440 (1 min,
+  # only for matches that left the live feed), fixtures 4 per run, odds ~15-25k. Capped by daily-budget.
   sync:
     enabled: true
     days-ahead: 3                    # = odds window; the list shows the next 72h
-    fixtures-interval-ms: 21600000   # 6h
-    odds-interval-ms: 1800000        # 30m: only picks matches whose odds are missing or older than refresh age
-    results-interval-ms: 900000      # 15m, only calls the API when a match is past kickoff + 105m
+    fixtures-interval-ms: ${SYNC_FIXTURES_INTERVAL_MS:7200000}   # 2h
+    odds-interval-ms: ${SYNC_ODDS_INTERVAL_MS:1800000}           # 30m: only matches whose odds are missing or older than refresh age
+    results-interval-ms: ${SYNC_RESULTS_INTERVAL_MS:60000}       # 1m: matches that left the live feed (fallback: kickoff + 105m)
+    live-interval-ms: ${SYNC_LIVE_INTERVAL_MS:15000}             # 15s: one call for all fixtures in play
 
 # Premium membership (auto-renewable subscriptions via App Store / Google Play)
 coupons:

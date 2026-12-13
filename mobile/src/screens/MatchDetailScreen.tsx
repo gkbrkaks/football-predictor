@@ -101,7 +101,7 @@ export function MatchDetailScreen() {
   useEffect(() => {
     if (oddsLoading) return;
     if (odds && odds.markets.length > 0) return;
-    const timer = setInterval(loadOdds, 5000);
+    const timer = setInterval(loadOdds, 60_000); // odds arrive with the background job, not on request
     return () => clearInterval(timer);
   }, [odds, oddsLoading, loadOdds]);
 
