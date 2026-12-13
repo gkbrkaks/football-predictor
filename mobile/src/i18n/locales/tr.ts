@@ -523,6 +523,7 @@ export const tr = {
     removeFromCoupon: 'Kupondan Çıkar',
     addToCoupon: 'Kupona Ekle',
     updateCoupon: 'Kuponu Güncelle',
+    goToCoupon: 'Kupona Git',
     pickOddRequired: 'Bir oran seçmelisin.',
     unavailable: 'Şu an tahmin yapılamıyor.',
   },

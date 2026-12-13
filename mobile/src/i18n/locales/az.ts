@@ -525,6 +525,7 @@ export const az: TranslationSchema = {
     removeFromCoupon: 'Kupondan sil',
     addToCoupon: 'Kupona əlavə et',
     updateCoupon: 'Kuponu yenilə',
+    goToCoupon: 'Kupona keç',
     pickOddRequired: 'Əmsal seçməlisən.',
     unavailable: 'Hazırda proqnoz vermək mümkün deyil.',
   },

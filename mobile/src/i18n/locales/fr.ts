@@ -525,6 +525,7 @@ export const fr: TranslationSchema = {
     removeFromCoupon: 'Retirer du coupon',
     addToCoupon: 'Ajouter au coupon',
     updateCoupon: 'Mettre à jour le coupon',
+    goToCoupon: 'Voir le coupon',
     pickOddRequired: 'Tu dois choisir une cote.',
     unavailable: 'Pronostics indisponibles pour le moment.',
   },

@@ -525,6 +525,7 @@ export const nl: TranslationSchema = {
     removeFromCoupon: 'Van bon verwijderen',
     addToCoupon: 'Aan bon toevoegen',
     updateCoupon: 'Bon bijwerken',
+    goToCoupon: 'Naar bon',
     pickOddRequired: 'Je moet odds kiezen.',
     unavailable: 'Voorspellen kan nu niet.',
   },

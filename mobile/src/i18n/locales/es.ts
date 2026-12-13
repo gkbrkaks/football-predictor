@@ -525,6 +525,7 @@ export const es: TranslationSchema = {
     removeFromCoupon: 'Quitar del cupón',
     addToCoupon: 'Añadir al cupón',
     updateCoupon: 'Actualizar cupón',
+    goToCoupon: 'Ir al cupón',
     pickOddRequired: 'Debes elegir una cuota.',
     unavailable: 'Ahora no se pueden hacer pronósticos.',
   },

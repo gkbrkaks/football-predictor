@@ -525,6 +525,7 @@ export const ru: TranslationSchema = {
     removeFromCoupon: 'Удалить из купона',
     addToCoupon: 'Добавить в купон',
     updateCoupon: 'Обновить купон',
+    goToCoupon: 'К купону',
     pickOddRequired: 'Нужно выбрать коэффициент.',
     unavailable: 'Сейчас прогноз сделать нельзя.',
   },

@@ -525,6 +525,7 @@ export const en: TranslationSchema = {
     removeFromCoupon: 'Remove from Coupon',
     addToCoupon: 'Add to Coupon',
     updateCoupon: 'Update Coupon',
+    goToCoupon: 'Go to Coupon',
     pickOddRequired: 'You must select an odd.',
     unavailable: 'Predictions unavailable right now.',
   },

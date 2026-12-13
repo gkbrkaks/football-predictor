@@ -525,6 +525,7 @@ export const pt: TranslationSchema = {
     removeFromCoupon: 'Remover do bilhete',
     addToCoupon: 'Colocar no bilhete',
     updateCoupon: 'Atualizar bilhete',
+    goToCoupon: 'Ir ao cupom',
     pickOddRequired: 'Você precisa escolher uma odd.',
     unavailable: 'Palpites indisponíveis no momento.',
   },

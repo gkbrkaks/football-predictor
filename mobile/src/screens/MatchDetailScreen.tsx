@@ -135,27 +135,23 @@ export function MatchDetailScreen() {
   };
 
   const handleSelect = (option: OddsOption) => {
-    if (locked) return;
-    // tapping the picked odds again clears it (and the footer button then removes the match)
-    setSelectedKey((current) => (current === option.key ? null : option.key));
-  };
-
-  const handleConfirmSelection = () => {
-    if (match && !selectedOption && existingSelection) {
+    if (locked || !match) return;
+    if (!couponMode) {
+      setSelectedKey((current) => (current === option.key ? null : option.key));
+      return;
+    }
+    // one tap adds the odds to the coupon; tapping the same odds again takes the match off the coupon
+    if (existingSelection?.selectionKey === option.key) {
+      setSelectedKey(null);
       removeSelection(match.id);
-      navigation.goBack();
       return;
     }
-    if (!match || !selectedOption) {
-      Alert.alert(t('common.select'), t('matchDetail.pickOddRequired'));
-      return;
-    }
-
-    upsertSelection(
-      oddsOptionToSelection(match.id, match.homeTeam, match.awayTeam, selectedOption)
-    );
-    navigation.goBack();
+    setSelectedKey(option.key);
+    upsertSelection(oddsOptionToSelection(match.id, match.homeTeam, match.awayTeam, option));
   };
+
+  const couponEntries = Object.values(selections);
+  const couponOdds = couponEntries.reduce((acc, e) => acc * e.odds, 1);
 
   if (loading || !match) return <LoadingScreen />;
 
@@ -262,7 +258,7 @@ export function MatchDetailScreen() {
       {couponMode && !locked && (
         <View style={[styles.footer, { paddingBottom: spacing.md + bottomInset }]}>
           <View style={styles.footerInner}>
-          {selectedOption ? (
+          {existingSelection && selectedOption ? (
             <View style={styles.footerPick}>
               <Text style={styles.footerPickLabel} numberOfLines={1}>
                 {shortOutcomeLabel(selectedOption.marketName, selectedOption)}
@@ -273,17 +269,16 @@ export function MatchDetailScreen() {
             <Text style={styles.footerHint}>{t('matchDetail.oddsHint')}</Text>
           )}
           <TouchableOpacity
-            style={[styles.footerBtn, !selectedOption && !existingSelection && styles.footerBtnDisabled]}
-            disabled={!selectedOption && !existingSelection}
-            onPress={handleConfirmSelection}
+            style={[styles.footerBtn, couponEntries.length === 0 && styles.footerBtnDisabled]}
+            disabled={couponEntries.length === 0}
+            onPress={() => navigation.goBack()}
           >
-            <Text style={styles.footerBtnText}>
-              {!selectedOption && existingSelection
-                ? t('matchDetail.removeFromCoupon')
-                : existingSelection
-                  ? t('matchDetail.updateCoupon')
-                  : t('matchDetail.addToCoupon')}
-            </Text>
+            <Text style={styles.footerBtnText}>{t('matchDetail.goToCoupon')}</Text>
+            {couponEntries.length > 0 && (
+              <Text style={styles.footerBtnSub}>
+                {t('home.couponBar', { count: couponEntries.length, odds: couponOdds.toFixed(2) })}
+              </Text>
+            )}
           </TouchableOpacity>
           </View>
         </View>
@@ -588,5 +583,6 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
     },
     footerBtnDisabled: { opacity: 0.45 },
     footerBtnText: { color: colors.textInverse, fontWeight: '800', fontSize: 15 },
+    footerBtnSub: { color: colors.textInverse, opacity: 0.85, fontSize: 11, fontWeight: '600', marginTop: 1 },
     disabled: { opacity: 0.45 },
   });

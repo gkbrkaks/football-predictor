@@ -525,6 +525,7 @@ export const de: TranslationSchema = {
     removeFromCoupon: 'Vom Tippschein entfernen',
     addToCoupon: 'Zum Tippschein hinzufügen',
     updateCoupon: 'Tippschein aktualisieren',
+    goToCoupon: 'Zum Schein',
     pickOddRequired: 'Du musst eine Quote wählen.',
     unavailable: 'Tipps sind gerade nicht möglich.',
   },

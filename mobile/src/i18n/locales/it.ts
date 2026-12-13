@@ -525,6 +525,7 @@ export const it: TranslationSchema = {
     removeFromCoupon: 'Rimuovi dalla schedina',
     addToCoupon: 'Aggiungi alla schedina',
     updateCoupon: 'Aggiorna schedina',
+    goToCoupon: 'Vai alla schedina',
     pickOddRequired: 'Devi scegliere una quota.',
     unavailable: 'Pronostici non disponibili al momento.',
   },
