@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
-  FlatList,
+  ScrollView,
   RefreshControl,
   StyleSheet,
   Text,
@@ -22,7 +22,7 @@ import { shareText } from '../utils/share';
 import { creditService } from '../services/creditService';
 import { rankingService } from '../services/rankingService';
 import { leagueService } from '../services/leagueService';
-import type { CouponContext, CreditStatus, League, LeagueMember, LeaderboardEntry } from '../types';
+import type { CouponContext, CreditStatus, League, LeaderboardEntry } from '../types';
 import type { LeaguesStackParamList, RootStackParamList } from '../navigation/types';
 import { PremiumBadge } from '../components/PremiumBadge';
 import { relationIcon, usePlayerTap } from '../hooks/usePlayerTap';
@@ -42,7 +42,6 @@ export function LeagueDetailScreen() {
   const { leagueId } = route.params;
 
   const [league, setLeague] = useState<League | null>(null);
-  const [members, setMembers] = useState<LeagueMember[]>([]);
   const [ranking, setRanking] = useState<LeaderboardEntry[]>([]);
   const [credits, setCredits] = useState<CreditStatus | null>(null);
   const [myRank, setMyRank] = useState<number | null>(null);
@@ -52,7 +51,6 @@ export function LeagueDetailScreen() {
   const load = useCallback(async () => {
     const leagueRes = await leagueService.get(leagueId);
     const leagueData = leagueRes.data;
-    const membersRes = await leagueService.getMembers(leagueId);
 
     let rankRes;
     let meRes;
@@ -75,7 +73,6 @@ export function LeagueDetailScreen() {
     }
 
     setLeague(leagueData);
-    setMembers(membersRes.data);
     setRanking(rankRes.data);
     setMyRank(meRes?.data.rank ?? null);
     setLoading(false);
@@ -140,12 +137,11 @@ export function LeagueDetailScreen() {
   if (loading || !league) return <LoadingScreen />;
 
   return (
-    <FlatList
+    <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={false} onRefresh={load} tintColor={colors.primary} />}
-      ListHeaderComponent={
-        <>
+    >
           <View style={styles.titleRow}>
             <Text style={styles.title}>{leagueDisplayName(league.name, league.leagueType, t)}</Text>
             <Badge
@@ -234,7 +230,7 @@ export function LeagueDetailScreen() {
           {ranking.length === 0 ? (
             <EmptyState title={t('leagueDetail.emptyRanking')} />
           ) : (
-            ranking.slice(0, 10).map((e) => {
+            ranking.slice(0, 20).map((e) => {
               const icon = relationIcon(e.relation);
               return (
                 <TouchableOpacity key={e.userId} style={styles.rankRow} onPress={() => onPlayerTap(e)} disabled={!icon} activeOpacity={0.75}>
@@ -250,29 +246,7 @@ export function LeagueDetailScreen() {
             })
           )}
 
-          <Text style={styles.section}>{t('leagueDetail.members')}</Text>
-        </>
-      }
-      data={members}
-      keyExtractor={(m) => String(m.userId)}
-      renderItem={({ item }) => (
-        <View style={styles.memberRow}>
-          <View style={{ flex: 1 }}>
-            <View style={styles.memberNameRow}>
-              <Text style={styles.memberName}>{item.username}</Text>
-              {item.premium && <PremiumBadge size={12} />}
-              {item.role === 'OWNER' && (
-                <Ionicons name="ribbon" size={16} color={colors.gold} />
-              )}
-            </View>
-            <Text style={styles.memberMeta}>
-              {item.totalPoints} {t('common.points')}
-              {item.rank != null ? ` · #${item.rank}` : ''}
-            </Text>
-          </View>
-        </View>
-      )}
-    />
+    </ScrollView>
   );
 }
 
@@ -333,15 +307,4 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
   rankNameWrap: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
   rankName: { flexShrink: 1, color: colors.text },
   rankPts: { fontWeight: '600', color: colors.text },
-  memberRow: {
-    padding: spacing.md,
-    backgroundColor: colors.card,
-    borderRadius: radius.sm,
-    marginBottom: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-  },
-  memberNameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  memberName: { fontWeight: '600', color: colors.text },
-  memberMeta: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
   });
