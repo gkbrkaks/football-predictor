@@ -12,8 +12,8 @@ public class TesterReminderScheduler {
 
     private final TesterReminderService testerReminderService;
 
-    /** Every day at 21:00 Turkish time; does nothing unless TESTER_REMINDER_UNTIL is set and not past. */
-    @Scheduled(cron = "0 0 21 * * *", zone = "Europe/Istanbul")
+    /** Every day at 18:45 Turkish time; does nothing unless TESTER_REMINDER_UNTIL is set and not past. */
+    @Scheduled(cron = "0 45 18 * * *", zone = "Europe/Istanbul")
     @SchedulerLock(name = "tester-reminder", lockAtMostFor = "PT30M")
     public void dailyReminder() {
         testerReminderService.sendDailyReminder();
