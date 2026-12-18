@@ -176,6 +176,10 @@ push:
   firebase:
     service-account-path: ${FIREBASE_SERVICE_ACCOUNT_PATH:}
     project-id: ${FIREBASE_PROJECT_ID:}
+  # Daily 21:00 reminder to Android testers who have not opened the app that day (Play closed test).
+  # Last day it runs, e.g. 2027-01-05. Empty: off.
+  tester-reminder:
+    until: ${TESTER_REMINDER_UNTIL:}
 
 premium:
   free-limits:

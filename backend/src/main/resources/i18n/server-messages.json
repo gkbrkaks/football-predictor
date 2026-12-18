@@ -1694,5 +1694,29 @@
   "nl": "Hoi {0},\n\nHier is je code om je NinetyDuel-wachtwoord opnieuw in te stellen:\n\n    {1}\n\nDe code is 15 minuten geldig. Heb je hem niet aangevraagd, negeer deze e-mail dan; je wachtwoord blijft hetzelfde.\n",
   "ru": "Здравствуйте, {0}!\n\nВаш код для сброса пароля NinetyDuel:\n\n    {1}\n\nКод действует 15 минут. Если вы его не запрашивали, просто проигнорируйте это письмо; пароль не изменится.\n",
   "az": "Salam {0},\n\nNinetyDuel şifrəni sıfırlamaq üçün kodun:\n\n    {1}\n\nKod 15 dəqiqə etibarlıdır. Bu sorğunu sən etməmisənsə, bu e-poçtu nəzərə alma; şifrən dəyişmir.\n"
+ },
+ {
+  "key": "Bugünün maçları seni bekliyor ⚽",
+  "en": "Today's matches are waiting for you ⚽",
+  "de": "Die heutigen Spiele warten auf dich ⚽",
+  "es": "Los partidos de hoy te esperan ⚽",
+  "pt": "As partidas de hoje estão esperando por você ⚽",
+  "fr": "Les matchs du jour t'attendent ⚽",
+  "it": "Le partite di oggi ti aspettano ⚽",
+  "nl": "De wedstrijden van vandaag wachten op je ⚽",
+  "ru": "Сегодняшние матчи ждут тебя ⚽",
+  "az": "Bugünün matçları səni gözləyir ⚽"
+ },
+ {
+  "key": "Tahminlerini yapmayı unutma!",
+  "en": "Don't forget to make your predictions!",
+  "de": "Vergiss nicht, deine Tipps abzugeben!",
+  "es": "¡No olvides hacer tus predicciones!",
+  "pt": "Não esqueça de fazer seus palpites!",
+  "fr": "N'oublie pas de faire tes pronostics !",
+  "it": "Non dimenticare di fare i tuoi pronostici!",
+  "nl": "Vergeet je voorspellingen niet!",
+  "ru": "Не забудь сделать свои прогнозы!",
+  "az": "Proqnozlarını verməyi unutma!"
  }
 ]

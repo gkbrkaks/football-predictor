@@ -12,6 +12,7 @@ export function openForNotification(data: PushData): boolean {
       navigationRef.navigate('MainTabs', { screen: 'MyPredictions' } as never);
       return true;
     case 'CREDIT_REFILL':
+    case 'DAILY_REMINDER':
       navigationRef.navigate('MainTabs', { screen: 'Home' } as never);
       return true;
     case 'FRIEND_REQUEST':
