@@ -50,6 +50,13 @@ public class ApiFootballProvider implements FootballDataProvider {
     /** "all" mode: one /fixtures?date= request per day, optionally limited to leagues with odds coverage. */
     private List<ExternalMatchDto> fetchAllLeagues(LocalDate from, LocalDate to) {
         Optional<Set<String>> allowed = properties.isOnlyLeaguesWithOdds() ? leaguesWithOdds() : Optional.empty();
+        // Priority leagues (e.g. Türkiye Kupası) are always kept: API-Football often reports no odds
+        // coverage for cups even though bookmakers price their matches.
+        if (allowed.isPresent()) {
+            Set<String> withPriority = new HashSet<>(allowed.get());
+            withPriority.addAll(properties.displayOrder());
+            allowed = Optional.of(withPriority);
+        }
         List<ExternalMatchDto> result = new ArrayList<>();
         int skipped = 0;
         for (LocalDate day = from; !day.isAfter(to); day = day.plusDays(1)) {
