@@ -17,4 +17,7 @@ export const leagueService = {
   getMyPrivate: () => api.get<League>('/leagues/private/my'),
   /** Free plan over the limit: keep this league active (others become read-only). */
   activate: (leagueId: number) => api.post<League>(`/leagues/${leagueId}/activate`),
+  leave: (leagueId: number) => api.post<void>(`/leagues/${leagueId}/leave`),
+  removeMember: (leagueId: number, userId: number) =>
+    api.delete<void>(`/leagues/${leagueId}/members/${userId}`),
 };

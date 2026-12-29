@@ -168,6 +168,15 @@ export interface League {
   createdAt: string;
   /** Free plan over the limit after premium ended: visible, no new coupons. */
   readOnly?: boolean;
+  /** Member who may leave (not the owner, not the global league). */
+  canLeave?: boolean;
+  /** Free plan: days without a new league after leaving; null for premium. */
+  leaveCooldownDays?: number | null;
+  /** Leaving keeps the other leagues of this type read-only for activeChangeDays. */
+  leaveVacatesActive?: boolean;
+  activeChangeDays?: number;
+  /** The owner removed this user from the league. */
+  removedFromLeague?: boolean;
 }
 
 export interface LeagueMember {

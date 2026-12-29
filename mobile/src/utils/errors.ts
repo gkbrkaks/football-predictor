@@ -19,6 +19,20 @@ export function isPremiumRequired(e: unknown): boolean {
   return err.response?.data?.code === 'PREMIUM_REQUIRED';
 }
 
+export function errorCode(e: unknown): string | undefined {
+  const err = e as { response?: { data?: { code?: string } } };
+  return err.response?.data?.code;
+}
+
+/**
+ * Message for a failed league join: a clear "league is full" text, otherwise the server's message.
+ * (Shown inside the join sheet: an alert would open behind it and the button would look broken.)
+ */
+export function leagueJoinError(e: unknown): string {
+  if (errorCode(e) === 'LEAGUE_FULL') return translate('leagues.fullJoinError');
+  return extractError(e);
+}
+
 /**
  * Sign-in / sign-up failure as the user should see it: wrong credentials, too many attempts,
  * no connection, a server error or an unexpected app error are told apart (they used to share one message).

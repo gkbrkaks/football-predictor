@@ -34,6 +34,7 @@ public class LeagueInvitationService {
     private final PeriodScoreService periodScoreService;
     private final CreditWalletService creditWalletService;
     private final NotificationService notificationService;
+    private final LeagueDepartureService leagueDepartureService;
 
     @Transactional
     public List<LeagueInvitationResponse> sendInvitations(
@@ -80,11 +81,12 @@ public class LeagueInvitationService {
         if (leagueMemberRepository.existsByLeagueAndUser(league, user)) {
             throw new ApiException("Zaten bu ligin üyesisin", HttpStatus.CONFLICT);
         }
+        leagueDepartureService.assertCanEnter(user, league);
 
         leagueRepository.lockById(league.getId());
         long memberCount = leagueMemberRepository.countByLeague(league);
         if (memberCount >= league.getMaxMembers()) {
-            throw new ApiException("Lig dolu (en fazla " + league.getMaxMembers() + " oyuncu)", HttpStatus.CONFLICT);
+            throw new ApiException("Lig dolu (en fazla " + league.getMaxMembers() + " oyuncu)", HttpStatus.CONFLICT, "LEAGUE_FULL");
         }
 
         leagueMemberRepository.save(LeagueMember.builder()
@@ -163,7 +165,7 @@ public class LeagueInvitationService {
             throw new ApiException(invited.getUsername() + " için bekleyen davet var", HttpStatus.CONFLICT);
         }
         if (leagueMemberRepository.countByLeague(league) >= league.getMaxMembers()) {
-            throw new ApiException("Lig dolu (en fazla " + league.getMaxMembers() + " oyuncu)", HttpStatus.CONFLICT);
+            throw new ApiException("Lig dolu (en fazla " + league.getMaxMembers() + " oyuncu)", HttpStatus.CONFLICT, "LEAGUE_FULL");
         }
 
         LeagueInvitation invitation = leagueInvitationRepository.save(LeagueInvitation.builder()

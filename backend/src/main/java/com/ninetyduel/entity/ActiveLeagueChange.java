@@ -32,4 +32,9 @@ public class ActiveLeagueChange {
 
     @Column(name = "changed_at", nullable = false)
     private Instant changedAt;
+
+    /** The active league was left: no league of this type is active until the cooldown has passed. */
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean vacated = false;
 }

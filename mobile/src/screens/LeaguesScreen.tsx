@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
   FlatList,
@@ -8,14 +8,15 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Badge, Button, EmptyState, Input, LoadingScreen, ModalSheet, SegmentedControl } from '../components/ui';
 import { radius, spacing, useTheme } from '../theme';
 import { useTranslation } from '../i18n';
 import { usePremiumGate } from '../premium/usePremiumGate';
-import { extractError } from '../utils/errors';
+import { errorCode, extractError, isPremiumRequired, leagueJoinError } from '../utils/errors';
+import { InlineError } from '../components/InlineError';
 import { leagueService } from '../services/leagueService';
 import type { League, LeagueType } from '../types';
 import type { LeaguesStackParamList } from '../navigation/types';
@@ -39,6 +40,7 @@ export function LeaguesScreen() {
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [showJoin, setShowJoin] = useState(false);
+  const [joinError, setJoinError] = useState<string | null>(null);
   const [newName, setNewName] = useState('');
   const [newType, setNewType] = useState<LeagueType>('PRIVATE');
   const [inviteCode, setInviteCode] = useState('');
@@ -57,9 +59,12 @@ export function LeaguesScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  // reload whenever the tab comes back into view (e.g. after leaving a league on its detail screen)
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load])
+  );
 
   const handleCreate = async () => {
     if (!newName.trim()) {
@@ -93,10 +98,11 @@ export function LeaguesScreen() {
 
   const handleJoinByCode = async () => {
     if (!inviteCode.trim()) {
-      Alert.alert(t('common.error'), t('leagues.codeRequired'));
+      setJoinError(t('leagues.codeRequired'));
       return;
     }
     setSaving(true);
+    setJoinError(null);
     try {
       const { data } = await leagueService.join(inviteCode.trim().toUpperCase());
       setShowJoin(false);
@@ -104,10 +110,20 @@ export function LeaguesScreen() {
       await load();
       navigation.navigate('LeagueDetail', { leagueId: data.id });
     } catch (e) {
-      if (!premiumGate(e)) Alert.alert(t('common.error'), extractError(e));
+      if (isPremiumRequired(e)) {
+        setShowJoin(false); // the paywall alert must not open behind the sheet
+        premiumGate(e);
+      } else {
+        setJoinError(leagueJoinError(e));
+      }
     } finally {
       setSaving(false);
     }
+  };
+
+  const closeJoin = () => {
+    setShowJoin(false);
+    setJoinError(null);
   };
 
   const handleJoinPublic = async (leagueId: number) => {
@@ -117,7 +133,8 @@ export function LeaguesScreen() {
       await load();
       navigation.navigate('LeagueDetail', { leagueId: data.id });
     } catch (e) {
-      if (!premiumGate(e)) Alert.alert(t('common.error'), extractError(e));
+      if (!premiumGate(e)) Alert.alert(t('common.error'), leagueJoinError(e));
+      if (errorCode(e) === 'LEAGUE_FULL') load();
     } finally {
       setSaving(false);
     }
@@ -141,7 +158,12 @@ export function LeaguesScreen() {
             <Text style={styles.cardTitle}>{leagueDisplayName(item.name, item.leagueType, t)}</Text>
             <Badge label={badge.label} variant={badge.variant} />
           </View>
-          <Text style={styles.cardMeta}>
+          <Text
+            style={[
+              styles.cardMeta,
+              item.leagueType !== 'GLOBAL' && item.memberCount >= item.maxMembers - 2 && { color: colors.warning, fontWeight: '700' },
+            ]}
+          >
             {item.leagueType === 'GLOBAL'
               ? t('leagues.membersSeasonGlobal', { current: item.memberCount, season: item.season })
               : t('leagues.membersSeason', {
@@ -160,16 +182,22 @@ export function LeaguesScreen() {
             </View>
           )}
         </TouchableOpacity>
-        {showJoin && (
+        {showJoin && (item.memberCount >= item.maxMembers ? (
+          <View style={styles.fullTag}>
+            <Ionicons name="lock-closed" size={14} color={colors.textMuted} />
+            <Text style={styles.fullTagText}>
+              {t('leagues.fullTag', { current: item.memberCount, max: item.maxMembers })}
+            </Text>
+          </View>
+        ) : (
           <Button
-            title={item.memberCount >= item.maxMembers ? t('leagues.full') : t('common.join')}
+            title={t('common.join')}
             onPress={() => handleJoinPublic(item.id)}
             loading={saving}
-            disabled={item.memberCount >= item.maxMembers}
             size="sm"
             style={styles.joinPublicBtn}
           />
-        )}
+        ))}
       </View>
     );
   };
@@ -212,7 +240,9 @@ export function LeaguesScreen() {
               {publicLeagues.length === 0 ? (
                 <EmptyState title={t('leagues.emptyPublic')} />
               ) : (
-                publicLeagues.map((l) => renderLeagueCard(l, true))
+                [...publicLeagues]
+                  .sort((a, b) => Number(a.memberCount >= a.maxMembers) - Number(b.memberCount >= b.maxMembers))
+                  .map((l) => renderLeagueCard(l, true))
               )}
             </>
           }
@@ -231,16 +261,20 @@ export function LeaguesScreen() {
         <Button title={t('common.cancel')} onPress={() => setShowCreate(false)} variant="ghost" />
       </ModalSheet>
 
-      <ModalSheet visible={showJoin} title={t('leagues.joinModal')} onClose={() => setShowJoin(false)}>
+      <ModalSheet visible={showJoin} title={t('leagues.joinModal')} onClose={closeJoin}>
         <Text style={styles.modalHint}>{t('leagues.codeHint')}</Text>
         <Input
           placeholder={t('leagues.inviteCodePlaceholder')}
           value={inviteCode}
-          onChangeText={setInviteCode}
+          onChangeText={(v) => {
+            setInviteCode(v);
+            setJoinError(null);
+          }}
           autoCapitalize="characters"
         />
+        <InlineError message={joinError} />
         <Button title={t('common.join')} onPress={handleJoinByCode} loading={saving} />
-        <Button title={t('common.cancel')} onPress={() => setShowJoin(false)} variant="ghost" />
+        <Button title={t('common.cancel')} onPress={closeJoin} variant="ghost" />
       </ModalSheet>
     </View>
   );
@@ -267,6 +301,11 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
   inviteHintRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.sm },
   inviteHint: { color: colors.primary, fontWeight: '600', fontSize: 13 },
   joinPublicBtn: { marginTop: spacing.md },
+  fullTag: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: spacing.md,
+    paddingVertical: 9, borderRadius: radius.md, backgroundColor: colors.background,
+  },
+  fullTagText: { color: colors.textMuted, fontWeight: '700', fontSize: 13.5 },
   typeHint: { color: colors.textMuted, fontSize: 13, marginBottom: spacing.lg, lineHeight: 18 },
   modalHint: { color: colors.textMuted, marginBottom: spacing.md },
   });

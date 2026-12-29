@@ -34,6 +34,9 @@ public class LeagueService {
     private final LeagueMembershipService leagueMembershipService;
     private final CreditWalletService creditWalletService;
     private final com.ninetyduel.service.premium.LeagueAccessService leagueAccessService;
+    private final LeagueDepartureService leagueDepartureService;
+    private final com.ninetyduel.service.premium.PremiumService premiumService;
+    private final com.ninetyduel.service.premium.PremiumProperties premiumProperties;
     private final com.ninetyduel.service.premium.PremiumBadgeService premiumBadgeService;
 
     /** Free plan over the limit: make this league the active one (see LeagueAccessService). */
@@ -105,6 +108,7 @@ public class LeagueService {
         } else if (request.getLeagueType() == LeagueType.PUBLIC) {
             leagueMembershipService.assertCanCreatePublicLeague(user);
         }
+        leagueDepartureService.assertNoCooldown(user, request.getLeagueType());
 
         Season season = seasonRepository.findFirstByActiveTrueOrderByStartDateDesc()
                 .orElseThrow(() -> new ApiException("Aktif sezon bulunamadı", HttpStatus.INTERNAL_SERVER_ERROR));
@@ -189,11 +193,12 @@ public class LeagueService {
         if (leagueMemberRepository.existsByLeagueAndUser(league, user)) {
             throw new ApiException("Zaten bu ligin üyesisin", HttpStatus.CONFLICT);
         }
+        leagueDepartureService.assertCanEnter(user, league);
 
         leagueRepository.lockById(league.getId());
         long memberCount = leagueMemberRepository.countByLeague(league);
         if (memberCount >= league.getMaxMembers()) {
-            throw new ApiException("Lig dolu (en fazla " + league.getMaxMembers() + " oyuncu)", HttpStatus.CONFLICT);
+            throw new ApiException("Lig dolu (en fazla " + league.getMaxMembers() + " oyuncu)", HttpStatus.CONFLICT, "LEAGUE_FULL");
         }
 
         leagueMemberRepository.save(LeagueMember.builder()
@@ -251,6 +256,14 @@ public class LeagueService {
                 .ownerUsername(league.getOwner() != null ? league.getOwner().getUsername() : null)
                 .createdAt(league.getCreatedAt())
                 .readOnly(myRole != null && leagueAccessService.isReadOnly(user, league))
+                .canLeave(league.getLeagueType() != LeagueType.GLOBAL
+                        && myRole != null && myRole != LeagueMemberRole.OWNER)
+                .leaveCooldownDays(league.getLeagueType() != LeagueType.GLOBAL && myRole != null
+                        && !premiumService.isPremium(user) ? premiumProperties.getLeaveJoinCooldownDays() : null)
+                .leaveVacatesActive(myRole != null && leagueAccessService.leavingVacatesActive(user, league))
+                .activeChangeDays(premiumProperties.getActiveLeagueChangeDays())
+                .removedFromLeague(myRole == null && league.getLeagueType() != LeagueType.GLOBAL
+                        && leagueDepartureService.isRemoved(user, league))
                 .build();
     }
 

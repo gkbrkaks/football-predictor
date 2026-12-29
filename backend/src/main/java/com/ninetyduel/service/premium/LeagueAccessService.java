@@ -59,6 +59,9 @@ public class LeagueAccessService {
         if (type == LeagueType.GLOBAL || premiumService.isPremium(user)) {
             return ids(memberships);
         }
+        if (vacatedUntil(user, type) != null) {
+            return Set.of(); // left the active league: everything of this type waits for the cooldown
+        }
         int limit = limit(type);
         return ids(memberships.stream()
                 .sorted(Comparator.comparing(LeagueMember::isPreferredActive).reversed()
@@ -137,7 +140,45 @@ public class LeagueAccessService {
         ActiveLeagueChange change = changeRepository.findByUserAndLeagueType(user, type)
                 .orElseGet(() -> ActiveLeagueChange.builder().user(user).leagueType(type).build());
         change.setChangedAt(Instant.now(clock));
+        change.setVacated(false);
         changeRepository.save(change);
+    }
+
+    /**
+     * True if leaving {@code league} would switch the user's active league without the change cooldown:
+     * a free user above the limit (premium ended) leaving the league they currently play in.
+     */
+    @Transactional(readOnly = true)
+    public boolean leavingVacatesActive(User user, League league) {
+        LeagueType type = league.getLeagueType();
+        if (type == LeagueType.GLOBAL || premiumService.isPremium(user)) {
+            return false;
+        }
+        return memberships(user, type).size() > limit(type)
+                && activeLeagueIds(user, type).contains(league.getId());
+    }
+
+    /** Called before the membership is deleted: starts the change cooldown with no active league. */
+    @Transactional
+    public void onLeave(User user, League league) {
+        if (!leavingVacatesActive(user, league)) {
+            return;
+        }
+        LeagueType type = league.getLeagueType();
+        ActiveLeagueChange change = changeRepository.findByUserAndLeagueType(user, type)
+                .orElseGet(() -> ActiveLeagueChange.builder().user(user).leagueType(type).build());
+        change.setChangedAt(Instant.now(clock));
+        change.setVacated(true);
+        changeRepository.save(change);
+    }
+
+    /** End of the no-active-league period after leaving the active league, or null. */
+    private Instant vacatedUntil(User user, LeagueType type) {
+        return changeRepository.findByUserAndLeagueType(user, type)
+                .filter(ActiveLeagueChange::isVacated)
+                .map(c -> c.getChangedAt().plus(cooldown()))
+                .filter(at -> at.isAfter(Instant.now(clock)))
+                .orElse(null);
     }
 
     private List<LeagueMember> memberships(User user, LeagueType type) {

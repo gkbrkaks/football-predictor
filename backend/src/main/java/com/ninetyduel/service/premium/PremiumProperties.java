@@ -16,7 +16,9 @@ public class PremiumProperties {
 
     private FreeLimits freeLimits = new FreeLimits();
     /** Free users over the limit can pick another active league at most this often. */
-    private int activeLeagueChangeDays = 7;
+    private int activeLeagueChangeDays = 30;
+    /** Free plan: after leaving a league, no new league of that type for this many days. */
+    private int leaveJoinCooldownDays = 7;
     private Apple apple = new Apple();
     private Google google = new Google();
 

@@ -21,7 +21,8 @@ import { clearCouponSelections, initCouponDraft, useCouponDraft } from '../store
 import { useWalletChanged } from '../stores/walletEvents';
 import { spacing, useTheme } from '../theme';
 import { useResponsive } from '../hooks/useResponsive';
-import { extractError } from '../utils/errors';
+import { extractError, isPremiumRequired, leagueJoinError } from '../utils/errors';
+import { InlineError } from '../components/InlineError';
 import { homeService } from '../services/homeService';
 import { leagueService } from '../services/leagueService';
 import { notificationService } from '../services/notificationService';
@@ -47,6 +48,7 @@ export function HomeScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [joinModal, setJoinModal] = useState(false);
+  const [joinError, setJoinError] = useState<string | null>(null);
   const [createModal, setCreateModal] = useState(false);
   const [inviteCode, setInviteCode] = useState('');
   const [leagueName, setLeagueName] = useState('');
@@ -164,15 +166,21 @@ export function HomeScreen() {
   };
 
   const handleJoinPrivate = async () => {
-    if (!inviteCode.trim()) { Alert.alert(t('common.error'), t('home.enterInviteCode')); return; }
+    if (!inviteCode.trim()) { setJoinError(t('home.enterInviteCode')); return; }
     setSubmitting(true);
+    setJoinError(null);
     try {
       await leagueService.joinPrivate(inviteCode.trim().toUpperCase());
       setJoinModal(false);
       setInviteCode('');
       await load();
     } catch (e) {
-      if (!premiumGate(e)) Alert.alert(t('common.error'), extractError(e));
+      if (isPremiumRequired(e)) {
+        setJoinModal(false); // the paywall alert must not open behind the sheet
+        premiumGate(e);
+      } else {
+        setJoinError(leagueJoinError(e));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -328,10 +336,16 @@ export function HomeScreen() {
         <Button title={t('common.cancel')} onPress={() => setCreateModal(false)} variant="ghost" />
       </ModalSheet>
 
-      <ModalSheet visible={joinModal} title={t('home.joinWithCode')} onClose={() => setJoinModal(false)}>
-        <Input placeholder={t('home.inviteCode')} autoCapitalize="characters" value={inviteCode} onChangeText={setInviteCode} />
+      <ModalSheet visible={joinModal} title={t('home.joinWithCode')} onClose={() => { setJoinModal(false); setJoinError(null); }}>
+        <Input
+          placeholder={t('home.inviteCode')}
+          autoCapitalize="characters"
+          value={inviteCode}
+          onChangeText={(v) => { setInviteCode(v); setJoinError(null); }}
+        />
+        <InlineError message={joinError} />
         <Button title={t('common.join')} onPress={handleJoinPrivate} loading={submitting} />
-        <Button title={t('common.cancel')} onPress={() => setJoinModal(false)} variant="ghost" />
+        <Button title={t('common.cancel')} onPress={() => { setJoinModal(false); setJoinError(null); }} variant="ghost" />
       </ModalSheet>
     </>
   );

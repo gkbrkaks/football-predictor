@@ -17,7 +17,7 @@ import { radius, spacing, useTheme } from '../theme';
 import { useTranslation } from '../i18n';
 import { usePremiumGate } from '../premium/usePremiumGate';
 import { useActivateLeague } from '../premium/useActivateLeague';
-import { extractError } from '../utils/errors';
+import { extractError, leagueJoinError } from '../utils/errors';
 import { shareText } from '../utils/share';
 import { creditService } from '../services/creditService';
 import { rankingService } from '../services/rankingService';
@@ -102,13 +102,57 @@ export function LeagueDetailScreen() {
       await leagueService.joinPublic(leagueId);
       await load();
     } catch (e) {
-      if (!premiumGate(e)) Alert.alert(t('common.error'), extractError(e));
+      if (!premiumGate(e)) Alert.alert(t('common.error'), leagueJoinError(e));
+      load();
     } finally {
       setJoining(false);
     }
   };
 
-  const canJoin = league?.leagueType === 'PUBLIC' && league.myRole == null;
+  const confirmLeave = () => {
+    if (!league) return;
+    const lines = [t('leagueDetail.leaveBody')];
+    if (league.leaveCooldownDays) lines.push(t('leagueDetail.leaveCooldown', { days: league.leaveCooldownDays }));
+    if (league.leaveVacatesActive) lines.push(t('leagueDetail.leaveVacates', { days: league.activeChangeDays ?? 30 }));
+    Alert.alert(t('leagueDetail.leaveTitle'), lines.join('\n\n'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('leagueDetail.leaveConfirm'),
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await leagueService.leave(league.id);
+            navigation.goBack();
+          } catch (e) {
+            Alert.alert(t('common.error'), extractError(e));
+          }
+        },
+      },
+    ]);
+  };
+
+  const confirmRemove = (entry: LeaderboardEntry) => {
+    if (!league) return;
+    Alert.alert(t('leagueDetail.removeTitle'), t('leagueDetail.removeBody', { name: entry.username }), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('leagueDetail.removeConfirm'),
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await leagueService.removeMember(league.id, entry.userId);
+            await load();
+          } catch (e) {
+            Alert.alert(t('common.error'), extractError(e));
+          }
+        },
+      },
+    ]);
+  };
+
+  const isFull = league != null && league.leagueType !== 'GLOBAL' && league.memberCount >= league.maxMembers;
+  const canJoin = league?.leagueType === 'PUBLIC' && league.myRole == null && !league.removedFromLeague && !isFull;
+  const isOwner = league?.myRole === 'OWNER' && league.leagueType !== 'GLOBAL';
   const isMember = league?.myRole != null || league?.leagueType === 'GLOBAL';
 
   const couponContext: CouponContext =
@@ -188,6 +232,17 @@ export function LeagueDetailScreen() {
             )
           )}
 
+          {league.myRole == null && league.leagueType !== 'GLOBAL' && (league.removedFromLeague || isFull) && (
+            <View style={styles.infoBox}>
+              <Ionicons name="lock-closed" size={18} color={colors.textMuted} />
+              <Text style={styles.infoText}>
+                {league.removedFromLeague
+                  ? t('leagueDetail.removedInfo')
+                  : t('leagueDetail.fullInfo', { current: league.memberCount, max: league.maxMembers })}
+              </Text>
+            </View>
+          )}
+
           {canJoin && (
             <Button
               title={t('leagueDetail.joinLeague')}
@@ -241,9 +296,26 @@ export function LeagueDetailScreen() {
                   </View>
                   <Text style={styles.rankPts}>{e.totalPoints}p</Text>
                   {icon && <Ionicons name={icon} size={15} color={colors.textLight} style={{ marginLeft: 6 }} />}
+                  {isOwner && e.userId !== league.ownerId && (
+                    <TouchableOpacity
+                      onPress={() => confirmRemove(e)}
+                      hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                      accessibilityLabel={t('leagueDetail.removeTitle')}
+                      style={styles.removeBtn}
+                    >
+                      <Ionicons name="person-remove-outline" size={17} color={colors.danger} />
+                    </TouchableOpacity>
+                  )}
                 </TouchableOpacity>
               );
             })
+          )}
+
+          {league.canLeave && (
+            <TouchableOpacity style={styles.leaveBtn} onPress={confirmLeave} activeOpacity={0.8}>
+              <Ionicons name="exit-outline" size={18} color={colors.danger} />
+              <Text style={styles.leaveText}>{t('leagueDetail.leave')}</Text>
+            </TouchableOpacity>
           )}
 
     </ScrollView>
@@ -258,6 +330,18 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
   title: { fontSize: 22, fontWeight: '700', color: colors.text, flex: 1 },
   desc: { color: colors.textMuted, marginTop: spacing.sm, lineHeight: 20 },
   meta: { color: colors.textLight, marginTop: spacing.xs, marginBottom: spacing.lg },
+  infoBox: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md,
+    borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border,
+    marginTop: spacing.sm,
+  },
+  infoText: { flex: 1, color: colors.textMuted, fontWeight: '600', lineHeight: 19 },
+  removeBtn: { marginLeft: spacing.sm, padding: 4 },
+  leaveBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+    marginTop: spacing.xl, paddingVertical: 13, borderRadius: radius.md, backgroundColor: colors.danger + '14',
+  },
+  leaveText: { color: colors.danger, fontWeight: '700', fontSize: 15 },
   creditBox: {
     backgroundColor: colors.successBg,
     borderRadius: radius.md,

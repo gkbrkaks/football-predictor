@@ -90,7 +90,7 @@ class ReadOnlyLeaguesIntegrationTest {
     }
 
     @Test
-    void userCanSwitchActiveLeagueOncePerWeek() {
+    void userCanSwitchActiveLeagueOncePerMonth() {
         LeagueResponse oldest = leagueService.createLeague(user, league("Ofis"));
         LeagueResponse second = leagueService.createLeague(user, league("Aile"));
         LeagueResponse third = leagueService.createLeague(user, league("Okul"));
@@ -99,14 +99,14 @@ class ReadOnlyLeaguesIntegrationTest {
         leagueService.activateLeague(user, third.getId());
         assertThat(access.activeLeagueIds(user, LeagueType.PRIVATE)).containsExactly(third.getId());
         assertThat(leagueService.getLeague(oldest.getId(), user).isReadOnly()).isTrue();
-        assertThat(access.activeChangeAvailableAt(user, LeagueType.PRIVATE)).isAfter(Instant.now().plus(6, ChronoUnit.DAYS));
+        assertThat(access.activeChangeAvailableAt(user, LeagueType.PRIVATE)).isAfter(Instant.now().plus(29, ChronoUnit.DAYS));
 
         assertThatThrownBy(() -> leagueService.activateLeague(user, second.getId()))
                 .extracting(e -> ((ApiException) e).getCode()).isEqualTo(LeagueAccessService.ACTIVE_CHANGE_COOLDOWN);
 
-        // a week later it works again
+        // a month later it works again
         var change = changeRepository.findByUserAndLeagueType(user, LeagueType.PRIVATE).orElseThrow();
-        change.setChangedAt(Instant.now().minus(8, ChronoUnit.DAYS));
+        change.setChangedAt(Instant.now().minus(31, ChronoUnit.DAYS));
         changeRepository.save(change);
         leagueService.activateLeague(user, second.getId());
         assertThat(access.activeLeagueIds(user, LeagueType.PRIVATE)).containsExactly(second.getId());

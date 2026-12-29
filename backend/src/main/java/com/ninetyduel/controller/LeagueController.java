@@ -21,6 +21,7 @@ import java.util.List;
 public class LeagueController {
 
     private final LeagueService leagueService;
+    private final com.ninetyduel.service.LeagueDepartureService leagueDepartureService;
     private final CurrentUserService currentUserService;
 
     @GetMapping
@@ -73,6 +74,22 @@ public class LeagueController {
             @AuthenticationPrincipal UserDetails userDetails
     ) {
         return leagueService.joinPublicLeague(currentUserService.requireUser(userDetails), id);
+    }
+
+    /** Leave a private or public league (not the owner). Credits and coupons are kept for a rejoin. */
+    @PostMapping("/{id}/leave")
+    public org.springframework.http.ResponseEntity<Void> leave(
+            @PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
+        leagueDepartureService.leave(currentUserService.requireUser(userDetails), id);
+        return org.springframework.http.ResponseEntity.noContent().build();
+    }
+
+    /** League owner removes a member; the member cannot join this league again. */
+    @DeleteMapping("/{id}/members/{userId}")
+    public org.springframework.http.ResponseEntity<Void> removeMember(
+            @PathVariable Long id, @PathVariable Long userId, @AuthenticationPrincipal UserDetails userDetails) {
+        leagueDepartureService.removeMember(currentUserService.requireUser(userDetails), id, userId);
+        return org.springframework.http.ResponseEntity.noContent().build();
     }
 
     /** Free plan over the limit: keep this league active (others of its type become read-only). */
