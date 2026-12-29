@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Animated,
   RefreshControl,
   ScrollView,
   SectionList,
@@ -59,6 +60,8 @@ const ODDS_PENDING_MAX_MS = 90_000;
 
 /** The Matches tab remembers which league it plays in (null = global). */
 const PLAY_AREA_KEY = 'matchesPlayAreaLeagueId';
+/** Set once the user has seen (closed) the play-area hint or opened the picker. */
+const PLAY_AREA_HINT_KEY = 'matchesPlayAreaHintSeen';
 
 function couponContextOf(league: League): CouponContext {
   return league.leagueType === 'PRIVATE' ? 'PRIVATE_LEAGUE' : league.leagueType === 'PUBLIC' ? 'PUBLIC_LEAGUE' : 'GLOBAL';
@@ -158,14 +161,51 @@ export function MatchesScreen() {
     }, [canPickArea])
   );
 
-  const pickArea = useCallback((league: League) => {
+  // one-time hint under the play-area card, for users who can switch between leagues
+  const [hintVisible, setHintVisible] = useState(false);
+  useEffect(() => {
+    if (!showPicker) return;
+    let cancelled = false;
+    storage.getItem(PLAY_AREA_HINT_KEY)
+      .then((v) => { if (!cancelled && !v) setHintVisible(true); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [showPicker]);
+  const dismissHint = useCallback(() => {
+    setHintVisible(false);
+    storage.setItem(PLAY_AREA_HINT_KEY, '1').catch(() => undefined);
+  }, []);
+  const openPicker = useCallback(() => {
+    if (hintVisible) dismissHint();
+    setPickerOpen(true);
+  }, [hintVisible, dismissHint]);
+
+  // short confirmation after switching the play area
+  const [toast, setToast] = useState<string | null>(null);
+  const toastOpacity = useRef(new Animated.Value(0)).current;
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showToast = useCallback((text: string) => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    setToast(text);
+    Animated.timing(toastOpacity, { toValue: 1, duration: 180, useNativeDriver: true }).start();
+    toastTimer.current = setTimeout(() => {
+      Animated.timing(toastOpacity, { toValue: 0, duration: 220, useNativeDriver: true }).start(() => setToast(null));
+    }, 2200);
+  }, [toastOpacity]);
+  useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
+
+  const pickArea = useCallback((league: League, balance?: number) => {
+    const name = leagueDisplayName(league.name, league.leagueType, t);
+    showToast(balance != null
+      ? t('matches.playAreaChangedCredits', { name, credits: balance })
+      : t('matches.playAreaChanged', { name }));
     setPickerOpen(false);
     const id = league.leagueType === 'GLOBAL' ? null : league.id;
     setPickedLeagueId(id);
     (id == null ? storage.deleteItem(PLAY_AREA_KEY) : storage.setItem(PLAY_AREA_KEY, String(id))).catch(
       () => undefined
     );
-  }, []);
+  }, [showToast, t]);
 
   const openPremium = useCallback(() => {
     setPickerOpen(false);
@@ -353,33 +393,63 @@ export function MatchesScreen() {
   const listHeader = (
     <View style={styles.headerBlock}>
       <TouchableOpacity
-        style={styles.contextRow}
+        style={styles.contextCard}
         disabled={!showPicker}
-        onPress={() => setPickerOpen(true)}
+        onPress={openPicker}
         activeOpacity={0.85}
         accessibilityRole={showPicker ? 'button' : undefined}
         accessibilityLabel={showPicker ? t('matches.changePlayArea') : undefined}
       >
-        <View style={styles.contextLeft}>
-          <View style={styles.contextIcon}>
-            <Ionicons name="trophy" size={16} color={colors.onHero} />
-          </View>
-          <View style={styles.contextText}>
-            <Text style={styles.contextLabel}>{t('matches.playingIn')}</Text>
-            <View style={styles.contextTitleRow}>
+        <View style={styles.contextRow}>
+          <View style={styles.contextLeft}>
+            <View style={styles.contextIcon}>
+              <Ionicons name="trophy" size={16} color={colors.onHero} />
+            </View>
+            <View style={styles.contextText}>
+              <Text style={styles.contextLabel}>{t('matches.playingIn')}</Text>
               <Text style={styles.contextTitle} numberOfLines={1}>{leagueName}</Text>
-              {showPicker && <Ionicons name="chevron-down" size={18} color={colors.onHero} />}
             </View>
           </View>
+          {showPicker ? (
+            <View style={styles.changeBtn}>
+              <Ionicons name="swap-horizontal" size={16} color={colors.onHero} />
+              <Text style={styles.changeText}>{t('matches.change')}</Text>
+            </View>
+          ) : (
+            credits != null && areaResolved && (
+              <View style={styles.balancePill}>
+                <Ionicons name="wallet-outline" size={15} color={colors.primary} />
+                <Text style={styles.balanceText}>{credits.credits}</Text>
+                <Text style={styles.balanceUnit}>{t('common.credits')}</Text>
+              </View>
+            )
+          )}
         </View>
-        {credits != null && areaResolved && (
-          <View style={styles.balancePill}>
-            <Ionicons name="wallet-outline" size={15} color={colors.primary} />
-            <Text style={styles.balanceText}>{credits.credits}</Text>
-            <Text style={styles.balanceUnit}>{t('common.credits')}</Text>
+        {showPicker && (
+          <View style={styles.contextFooter}>
+            <View style={styles.footerItem}>
+              <Ionicons name="wallet-outline" size={15} color={colors.onHeroMuted} />
+              <Text style={styles.footerStrong}>{credits != null && areaResolved ? credits.credits : '—'}</Text>
+              <Text style={styles.footerMuted}>{t('common.credits')}</Text>
+            </View>
+            <View style={styles.footerItem}>
+              <Text style={styles.footerMuted}>{t('matches.playAreaCount', { count: pickableLeagues.length })}</Text>
+              <Ionicons name="chevron-forward" size={14} color={colors.onHeroMuted} />
+            </View>
           </View>
         )}
       </TouchableOpacity>
+
+      {showPicker && hintVisible && (
+        <View style={styles.hint}>
+          <View style={styles.hintArrow} />
+          <Ionicons name="bulb-outline" size={18} color={colors.primary} />
+          <Text style={styles.hintText}>{t('matches.playAreaHint')}</Text>
+          <TouchableOpacity onPress={dismissHint} hitSlop={10} accessibilityLabel={t('matches.closePicker')}>
+            <Ionicons name="close" size={18} color={colors.textMuted} />
+          </TouchableOpacity>
+        </View>
+      )}
 
       {leagues.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
@@ -417,6 +487,12 @@ export function MatchesScreen() {
 
   return (
     <View style={styles.container}>
+      {toast != null && (
+        <Animated.View pointerEvents="none" style={[styles.toast, { bottom: bottomInset + (pendingCount > 0 ? 110 : spacing.md), opacity: toastOpacity }]}>
+          <Ionicons name="checkmark-circle" size={18} color={colors.onHero} />
+          <Text style={styles.toastText} numberOfLines={2}>{toast}</Text>
+        </Animated.View>
+      )}
       {demoStatus?.enabled && (
         <View style={[styles.banner, !canBet && styles.bannerWaiting]}>
           <Text style={styles.bannerText}>{demoStatus.message}</Text>
@@ -534,18 +610,85 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.background },
     headerBlock: { paddingTop: spacing.md, gap: spacing.md, marginBottom: spacing.xs },
-    contextRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
+    contextCard: {
       backgroundColor: colors.hero,
       borderRadius: radius.lg,
       paddingHorizontal: spacing.lg,
       paddingVertical: spacing.md,
     },
+    contextRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    changeBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingHorizontal: spacing.md,
+      paddingVertical: 8,
+      borderRadius: radius.full,
+      backgroundColor: 'rgba(255,255,255,0.16)',
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.28)',
+    },
+    changeText: { color: colors.onHero, fontSize: 14, fontWeight: '800' },
+    contextFooter: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: spacing.md,
+      paddingTop: spacing.sm,
+      borderTopWidth: 1,
+      borderTopColor: 'rgba(255,255,255,0.14)',
+    },
+    footerItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    footerStrong: { color: colors.onHero, fontSize: 15, fontWeight: '800' },
+    footerMuted: { color: colors.onHeroMuted, fontSize: 12, fontWeight: '600' },
+    hint: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      marginTop: -spacing.xs,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      borderRadius: radius.md,
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.primary,
+    },
+    hintArrow: {
+      position: 'absolute',
+      top: -7,
+      left: 28,
+      width: 12,
+      height: 12,
+      backgroundColor: colors.card,
+      borderLeftWidth: 1,
+      borderTopWidth: 1,
+      borderColor: colors.primary,
+      transform: [{ rotate: '45deg' }],
+    },
+    hintText: { flex: 1, fontSize: 13, lineHeight: 18, color: colors.text, fontWeight: '600' },
+    toast: {
+      position: 'absolute',
+      left: spacing.lg,
+      right: spacing.lg,
+      zIndex: 20,
+      elevation: 6,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm + 2,
+      borderRadius: radius.md,
+      backgroundColor: colors.hero,
+      alignSelf: 'center',
+      maxWidth: 560,
+      shadowColor: '#000',
+      shadowOpacity: 0.2,
+      shadowRadius: 10,
+      shadowOffset: { width: 0, height: 4 },
+    },
+    toastText: { flex: 1, color: colors.onHero, fontSize: 14, fontWeight: '700' },
     contextLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flex: 1 },
     contextText: { flex: 1, marginRight: spacing.sm },
-    contextTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     contextIcon: {
       width: 34,
       height: 34,

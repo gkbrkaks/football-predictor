@@ -13,7 +13,8 @@ interface Props {
   leagues: League[];
   /** League id of the current play area; null = global league. */
   selectedLeagueId: number | null;
-  onSelect: (league: League) => void;
+  /** balance: the league's credits as shown in the sheet, when known. */
+  onSelect: (league: League, balance?: number) => void;
   onLocked: (league: League) => void;
   onClose: () => void;
 }
@@ -88,7 +89,7 @@ function Sheet({ visible, leagues, selectedLeagueId, onSelect, onLocked, onClose
                 key={l.id}
                 style={[styles.row, selected && styles.rowSelected]}
                 activeOpacity={0.8}
-                onPress={() => (locked ? onLocked(l) : onSelect(l))}
+                onPress={() => (locked ? onLocked(l) : onSelect(l, balances[l.id]))}
               >
                 <View style={[styles.icon, selected && styles.iconSelected]}>
                   <Ionicons
