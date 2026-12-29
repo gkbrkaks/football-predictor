@@ -155,6 +155,7 @@ export function ProfileScreen({ onLogout }: Props) {
         <Text style={styles.xp}>
           {t('profile.xpPoints', { xp: profile.xp, points: profile.totalPoints })}
         </Text>
+        <LevelProgress level={profile.level} xp={profile.xp} styles={styles} />
         {profile.rank != null && (
           <Text style={styles.rank}>{t('profile.globalRank', { rank: profile.rank })}</Text>
         )}
@@ -234,6 +235,31 @@ export function ProfileScreen({ onLogout }: Props) {
   );
 }
 
+/** Same curve as the server: level L starts at 10 x (L-1)^2 XP, level 100 is the last. */
+const MAX_LEVEL = 100;
+const xpForLevel = (level: number) => 10 * (level - 1) * (level - 1);
+
+function LevelProgress({ level, xp, styles }: { level: number; xp: number; styles: ReturnType<typeof createStyles> }) {
+  const { t } = useTranslation();
+  const current = Math.min(MAX_LEVEL, Math.max(1, level));
+  if (current >= MAX_LEVEL) {
+    return <Text style={styles.levelNext}>{t('profile.levelMax')}</Text>;
+  }
+  const from = xpForLevel(current);
+  const to = xpForLevel(current + 1);
+  const ratio = Math.min(1, Math.max(0, (xp - from) / (to - from)));
+  return (
+    <View style={{ marginTop: spacing.md }}>
+      <View style={styles.levelTrack}>
+        <View style={[styles.levelFill, { width: `${Math.round(ratio * 100)}%` }]} />
+      </View>
+      <Text style={styles.levelNext}>
+        {t('profile.levelNext', { next: current + 1, left: Math.max(0, to - xp) })}
+      </Text>
+    </View>
+  );
+}
+
 function StatBox({ label, value, styles }: { label: string; value: number; styles: ReturnType<typeof createStyles> }) {
   return (
     <View style={styles.statBox}>
@@ -304,6 +330,9 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
   levelTitle: { color: colors.textInverse, fontSize: 18, fontWeight: '700' },
   xp: { color: 'rgba(255,255,255,0.85)', marginTop: 4 },
   rank: { color: colors.accent, marginTop: 6, fontWeight: '600' },
+  levelTrack: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.18)', overflow: 'hidden' },
+  levelFill: { height: 8, borderRadius: 4, backgroundColor: colors.accent },
+  levelNext: { color: 'rgba(255,255,255,0.85)', fontSize: 12.5, marginTop: 6 },
   section: { fontSize: 17, fontWeight: '700', marginTop: spacing.xl, marginBottom: spacing.md, color: colors.text },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   statBox: {

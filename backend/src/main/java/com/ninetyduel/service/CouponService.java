@@ -166,7 +166,7 @@ public class CouponService {
 
         int remaining = creditWalletService.deductStake(wallet, stake, coupon.getId());
 
-        gamificationService.onPredictionSubmitted(user);
+        gamificationService.onCouponSubmitted(user);
         demoRoundService.onCouponSubmitted();
 
         CouponResponse response = toResponse(coupon);

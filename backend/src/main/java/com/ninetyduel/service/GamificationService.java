@@ -11,7 +11,21 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class GamificationService {
 
-    private static final int XP_PER_POINT = 2;
+    /** XP for making a coupon; only the first {@link #DAILY_COUPON_XP_LIMIT} coupons of a day count. */
+    public static final int XP_PER_COUPON = 10;
+    public static final int DAILY_COUPON_XP_LIMIT = 5;
+    /** XP for every correctly predicted match, even if the coupon loses. */
+    public static final int XP_PER_CORRECT_SELECTION = 5;
+    /** Winning coupon: base + per match, capped. */
+    public static final int XP_WON_COUPON_BASE = 20;
+    public static final int XP_WON_COUPON_PER_MATCH = 10;
+    public static final int XP_WON_COUPON_MAX = 100;
+    public static final int MAX_LEVEL = 100;
+    /** Total XP needed for level L is LEVEL_XP_FACTOR x (L-1)^2: level 10 = 810 XP, level 100 = 98,010 XP. */
+    public static final int LEVEL_XP_FACTOR = 10;
+    private static final java.time.ZoneId GAME_ZONE = java.time.ZoneId.of("Europe/Istanbul");
+
+    private final CouponRepository couponRepository;
 
     private final UserRepository userRepository;
     private final UserStatsRepository userStatsRepository;
@@ -29,8 +43,44 @@ public class GamificationService {
         grantAchievement(user, "FIRST_PREDICTION", stats.getTotalPredictions());
     }
 
+    /** Coupon submitted: counts as a prediction and gives XP for the first coupons of the day. */
     @Transactional
-    public void onPredictionScored(User user, int points, boolean exactScore, boolean correct) {
+    public void onCouponSubmitted(User user) {
+        onPredictionSubmitted(user);
+        java.time.Instant dayStart = java.time.LocalDate.now(GAME_ZONE).atStartOfDay(GAME_ZONE).toInstant();
+        if (couponRepository.countByUserAndCreatedAtGreaterThanEqual(user, dayStart) <= DAILY_COUPON_XP_LIMIT) {
+            addXp(user, XP_PER_COUPON);
+        }
+    }
+
+    /** One match of a coupon predicted correctly (also when the coupon loses on another match). */
+    @Transactional
+    public void onSelectionCorrect(User user) {
+        addXp(user, XP_PER_CORRECT_SELECTION);
+    }
+
+    public static int wonCouponXp(int matchCount) {
+        return Math.min(XP_WON_COUPON_MAX, XP_WON_COUPON_BASE + XP_WON_COUPON_PER_MATCH * matchCount);
+    }
+
+    /** Level for a total XP: 1 + floor(sqrt(xp / factor)), at most {@link #MAX_LEVEL}. */
+    public static int levelFor(int xp) {
+        int level = 1 + (int) Math.floor(Math.sqrt(Math.max(0, xp) / (double) LEVEL_XP_FACTOR));
+        return Math.min(MAX_LEVEL, level);
+    }
+
+    /** Total XP at which a level starts. */
+    public static int xpForLevel(int level) {
+        int l = Math.max(1, Math.min(MAX_LEVEL, level));
+        return LEVEL_XP_FACTOR * (l - 1) * (l - 1);
+    }
+
+    /**
+     * Coupon finished. Ranking points are tracked in the stats; XP does not depend on them (high odds would
+     * otherwise give millions of XP): a won coupon gives a fixed amount by its number of matches.
+     */
+    @Transactional
+    public void onPredictionScored(User user, int points, boolean exactScore, boolean correct, int matchCount) {
         UserStats stats = getOrCreateStats(user);
 
         if (correct) {
@@ -49,7 +99,9 @@ public class GamificationService {
 
         if (points > 0) {
             stats.setTotalPointsEarned(stats.getTotalPointsEarned() + points);
-            addXp(user, points * XP_PER_POINT);
+        }
+        if (correct) {
+            addXp(user, wonCouponXp(matchCount));
         }
 
         userStatsRepository.save(stats);
@@ -92,7 +144,7 @@ public class GamificationService {
 
     private void addXp(User user, int xp) {
         user.setXp(user.getXp() + xp);
-        user.setLevel(1 + user.getXp() / 100);
+        user.setLevel(levelFor(user.getXp()));
         userRepository.save(user);
     }
 

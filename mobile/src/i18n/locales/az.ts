@@ -107,6 +107,8 @@ export const az: TranslationSchema = {
     friendsCount: '{{count}} dost',
     level: 'Səviyyə {{level}}',
     xpPoints: '{{xp}} XP · {{points}} xal',
+    levelNext: 'Səviyyə {{next}} üçün {{left}} XP qalıb',
+    levelMax: 'Maksimum səviyyə',
     globalRank: 'Ümumi yer: #{{rank}}',
     noBadges: 'Hələ nişan qazanmamısan.',
     stats: 'Statistika',

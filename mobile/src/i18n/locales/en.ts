@@ -107,6 +107,8 @@ export const en: TranslationSchema = {
     friendsCount: '{{count}} friends',
     level: 'Level {{level}}',
     xpPoints: '{{xp}} XP · {{points}} pts',
+    levelNext: '{{left}} XP to level {{next}}',
+    levelMax: 'Max level',
     globalRank: 'Global rank: #{{rank}}',
     noBadges: 'No badges earned yet.',
     stats: 'Statistics',

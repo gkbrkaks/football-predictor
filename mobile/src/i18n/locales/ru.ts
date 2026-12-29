@@ -107,6 +107,8 @@ export const ru: TranslationSchema = {
     friendsCount: 'Друзей: {{count}}',
     level: 'Уровень {{level}}',
     xpPoints: '{{xp}} XP · {{points}} очк.',
+    levelNext: 'До уровня {{next}}: {{left}} XP',
+    levelMax: 'Максимальный уровень',
     globalRank: 'Общее место: #{{rank}}',
     noBadges: 'Пока нет значков.',
     stats: 'Статистика',

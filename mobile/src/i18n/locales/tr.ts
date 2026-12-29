@@ -105,6 +105,8 @@ export const tr = {
     friendsCount: '{{count}} arkadaş',
     level: 'Seviye {{level}}',
     xpPoints: '{{xp}} XP · {{points}} puan',
+    levelNext: 'Seviye {{next}} için {{left}} XP kaldı',
+    levelMax: 'Maksimum seviye',
     globalRank: 'Global sıra: #{{rank}}',
     noBadges: 'Henüz rozet kazanılmadı.',
     stats: 'İstatistikler',

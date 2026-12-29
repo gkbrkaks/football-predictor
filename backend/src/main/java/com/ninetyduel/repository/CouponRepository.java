@@ -18,6 +18,8 @@ public interface CouponRepository extends JpaRepository<Coupon, Long> {
 
     List<Coupon> findByUserAndCreatedAtAfterOrderByCreatedAtDesc(User user, Instant since);
 
+    long countByUserAndCreatedAtGreaterThanEqual(User user, Instant since);
+
     Optional<Coupon> findFirstByUserOrderByCreatedAtDesc(User user);
 
     Optional<Coupon> findFirstByUserAndContextAndLeagueIsNullOrderByCreatedAtDesc(
