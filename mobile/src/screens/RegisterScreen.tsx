@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, type TextInputInstance } from 'react-native';
+import { KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, type TextInputInstance } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Button } from '../components/ui';
 import { AuthHero } from '../components/auth/AuthHero';
 import { AuthField } from '../components/auth/AuthField';
 import { AuthMessage } from '../components/auth/AuthMessage';
+import { PRIVACY_URL, TERMS_URL } from '../config';
 import { useTranslation } from '../i18n';
 import { authService } from '../services/authService';
 import { setSessionToken } from '../services/session';
@@ -30,6 +31,10 @@ export function RegisterScreen({ onSuccess, onLogin }: Props) {
   const emailRef = useRef<TextInputInstance>(null);
   const passwordRef = useRef<TextInputInstance>(null);
 
+  // "{{terms}}" and "{{privacy}}" in the sentence become links; the word order differs per language
+  const consentParts = t('auth.ageConfirm').split(/(\{\{terms\}\}|\{\{privacy\}\})/).filter(Boolean);
+  const consentLabel = t('auth.ageConfirm', { terms: t('auth.ageTermsLink'), privacy: t('auth.agePrivacyLink') });
+
   const register = async () => {
     setError('');
     if (!username.trim() || !email.trim() || !password) {
@@ -42,7 +47,7 @@ export function RegisterScreen({ onSuccess, onLogin }: Props) {
     }
     setLoading(true);
     try {
-      const { data } = await authService.register(username.trim(), email.trim(), password, ageConfirmed);
+      const { data } = await authService.register(username.trim(), email.trim(), password, ageConfirmed, ageConfirmed);
       await setSessionToken(data.token);
       onSuccess();
     } catch (e) {
@@ -100,19 +105,36 @@ export function RegisterScreen({ onSuccess, onLogin }: Props) {
             returnKeyType="done"
           />
 
-          <TouchableOpacity
-            style={styles.checkRow}
-            onPress={() => setAgeConfirmed((v) => !v)}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: ageConfirmed }}
-          >
-            <Ionicons
-              name={ageConfirmed ? 'checkbox' : 'square-outline'}
-              size={22}
-              color={ageConfirmed ? colors.primary : colors.textSecondary}
-            />
-            <Text style={styles.checkText}>{t('auth.ageConfirm')}</Text>
-          </TouchableOpacity>
+          <View style={styles.checkRow}>
+            <TouchableOpacity
+              onPress={() => setAgeConfirmed((v) => !v)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: ageConfirmed }}
+              accessibilityLabel={consentLabel}
+              hitSlop={8}
+            >
+              <Ionicons
+                name={ageConfirmed ? 'checkbox' : 'square-outline'}
+                size={22}
+                color={ageConfirmed ? colors.primary : colors.textSecondary}
+              />
+            </TouchableOpacity>
+            <Text style={styles.checkText} onPress={() => setAgeConfirmed((v) => !v)}>
+              {consentParts.map((part, i) =>
+                part === '{{terms}}' ? (
+                  <Text key={i} style={styles.checkLink} onPress={() => Linking.openURL(TERMS_URL)} accessibilityRole="link">
+                    {t('auth.ageTermsLink')}
+                  </Text>
+                ) : part === '{{privacy}}' ? (
+                  <Text key={i} style={styles.checkLink} onPress={() => Linking.openURL(PRIVACY_URL)} accessibilityRole="link">
+                    {t('auth.agePrivacyLink')}
+                  </Text>
+                ) : (
+                  part
+                ),
+              )}
+            </Text>
+          </View>
 
           {error ? <AuthMessage text={error} /> : null}
           <Button title={t('auth.registerBtn')} onPress={register} loading={loading} size="lg" />
@@ -136,8 +158,9 @@ export function RegisterScreen({ onSuccess, onLogin }: Props) {
 
 function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
   return StyleSheet.create({
-    checkRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: 2, marginBottom: spacing.md },
-    checkText: { fontSize: 14, color: colors.text, fontWeight: '600' },
+    checkRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, marginTop: 2, marginBottom: spacing.md },
+    checkText: { flex: 1, fontSize: 14, lineHeight: 20, color: colors.text, fontWeight: '600' },
+    checkLink: { color: colors.primary, fontWeight: '700', textDecorationLine: 'underline' },
     note: {
       flexDirection: 'row', gap: 6, marginTop: spacing.lg, paddingTop: spacing.md,
       borderTopWidth: 1, borderTopColor: colors.borderLight,

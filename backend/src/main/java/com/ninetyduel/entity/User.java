@@ -34,6 +34,10 @@ public class User {
     @Column(name = "age_confirmed_at")
     private Instant ageConfirmedAt;
 
+    /** When the user accepted the Terms of Use and Privacy Policy at sign-up (null: older app version). */
+    @Column(name = "terms_accepted_at")
+    private Instant termsAcceptedAt;
+
     /** When the user accepted the "no real money" info screen (null = show it). */
     @Column(name = "disclaimer_accepted_at")
     private Instant disclaimerAcceptedAt;

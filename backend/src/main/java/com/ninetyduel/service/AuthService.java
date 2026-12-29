@@ -69,6 +69,7 @@ public class AuthService {
                 .maxCredits(CreditService.DEFAULT_MAX_CREDITS)
                 .creditsRefreshedAt(java.time.Instant.now())
                 .ageConfirmedAt(java.time.Instant.now())
+                .termsAcceptedAt(request.isTermsAccepted() ? java.time.Instant.now() : null)
                 .build();
         user = userRepository.save(user);
 
