@@ -57,10 +57,10 @@ function interpolate(text: string, params?: Record<string, string | number>) {
 }
 
 const LocaleContext = createContext<LocaleContextValue>({
-  locale: 'tr',
+  locale: 'en',
   setLocale: () => {},
   t: (key) => key,
-  dateLocale: 'tr-TR',
+  dateLocale: 'en-US',
 });
 
 export function LocaleProvider({ children }: { children: React.ReactNode }) {

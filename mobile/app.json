@@ -23,7 +23,18 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "CFBundleAllowMixedLocalizations": true,
-        "CFBundleLocalizations": ["tr", "en", "de", "es", "pt-BR", "fr", "it", "nl", "ru", "az"]
+        "CFBundleLocalizations": [
+          "tr",
+          "en",
+          "de",
+          "es",
+          "pt-BR",
+          "fr",
+          "it",
+          "nl",
+          "ru",
+          "az"
+        ]
       }
     },
     "android": {
@@ -55,6 +66,38 @@
         {
           "android": {
             "store": "play"
+          }
+        }
+      ],
+      [
+        "expo-localization",
+        {
+          "supportsRTL": false,
+          "supportedLocales": {
+            "ios": [
+              "tr",
+              "en",
+              "de",
+              "es",
+              "pt-BR",
+              "fr",
+              "it",
+              "nl",
+              "ru",
+              "az"
+            ],
+            "android": [
+              "tr",
+              "en",
+              "de",
+              "es",
+              "pt-BR",
+              "fr",
+              "it",
+              "nl",
+              "ru",
+              "az"
+            ]
           }
         }
       ]

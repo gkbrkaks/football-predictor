@@ -1,3 +1,5 @@
+import { getLocales } from 'expo-localization';
+
 /** Languages the app ships with. `name` is how speakers of that language write it (shown in the picker). */
 export const LANGUAGES = [
   { code: 'tr', name: 'Türkçe', dateLocale: 'tr-TR' },
@@ -20,16 +22,33 @@ export function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && LANGUAGES.some((l) => l.code === value);
 }
 
-/** The phone's / browser's language if the app has it, otherwise English. */
+/** Language code of a BCP-47 tag ("tr-TR" -> "tr"), or "" */
+function languageOf(tag: string | null | undefined): string {
+  return (tag ?? '').toLowerCase().split(/[-_]/)[0];
+}
+
+/**
+ * The phone's / browser's language if the app has it, otherwise English.
+ * Only the first preferred language counts: a phone set to Japanese opens in English,
+ * even if German is further down its list.
+ */
 export function deviceLocale(): Locale {
-  let tag = '';
+  let code = '';
   try {
-    if (typeof navigator !== 'undefined' && typeof navigator.language === 'string') tag = navigator.language;
-    if (!tag) tag = Intl.DateTimeFormat().resolvedOptions().locale ?? '';
+    // native: the language chosen in the phone settings (also the per-app language on Android 13+ / iOS)
+    const first = getLocales()[0];
+    code = languageOf(first?.languageCode ?? first?.languageTag);
   } catch {
-    tag = '';
+    code = '';
   }
-  const code = tag.toLowerCase().split(/[-_]/)[0];
+  if (!code) {
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.language === 'string') code = languageOf(navigator.language);
+      if (!code) code = languageOf(Intl.DateTimeFormat().resolvedOptions().locale);
+    } catch {
+      code = '';
+    }
+  }
   return isLocale(code) ? code : FALLBACK_LOCALE;
 }
 
