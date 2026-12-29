@@ -20,7 +20,8 @@ export type NotificationType =
   | 'LEAGUE_INVITATION_REJECTED'
   | 'WEEKLY_BONUS'
   | 'SEASON_REWARD'
-  | 'SYSTEM';
+  | 'SYSTEM'
+  | 'FOLLOWED_COUPON';
 
 export interface User {
   id: number;
@@ -297,8 +298,39 @@ export interface FriendProfile {
   blocked: boolean;
   sharedLeagues: League[];
   friendsSince: string | null;
-  /** The friend lets premium friends see their coupons. */
+  /** Always true on new servers (coupons can no longer be hidden). */
   couponsShared?: boolean;
+  level?: number;
+  /** Coupon statistics, visible to everyone (missing on older servers). */
+  stats?: PublicStats | null;
+  followerCount?: number;
+  /** The viewer follows this player (premium). */
+  following?: boolean;
+}
+
+export interface PublicStatsPeriod {
+  coupons: number;
+  won: number;
+  lost: number;
+  pending: number;
+  couponWinRate: number | null;
+  pickAccuracy: number | null;
+  bestWonOdds: number | null;
+  bestMarketType?: string | null;
+  bestMarketAccuracy?: number | null;
+}
+
+export interface PublicStats {
+  last30Days: PublicStatsPeriod;
+  allTime: PublicStatsPeriod;
+}
+
+export interface FollowedUser {
+  userId: number;
+  username: string;
+  avatarUrl: string | null;
+  premium: boolean;
+  followedAt: string;
 }
 
 export interface LeagueInvitation {

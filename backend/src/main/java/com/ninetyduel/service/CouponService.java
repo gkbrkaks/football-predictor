@@ -51,7 +51,7 @@ public class CouponService {
     private final com.ninetyduel.service.premium.LeagueAccessService leagueAccessService;
     private final com.ninetyduel.service.premium.PremiumService premiumService;
     private final com.ninetyduel.repository.UserRepository userRepository;
-    private final com.ninetyduel.repository.FriendLinkRepository friendLinkRepository;
+    private final org.springframework.context.ApplicationEventPublisher events;
     private final com.ninetyduel.repository.BlockedUserRepository blockedUserRepository;
 
     @Transactional(readOnly = true)
@@ -67,38 +67,44 @@ public class CouponService {
     }
 
     /**
-     * Premium: a friend's coupons of the last {@code historyDays} days (open ones included), from the
-     * global league and from leagues both players are in. The friend can switch this off.
+     * Premium: any player's coupons of the last {@code historyDays} days (open ones included): their global
+     * league coupons, and coupons of private / public leagues both players are in. Blocked players excluded.
      */
     @Transactional(readOnly = true)
-    public List<CouponResponse> getFriendCoupons(User viewer, Long friendId) {
+    public List<CouponResponse> getFriendCoupons(User viewer, Long targetId) {
         if (!premiumService.isPremium(viewer)) {
-            throw new ApiException("Arkadaşlarının kuponlarını görmek Premium özelliğidir",
+            throw new ApiException("Diğer oyuncuların kuponlarını görmek Premium özelliğidir",
                     HttpStatus.FORBIDDEN, com.ninetyduel.service.premium.PremiumService.PREMIUM_REQUIRED);
         }
-        User friend = userRepository.findById(friendId)
+        User target = userRepository.findById(targetId)
                 .filter(u -> u.getDeletedAt() == null)
                 .orElseThrow(() -> new ApiException("Kullanıcı bulunamadı", HttpStatus.NOT_FOUND));
-        if (friend.getId().equals(viewer.getId())
-                || !friendLinkRepository.areFriends(viewer.getId(), friend.getId())
-                || blockedUserRepository.isBlockedEitherWay(viewer.getId(), friend.getId())) {
-            throw new ApiException("Sadece arkadaşlarının kuponlarını görebilirsin", HttpStatus.FORBIDDEN, "NOT_FRIENDS");
+        if (!target.getId().equals(viewer.getId())
+                && blockedUserRepository.isBlockedEitherWay(viewer.getId(), target.getId())) {
+            throw new ApiException("Kullanıcı bulunamadı", HttpStatus.NOT_FOUND);
         }
-        if (!friend.isShareCoupons()) {
-            throw new ApiException(friend.getUsername() + " kuponlarını gizli tutuyor", HttpStatus.FORBIDDEN, "COUPONS_HIDDEN");
-        }
-        java.util.Set<Long> sharedLeagueIds = new HashSet<>();
-        leagueMemberRepository.findByUser(viewer).forEach(m -> sharedLeagueIds.add(m.getLeague().getId()));
-        java.util.Set<Long> friendLeagueIds = new HashSet<>();
-        leagueMemberRepository.findByUser(friend).forEach(m -> friendLeagueIds.add(m.getLeague().getId()));
-        sharedLeagueIds.retainAll(friendLeagueIds);
-
+        java.util.Set<Long> sharedLeagueIds = sharedLeagueIds(viewer, target);
         Instant since = Instant.now().minus(historyDays, ChronoUnit.DAYS);
-        return couponRepository.findByUserAndCreatedAtAfterOrderByCreatedAtDesc(friend, since).stream()
-                .filter(c -> c.getContext() == CouponContext.GLOBAL
-                        || (c.getLeague() != null && sharedLeagueIds.contains(c.getLeague().getId())))
+        return couponRepository.findByUserAndCreatedAtAfterOrderByCreatedAtDesc(target, since).stream()
+                .filter(c -> isVisible(c, sharedLeagueIds))
                 .map(this::toResponse)
                 .toList();
+    }
+
+    /** Leagues both players are in (the global league included). */
+    public java.util.Set<Long> sharedLeagueIds(User a, User b) {
+        java.util.Set<Long> ids = new HashSet<>();
+        leagueMemberRepository.findByUser(a).forEach(m -> ids.add(m.getLeague().getId()));
+        java.util.Set<Long> other = new HashSet<>();
+        leagueMemberRepository.findByUser(b).forEach(m -> other.add(m.getLeague().getId()));
+        ids.retainAll(other);
+        return ids;
+    }
+
+    /** Global league coupons are visible to every premium player; league coupons only to that league's members. */
+    public static boolean isVisible(Coupon c, java.util.Set<Long> sharedLeagueIds) {
+        return c.getContext() == CouponContext.GLOBAL
+                || (c.getLeague() != null && sharedLeagueIds.contains(c.getLeague().getId()));
     }
 
     @Transactional
@@ -168,6 +174,7 @@ public class CouponService {
 
         gamificationService.onCouponSubmitted(user);
         demoRoundService.onCouponSubmitted();
+        events.publishEvent(new CouponSubmittedEvent(coupon.getId(), user.getId()));
 
         CouponResponse response = toResponse(coupon);
         response.setRemainingCredits(remaining);

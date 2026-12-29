@@ -4,6 +4,8 @@ import type {
   FriendProfile,
   FriendRequest,
   HeadToHead,
+  FollowedUser,
+  PublicStats,
   Coupon,
   UserSearchResult,
 } from '../types';
@@ -29,6 +31,12 @@ export const friendService = {
   cancelRequest: (requestId: number) =>
     api.post(`/friends/requests/${requestId}/cancel`),
   removeFriend: (friendUserId: number) => api.delete(`/friends/${friendUserId}`),
+  /** Premium: follow up to 5 players (push when they submit a coupon). */
+  follows: () => api.get<FollowedUser[]>('/follows'),
+  follow: (userId: number) => api.post<FollowedUser[]>(`/users/${userId}/follow`),
+  unfollow: (userId: number) => api.delete<FollowedUser[]>(`/users/${userId}/follow`),
+  /** Coupon statistics of any player, also your own. */
+  publicStats: (userId: number) => api.get<PublicStats>(`/users/${userId}/public-stats`),
   blockUser: (userId: number) => api.post(`/users/${userId}/block`),
   unblockUser: (userId: number) => api.delete(`/users/${userId}/block`),
   searchUsers: (query: string) =>

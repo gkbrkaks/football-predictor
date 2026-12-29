@@ -24,6 +24,14 @@ export function openForNotification(data: PushData): boolean {
       else navigationRef.navigate('Friends');
       return true;
     }
+    case 'FOLLOWED_COUPON': {
+      const userId = num(data.userId);
+      if (userId) {
+        navigationRef.navigate('FriendCoupons', { userId, username: data.username ?? '' });
+        return true;
+      }
+      break;
+    }
     case 'LEAGUE_INVITATION':
       navigationRef.navigate('IncomingLeagueInvitations');
       return true;

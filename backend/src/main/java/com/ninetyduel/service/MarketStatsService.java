@@ -44,12 +44,18 @@ public class MarketStatsService {
             throw new ApiException("Bahis türü istatistikleri Premium özelliğidir",
                     HttpStatus.FORBIDDEN, PremiumService.PREMIUM_REQUIRED);
         }
+        return compute(user.getId());
+    }
+
+    /** Pick accuracy by market type over the coupon history window (no premium check: used for profiles). */
+    @Transactional(readOnly = true)
+    public MarketStatsResponse compute(Long userId) {
         int days = couponService.getHistoryDays();
         Instant since = Instant.now(clock).minus(days, ChronoUnit.DAYS);
 
         Counter total = new Counter(null, null);
         Map<MarketType, Counter> byType = new LinkedHashMap<>();
-        for (CouponSelection s : couponSelectionRepository.findByUserSince(user.getId(), since)) {
+        for (CouponSelection s : couponSelectionRepository.findByUserSince(userId, since)) {
             MarketType type = MarketType.classify(s.getMarketName());
             if (!type.isSupported()) {
                 continue; // legacy picks on markets that are no longer offered

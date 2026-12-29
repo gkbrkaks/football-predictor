@@ -23,6 +23,7 @@ public class BlockService {
     private final UserRepository userRepository;
     private final FriendLinkRepository friendLinkRepository;
     private final FriendRequestRepository friendRequestRepository;
+    private final com.ninetyduel.repository.UserFollowRepository userFollowRepository;
 
     @Transactional
     public void blockUser(User blocker, Long blockedUserId) {
@@ -41,6 +42,7 @@ public class BlockService {
 
         removeFriendshipIfExists(blocker.getId(), blockedUserId);
         cancelPendingRequestsBetween(blocker.getId(), blockedUserId);
+        userFollowRepository.deleteBetween(blocker.getId(), blockedUserId);
     }
 
     @Transactional

@@ -24,6 +24,11 @@ import { MembershipCard } from '../components/MembershipCard';
 import { MyStatsCard } from '../components/MyStatsCard';
 import { shareApp } from '../utils/shareApp';
 import { ShareAppCard } from '../components/ShareAppCard';
+import { PublicStatsCard } from '../components/PublicStatsCard';
+import { FollowingCard } from '../components/FollowingCard';
+import { friendService } from '../services/friendService';
+import { usePremium } from '../premium/PremiumContext';
+import type { PublicStats } from '../types';
 
 interface Props {
   onLogout: () => void;
@@ -41,6 +46,8 @@ export function ProfileScreen({ onLogout }: Props) {
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [social, setSocial] = useState<ProfileMe | null>(null);
+  const [publicStats, setPublicStats] = useState<PublicStats | null>(null);
+  const premium = !!usePremium().status?.premium;
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
@@ -51,6 +58,7 @@ export function ProfileScreen({ onLogout }: Props) {
       ]);
       setProfile(profileRes.data);
       setSocial(socialRes.data);
+      friendService.publicStats(profileRes.data.id).then(({ data }) => setPublicStats(data)).catch(() => undefined);
     } finally {
       setLoading(false);
     }
@@ -161,20 +169,15 @@ export function ProfileScreen({ onLogout }: Props) {
         )}
       </View>
 
-      <Text style={styles.section}>{t('profile.stats')}</Text>
-      <View style={styles.grid}>
-        <StatBox label={t('profile.statPredictions')} value={profile.stats.totalPredictions} styles={styles} />
-        <StatBox label={t('profile.statCorrect')} value={profile.stats.correctPredictions} styles={styles} />
-        <StatBox label={t('profile.statExact')} value={profile.stats.exactScorePredictions} styles={styles} />
-        <StatBox label={t('profile.statAccuracy')} value={profile.stats.accuracyRate} styles={styles} />
-        <StatBox label={t('profile.statStreak')} value={profile.stats.currentStreak} styles={styles} />
-        <StatBox label={t('profile.statBestStreak')} value={profile.stats.bestStreak} styles={styles} />
-      </View>
+      {publicStats && (
+        <PublicStatsCard stats={publicStats} hint={t('publicStats.publicHint')} />
+      )}
       <MyStatsCard onOpen={() => navigation.navigate('MyStats')} onPremium={() => navigation.navigate('Premium')} />
 
       <View style={styles.membership}>
         <MembershipCard onOpenPremium={() => navigation.navigate('Premium')} />
       </View>
+      {premium && <FollowingCard onOpenProfile={(id) => navigation.navigate('FriendProfile', { userId: id })} />}
 
       <View style={styles.rowBetween}>
         <Text style={styles.section}>
@@ -256,15 +259,6 @@ function LevelProgress({ level, xp, styles }: { level: number; xp: number; style
       <Text style={styles.levelNext}>
         {t('profile.levelNext', { next: current + 1, left: Math.max(0, to - xp) })}
       </Text>
-    </View>
-  );
-}
-
-function StatBox({ label, value, styles }: { label: string; value: number; styles: ReturnType<typeof createStyles> }) {
-  return (
-    <View style={styles.statBox}>
-      <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
     </View>
   );
 }

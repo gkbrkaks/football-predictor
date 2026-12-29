@@ -5,6 +5,8 @@ export interface NotificationSettings {
   credits: boolean;
   friends: boolean;
   leagues: boolean;
+  /** Premium: coupons of followed players. */
+  following?: boolean;
 }
 
 export const deviceService = {

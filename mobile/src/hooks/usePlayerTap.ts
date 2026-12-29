@@ -25,28 +25,9 @@ export function usePlayerTap(onChanged?: () => void) {
           profile();
           return;
         case 'NONE':
-          Alert.alert(t('friends.addTitle', { username: name }), t('friends.addQuestion'), [
-            { text: t('common.cancel'), style: 'cancel' },
-            { text: t('friends.viewProfile'), onPress: profile },
-            {
-              text: t('friends.addAction'),
-              onPress: async () => {
-                try {
-                  await friendService.sendRequest({ userId: entry.userId });
-                  Alert.alert(t('common.sent'), t('friends.requestSent', { username: name }));
-                  onChanged?.();
-                } catch (e) {
-                  Alert.alert(t('common.error'), extractError(e));
-                }
-              },
-            },
-          ]);
-          return;
         case 'OUTGOING':
-          Alert.alert(name, t('friends.pendingOutgoing'), [
-            { text: t('common.ok'), style: 'cancel' },
-            { text: t('friends.viewProfile'), onPress: profile },
-          ]);
+          // the profile shows stats, coupons (premium) and the add-friend button
+          profile();
           return;
         case 'INCOMING':
           Alert.alert(name, t('friends.pendingIncoming', { username: name }), [

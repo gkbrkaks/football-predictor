@@ -21,6 +21,8 @@ import type { FriendProfile } from '../types';
 import { PremiumBadge } from '../components/PremiumBadge';
 import { HeadToHeadCard } from '../components/HeadToHeadCard';
 import { FriendCouponsCard } from '../components/FriendCouponsCard';
+import { PublicStatsCard } from '../components/PublicStatsCard';
+import { usePremium } from '../premium/PremiumContext';
 import type { RootStackParamList } from '../navigation/types';
 import { leagueDisplayName } from '../utils/leagueName';
 
@@ -31,6 +33,8 @@ export function FriendProfileScreen() {
   const { userId } = route.params;
   const [profile, setProfile] = useState<FriendProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [followBusy, setFollowBusy] = useState(false);
+  const premium = !!usePremium().status?.premium;
 
   const load = useCallback(async () => {
     try {
@@ -53,6 +57,24 @@ export function FriendProfileScreen() {
       await load();
     } catch (e) {
       Alert.alert(t('common.error'), extractError(e));
+    }
+  };
+
+  const toggleFollow = async () => {
+    if (!profile) return;
+    if (!premium) {
+      navigation.navigate('Premium');
+      return;
+    }
+    setFollowBusy(true);
+    try {
+      if (profile.following) await friendService.unfollow(userId);
+      else await friendService.follow(userId);
+      await load();
+    } catch (e) {
+      Alert.alert(t('common.error'), extractError(e));
+    } finally {
+      setFollowBusy(false);
     }
   };
 
@@ -97,6 +119,35 @@ export function FriendProfileScreen() {
       <Text style={styles.points}>
         {t('friends.profileMeta', { points: profile.totalPoints, count: profile.friendCount })}
       </Text>
+      {(profile.level != null || profile.followerCount != null) && (
+        <Text style={styles.points}>
+          {[
+            profile.level != null ? t('profile.level', { level: profile.level }) : null,
+            profile.followerCount != null ? t('follow.followers', { count: profile.followerCount }) : null,
+          ].filter(Boolean).join(' · ')}
+        </Text>
+      )}
+
+      {!profile.blocked && profile.following !== undefined && (
+        <TouchableOpacity
+          style={[styles.followBtn, profile.following && styles.followBtnOn]}
+          onPress={toggleFollow}
+          disabled={followBusy}
+          activeOpacity={0.85}
+        >
+          <Ionicons
+            name={!premium ? 'lock-closed' : profile.following ? 'notifications' : 'notifications-outline'}
+            size={16}
+            color={profile.following ? colors.textInverse : colors.gold}
+          />
+          <Text style={[styles.followText, profile.following && styles.followTextOn]}>
+            {profile.following ? t('follow.following') : t('follow.follow')}
+          </Text>
+        </TouchableOpacity>
+      )}
+      {!profile.blocked && profile.following === false && (
+        <Text style={styles.followHint}>{premium ? t('follow.hint') : t('follow.premiumHint')}</Text>
+      )}
 
       <View style={styles.actions}>
         {profile.friend ? (
@@ -124,10 +175,11 @@ export function FriendProfileScreen() {
         <HeadToHeadCard friendId={userId} onOpenPremium={() => navigation.navigate('Premium')} />
       )}
 
-      {profile.friend && !profile.blocked && (
+      {!profile.blocked && profile.stats && <PublicStatsCard stats={profile.stats} />}
+
+      {!profile.blocked && (
         <FriendCouponsCard
           username={profile.displayName ?? profile.username}
-          shared={profile.couponsShared !== false}
           onOpen={() => navigation.navigate('FriendCoupons', { userId, username: profile.displayName ?? profile.username })}
           onPremium={() => navigation.navigate('Premium')}
         />
@@ -178,6 +230,14 @@ const styles = StyleSheet.create({
   actions: { width: '100%', marginTop: spacing.xl, gap: spacing.sm },
   status: { textAlign: 'center', color: colors.textMuted },
   muted: { color: colors.textMuted },
+  followBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.md,
+    paddingVertical: 8, paddingHorizontal: spacing.lg, borderRadius: 999, borderWidth: 1.5, borderColor: colors.gold,
+  },
+  followBtnOn: { backgroundColor: colors.gold },
+  followText: { color: colors.gold, fontWeight: '800' },
+  followTextOn: { color: colors.textInverse },
+  followHint: { color: colors.textLight, fontSize: 12, marginTop: spacing.xs, textAlign: 'center' },
   section: { alignSelf: 'flex-start', fontSize: 17, fontWeight: '700', marginTop: spacing.xxl, marginBottom: spacing.md, color: colors.text },
   leagueCard: {
     width: '100%',

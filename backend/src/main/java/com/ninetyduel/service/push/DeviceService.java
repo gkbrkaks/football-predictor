@@ -69,7 +69,8 @@ public class DeviceService {
     @Transactional(readOnly = true)
     public NotificationSettingsResponse settings(User user) {
         User u = userRepository.findById(user.getId()).orElseThrow();
-        return new NotificationSettingsResponse(u.isPushCoupons(), u.isPushCredits(), u.isPushFriends(), u.isPushLeagues());
+        return new NotificationSettingsResponse(u.isPushCoupons(), u.isPushCredits(), u.isPushFriends(), u.isPushLeagues(),
+                u.isPushFollowing());
     }
 
     @Transactional
@@ -79,6 +80,9 @@ public class DeviceService {
         u.setPushCredits(request.credits());
         u.setPushFriends(request.friends());
         u.setPushLeagues(request.leagues());
+        if (request.following() != null) {
+            u.setPushFollowing(request.following());
+        }
         userRepository.save(u);
         return settings(u);
     }

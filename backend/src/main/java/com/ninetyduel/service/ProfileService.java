@@ -49,7 +49,7 @@ public class ProfileService {
                 .avatarUrl(fresh.getAvatarUrl())
                 .publicUserCode(fresh.getPublicUserCode())
                 .searchableByCode(fresh.isSearchableByCode())
-                .shareCoupons(fresh.isShareCoupons())
+                .shareCoupons(true)
                 .friendCount((int) friendService.countFriends(fresh.getId()))
                 .incomingFriendRequestCount(friendService.countIncomingPending(fresh))
                 .outgoingFriendRequestCount(friendRequestRepository.countBySenderAndStatus(

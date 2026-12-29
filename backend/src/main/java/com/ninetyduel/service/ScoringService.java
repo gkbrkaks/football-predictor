@@ -97,6 +97,7 @@ public class ScoringService {
             if (result.isWinning()) {
                 gamificationService.onSelectionCorrect(coupon.getUser());
             }
+            gamificationService.recordSelectionResult(coupon.getUser(), result);
 
             couponSelectionRepository.save(selection);
 
@@ -159,6 +160,7 @@ public class ScoringService {
 
             boolean anyExact = selections.stream().anyMatch(this::isSelectionExactScore);
             gamificationService.onPredictionScored(user, payout, anyExact, true, selections.size());
+            gamificationService.recordCouponResult(user, true, multiplier);
 
             notificationService.notify(user, NotificationType.MATCH_RESULT,
                     "Kupon kazandı!",
@@ -167,6 +169,7 @@ public class ScoringService {
         } else if (lost) {
             creditWalletService.applyCouponLoss(wallet, coupon.getId());
             gamificationService.onPredictionScored(user, 0, false, false, selections.size());
+            gamificationService.recordCouponResult(user, false, null);
 
             long lostSelections = selections.stream()
                     .filter(s -> s.getSettlement() == SettlementResult.LOST).count();

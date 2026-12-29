@@ -23,8 +23,15 @@ public class FriendProfileResponse {
   private boolean blocked;
   private List<LeagueResponse> sharedLeagues;
   private Instant friendsSince;
-  /** The friend lets friends with premium see their coupons. */
+  /** Always true now (coupons can no longer be hidden); kept for older apps. */
   private boolean couponsShared;
+  private int level;
+  /** Coupon statistics, visible to everyone. */
+  private PublicStatsResponse stats;
+  /** How many players follow this player (who they are is not shown). */
+  private long followerCount;
+  /** The viewer follows this player (premium). */
+  private boolean following;
   /** Shows the premium badge next to the name. */
   private boolean premium;
 }

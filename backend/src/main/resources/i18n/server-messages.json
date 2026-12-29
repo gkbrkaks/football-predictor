@@ -1886,5 +1886,77 @@
   "nl": "Je hebt vandaag te veel berichten gestuurd. Probeer het morgen opnieuw.",
   "ru": "Сегодня ты отправил слишком много сообщений. Попробуй завтра.",
   "az": "Bu gün çox mesaj göndərdin. Zəhmət olmasa sabah yenidən cəhd et."
+ },
+ {
+  "key": "Diğer oyuncuların kuponlarını görmek Premium özelliğidir",
+  "en": "Seeing other players' coupons is a Premium feature",
+  "de": "Die Tipps anderer Spieler zu sehen ist eine Premium-Funktion",
+  "es": "Ver los cupones de otros jugadores es una función Premium",
+  "pt": "Ver os cupons de outros jogadores é um recurso Premium",
+  "fr": "Voir les coupons des autres joueurs est une fonctionnalité Premium",
+  "it": "Vedere le schedine degli altri giocatori è una funzione Premium",
+  "nl": "De coupons van andere spelers zien is een Premium-functie",
+  "ru": "Просмотр купонов других игроков доступен в Premium",
+  "az": "Digər oyunçuların kuponlarını görmək Premium xüsusiyyətidir"
+ },
+ {
+  "key": "Oyuncu takip etmek Premium özelliğidir",
+  "en": "Following players is a Premium feature",
+  "de": "Spielern folgen ist eine Premium-Funktion",
+  "es": "Seguir a jugadores es una función Premium",
+  "pt": "Seguir jogadores é um recurso Premium",
+  "fr": "Suivre des joueurs est une fonctionnalité Premium",
+  "it": "Seguire i giocatori è una funzione Premium",
+  "nl": "Spelers volgen is een Premium-functie",
+  "ru": "Подписка на игроков доступна в Premium",
+  "az": "Oyunçuları izləmək Premium xüsusiyyətidir"
+ },
+ {
+  "key": "Kendini takip edemezsin",
+  "en": "You can't follow yourself",
+  "de": "Du kannst dir nicht selbst folgen",
+  "es": "No puedes seguirte a ti mismo",
+  "pt": "Você não pode seguir a si mesmo",
+  "fr": "Tu ne peux pas te suivre toi-même",
+  "it": "Non puoi seguire te stesso",
+  "nl": "Je kunt jezelf niet volgen",
+  "ru": "Нельзя подписаться на себя",
+  "az": "Özünü izləyə bilməzsən"
+ },
+ {
+  "key": "En fazla {0} oyuncu takip edebilirsin. Yeni birini takip etmek için birini takipten çıkar.",
+  "en": "You can follow up to {0} players. Unfollow someone to follow a new player.",
+  "de": "Du kannst bis zu {0} Spielern folgen. Entfolge jemandem, um einem neuen Spieler zu folgen.",
+  "es": "Puedes seguir hasta {0} jugadores. Deja de seguir a alguien para seguir a uno nuevo.",
+  "pt": "Você pode seguir até {0} jogadores. Deixe de seguir alguém para seguir um novo jogador.",
+  "fr": "Tu peux suivre jusqu'à {0} joueurs. Arrête de suivre quelqu'un pour en suivre un nouveau.",
+  "it": "Puoi seguire fino a {0} giocatori. Smetti di seguirne uno per seguirne un altro.",
+  "nl": "Je kunt maximaal {0} spelers volgen. Ontvolg iemand om een nieuwe speler te volgen.",
+  "ru": "Можно подписаться максимум на {0} игроков. Отпишитесь от кого-нибудь, чтобы подписаться на нового.",
+  "az": "Ən çox {0} oyunçunu izləyə bilərsən. Yeni birini izləmək üçün birini izləməkdən çıxar."
+ },
+ {
+  "key": "{0} yeni bir kupon yaptı",
+  "en": "{0} made a new coupon",
+  "de": "{0} hat einen neuen Tippschein abgegeben",
+  "es": "{0} ha hecho un cupón nuevo",
+  "pt": "{0} fez um novo cupom",
+  "fr": "{0} a fait un nouveau coupon",
+  "it": "{0} ha fatto una nuova schedina",
+  "nl": "{0} heeft een nieuwe coupon gemaakt",
+  "ru": "{0} сделал(а) новый купон",
+  "az": "{0} yeni kupon etdi"
+ },
+ {
+  "key": "{0} maçlık kuponunu görmek için dokun.",
+  "en": "Tap to see the {0}-match coupon.",
+  "de": "Tippe, um den Tippschein mit {0} Spielen zu sehen.",
+  "es": "Toca para ver el cupón de {0} partidos.",
+  "pt": "Toque para ver o cupom de {0} jogos.",
+  "fr": "Touche pour voir le coupon de {0} matchs.",
+  "it": "Tocca per vedere la schedina di {0} partite.",
+  "nl": "Tik om de coupon met {0} wedstrijden te zien.",
+  "ru": "Нажмите, чтобы посмотреть купон из {0} матчей.",
+  "az": "{0} oyunluq kuponu görmək üçün toxun."
  }
 ]

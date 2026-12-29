@@ -62,7 +62,8 @@ public class AccountDeletionService {
             "DELETE FROM friendships WHERE requester_id = ? OR addressee_id = ?",
             "DELETE FROM blocked_users WHERE blocker_id = ? OR blocked_id = ?",
             "DELETE FROM league_invitations WHERE inviter_id = ? OR invited_id = ?",
-            "DELETE FROM user_reports WHERE reporter_id = ? OR reported_id = ?"
+            "DELETE FROM user_reports WHERE reporter_id = ? OR reported_id = ?",
+            "DELETE FROM user_follows WHERE follower_id = ? OR followed_id = ?"
     );
 
     private final UserRepository userRepository;

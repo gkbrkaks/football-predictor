@@ -12,6 +12,7 @@ const ROWS: { key: keyof NotificationSettings; icon: keyof typeof Ionicons.glyph
   { key: 'credits', icon: 'wallet-outline' },
   { key: 'friends', icon: 'people-outline' },
   { key: 'leagues', icon: 'trophy-outline' },
+  { key: 'following', icon: 'star-outline' },
 ];
 
 /** Settings → Notifications: phone permission + push categories (stored on the server). */

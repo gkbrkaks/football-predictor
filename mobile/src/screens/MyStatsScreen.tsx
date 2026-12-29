@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { translate, useTranslation } from '../i18n';
+import { useTranslation } from '../i18n';
+import { marketTypeName } from '../utils/marketTypes';
 import { radius, spacing, useTheme } from '../theme';
 import { EmptyState, LoadingScreen } from '../components/ui';
 import { profileService } from '../services/profileService';
@@ -9,19 +10,9 @@ import { extractError } from '../utils/errors';
 import { displayMarketName } from '../utils/oddsLayout';
 import type { MarketStats, MarketStatsRow } from '../types';
 
-/** Names for bet types that group several provider markets (e.g. "Goal Line" is an over/under too). */
-const TYPE_KEYS: Record<string, string> = {
-  MATCH_WINNER: 'matchWinner',
-  OVER_UNDER: 'overUnder',
-  FIRST_HALF_OVER_UNDER: 'firstHalfOverUnder',
-  BOTH_TEAMS_SCORE: 'btts',
-  CORRECT_SCORE: 'correctScore',
-  ASIAN_HANDICAP: 'handicap',
-  TOTAL_GOALS: 'exactGoals',
-};
-
 function rowName(row: MarketStatsRow): string {
-  if (row.marketType && TYPE_KEYS[row.marketType]) return translate(`markets.names.${TYPE_KEYS[row.marketType]}`);
+  const typed = marketTypeName(row.marketType);
+  if (typed) return typed;
   return row.marketName ? displayMarketName(row.marketName) : '—';
 }
 

@@ -93,7 +93,7 @@ class PushServiceIntegrationTest {
     void switchedOffCategoryAndInAppOnlyTypesAreNotPushed() {
         User cem = register("cem");
         deviceService.register(cem, "tok-" + UUID.randomUUID(), "android");
-        deviceService.update(cem, new NotificationSettingsResponse(false, true, true, true));
+        deviceService.update(cem, new NotificationSettingsResponse(false, true, true, true, null));
 
         assertThat(pushService.send(event(cem, NotificationType.MATCH_RESULT))).isZero();   // coupons off
         assertThat(pushService.send(event(cem, NotificationType.ACHIEVEMENT))).isZero();    // never pushed

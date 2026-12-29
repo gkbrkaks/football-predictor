@@ -15,5 +15,7 @@ public enum NotificationType {
     CREDIT_REFILL,
     /** A league the user was in was handed over to them. */
     LEAGUE_OWNERSHIP,
+    /** Premium: a followed player submitted a coupon. */
+    FOLLOWED_COUPON,
     SYSTEM
 }

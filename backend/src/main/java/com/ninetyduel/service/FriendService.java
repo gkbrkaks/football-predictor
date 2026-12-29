@@ -25,6 +25,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class FriendService {
 
+    private final ProfileStatsService profileStatsService;
+    private final FollowService followService;
     private final FriendRequestRepository friendRequestRepository;
     private final FriendLinkRepository friendLinkRepository;
     private final BlockedUserRepository blockedUserRepository;
@@ -195,7 +197,11 @@ public class FriendService {
                 .blocked(blocked)
                 .sharedLeagues(sharedLeagues)
                 .friendsSince(friendsSince)
-                .couponsShared(target.isShareCoupons())
+                .couponsShared(true)
+                .level(target.getLevel())
+                .stats(blocked ? null : profileStatsService.stats(target.getId()))
+                .followerCount(followService.followerCount(target.getId()))
+                .following(followService.isFollowing(viewer, target.getId()))
                 .premium(premiumBadgeService.isPremium(target.getId()))
                 .build();
     }

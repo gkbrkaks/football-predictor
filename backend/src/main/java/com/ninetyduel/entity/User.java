@@ -95,6 +95,11 @@ public class User {
     @Column(name = "push_leagues", nullable = false)
     private boolean pushLeagues = true;
 
+    /** Premium: push when a followed player submits a coupon. */
+    @Builder.Default
+    @Column(name = "push_following", nullable = false)
+    private boolean pushFollowing = true;
+
     /** Friends with premium may see this player's coupons. */
     @Builder.Default
     @Column(name = "share_coupons", nullable = false)

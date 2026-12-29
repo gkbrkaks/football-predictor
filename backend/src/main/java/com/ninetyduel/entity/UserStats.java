@@ -45,6 +45,25 @@ public class UserStats {
     @Column(name = "weekly_bonuses", nullable = false)
     private int weeklyBonuses = 0;
 
+    /** All-time coupon counters (coupon history itself is purged after 30 days). */
+    @Column(name = "coupons_submitted", nullable = false)
+    private int couponsSubmitted = 0;
+
+    @Column(name = "coupons_won", nullable = false)
+    private int couponsWon = 0;
+
+    @Column(name = "coupons_lost", nullable = false)
+    private int couponsLost = 0;
+
+    @Column(name = "selections_won", nullable = false)
+    private int selectionsWon = 0;
+
+    @Column(name = "selections_lost", nullable = false)
+    private int selectionsLost = 0;
+
+    @Column(name = "best_won_odds", precision = 12, scale = 2)
+    private java.math.BigDecimal bestWonOdds;
+
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;

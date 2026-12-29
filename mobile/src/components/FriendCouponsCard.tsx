@@ -5,11 +5,9 @@ import { useTranslation } from '../i18n';
 import { radius, spacing, useTheme } from '../theme';
 import { usePremium } from '../premium/PremiumContext';
 
-/** Friend profile entry to the friend's coupons: open for premium, a teaser otherwise. */
-export function FriendCouponsCard({ username, shared, onOpen, onPremium }: {
+/** Player profile entry to the player's coupons: open for premium, a teaser otherwise. */
+export function FriendCouponsCard({ username, onOpen, onPremium }: {
   username: string;
-  /** false when the friend hides their coupons */
-  shared: boolean;
   onOpen: () => void;
   onPremium: () => void;
 }) {
@@ -18,18 +16,6 @@ export function FriendCouponsCard({ username, shared, onOpen, onPremium }: {
   const styles = useMemo(() => createStyles(colors), [colors]);
   const premium = !!usePremium().status?.premium;
   const locked = !premium;
-
-  if (!shared) {
-    return (
-      <View style={styles.card}>
-        <View style={styles.head}>
-          <Ionicons name="eye-off-outline" size={20} color={colors.textSecondary} />
-          <Text style={styles.title}>{t('friendCoupons.title')}</Text>
-        </View>
-        <Text style={styles.text}>{t('friendCoupons.hidden', { username })}</Text>
-      </View>
-    );
-  }
 
   return (
     <TouchableOpacity

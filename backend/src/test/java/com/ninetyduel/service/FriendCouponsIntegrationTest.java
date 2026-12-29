@@ -2,6 +2,8 @@ package com.ninetyduel.service;
 
 import com.ninetyduel.dto.request.*;
 import com.ninetyduel.dto.response.CouponResponse;
+import com.ninetyduel.dto.response.FriendProfileResponse;
+import com.ninetyduel.dto.response.PublicStatsResponse;
 import com.ninetyduel.dto.response.LeagueResponse;
 import com.ninetyduel.dto.response.OddsMarketGroupResponse;
 import com.ninetyduel.dto.response.OddsOptionResponse;
@@ -43,6 +45,13 @@ class FriendCouponsIntegrationTest {
     @Autowired MatchOddsStore matchOddsStore;
     @Autowired FriendLinkRepository friendLinkRepository;
     @Autowired SubscriptionRepository subscriptionRepository;
+    @Autowired BlockService blockService;
+    @Autowired FollowService followService;
+    @Autowired FriendService friendService;
+    @Autowired ProfileStatsService profileStatsService;
+    @Autowired GamificationService gamificationService;
+    @Autowired NotificationRepository notificationRepository;
+    @Autowired UserFollowRepository userFollowRepository;
 
     @Test
     void premiumFriendSeesGlobalAndSharedLeagueCouponsIncludingOpenPicks() {
@@ -72,23 +81,106 @@ class FriendCouponsIntegrationTest {
     }
 
     @Test
-    void refusedForFreeUsersStrangersAndHiddenCoupons() {
+    void anyPremiumPlayerSeesGlobalCouponsOfStrangersAndHidingNoLongerApplies() {
         User ali = register("ali");
         User ayse = register("ayse");
         User stranger = register("str");
-        befriend(ali, ayse);
 
         assertThatThrownBy(() -> couponService.getFriendCoupons(ali, ayse.getId()))
                 .extracting(e -> ((ApiException) e).getCode()).isEqualTo("PREMIUM_REQUIRED");
         premium(ali);
-        assertThatThrownBy(() -> couponService.getFriendCoupons(ali, stranger.getId()))
-                .extracting(e -> ((ApiException) e).getCode()).isEqualTo("NOT_FRIENDS");
+        assertThat(couponService.getFriendCoupons(ali, stranger.getId())).isEmpty();
 
-        profileService.updateShareCoupons(ayse, false);
-        assertThatThrownBy(() -> couponService.getFriendCoupons(ali, ayse.getId()))
-                .extracting(e -> ((ApiException) e).getCode()).isEqualTo("COUPONS_HIDDEN");
-        profileService.updateShareCoupons(ayse, true);
-        assertThat(couponService.getFriendCoupons(ali, ayse.getId())).isEmpty();
+        Match m = matchWithOdds();
+        CouponResponse c = couponService.submitGlobal(stranger, coupon(m, "home"));
+        profileService.updateShareCoupons(stranger, false); // old setting: ignored now
+        assertThat(couponService.getFriendCoupons(ali, stranger.getId())).extracting(CouponResponse::getId)
+                .containsExactly(c.getId());
+        assertThat(profileService.getMyProfile(stranger).isShareCoupons()).isTrue();
+
+        blockService.blockUser(stranger, ali.getId());
+        assertThatThrownBy(() -> couponService.getFriendCoupons(ali, stranger.getId()))
+                .extracting(e -> ((ApiException) e).getStatus().value()).isEqualTo(404);
+    }
+
+    @Test
+    void premiumFollowsUpToFivePlayers() {
+        User ali = register("ali");
+        User target = register("t");
+        assertThatThrownBy(() -> followService.follow(ali, target.getId()))
+                .extracting(e -> ((ApiException) e).getCode()).isEqualTo("PREMIUM_REQUIRED");
+        premium(ali);
+        for (int i = 0; i < FollowService.MAX_FOLLOWS; i++) {
+            followService.follow(ali, register("f" + i).getId());
+        }
+        assertThat(followService.list(ali)).hasSize(FollowService.MAX_FOLLOWS);
+        assertThatThrownBy(() -> followService.follow(ali, target.getId()))
+                .extracting(e -> ((ApiException) e).getCode()).isEqualTo(FollowService.FOLLOW_LIMIT);
+        Long first = followService.list(ali).get(0).getUserId();
+        followService.unfollow(ali, first);
+        assertThat(followService.follow(ali, target.getId())).extracting(r -> r.getUserId()).contains(target.getId());
+        assertThat(followService.followerCount(target.getId())).isEqualTo(1);
+        assertThatThrownBy(() -> followService.follow(ali, ali.getId())).isInstanceOf(ApiException.class);
+
+        blockService.blockUser(target, ali.getId());
+        assertThat(followService.isFollowing(ali, target.getId())).isFalse();
+    }
+
+    @Test
+    void followersGetOnePushPerBurstOnlyForCouponsTheyCanSee() {
+        User ali = register("ali");
+        User ayse = register("ayse");
+        premium(ali);
+        followService.follow(ali, ayse.getId());
+        Match m = matchWithOdds();
+
+        CouponResponse first = couponService.submitGlobal(ayse, coupon(m, "home"));
+        assertThat(followService.notifyFollowers(first.getId())).isEqualTo(1);
+        assertThat(notificationRepository.findAll()).anyMatch(n -> n.getUser().getId().equals(ali.getId())
+                && n.getType() == com.ninetyduel.enums.NotificationType.FOLLOWED_COUPON
+                && n.getTitle().equals(ayse.getUsername() + " yeni bir kupon yaptı"));
+
+        CouponResponse second = couponService.submitGlobal(ayse, coupon(m, "away"));
+        assertThat(followService.notifyFollowers(second.getId())).isZero(); // same burst
+
+        userFollowRepository.findAll().forEach(f -> { f.setLastNotifiedAt(null); userFollowRepository.save(f); });
+        LeagueResponse own = leagueService.createLeague(ayse, league("Ayşe", LeagueType.PUBLIC));
+        CouponResponse hidden = couponService.submitPublic(ayse, own.getId(), coupon(m, "home"));
+        assertThat(followService.notifyFollowers(hidden.getId())).isZero(); // ali is not in that league
+
+        subscriptionRepository.deleteAll(subscriptionRepository.findByUserOrderByExpiresAtDesc(ali));
+        assertThat(followService.notifyFollowers(couponService.submitGlobal(ayse, coupon(m, "away")).getId()))
+                .isZero(); // premium ended: follow kept, pushes paused
+        assertThat(followService.isFollowing(ali, ayse.getId())).isTrue();
+    }
+
+    @Test
+    void publicStatsCountLast30DaysAndAllTime() {
+        User ali = register("ali");
+        User ayse = register("ayse");
+        Match m = matchWithOdds();
+        couponService.submitGlobal(ayse, coupon(m, "home"));
+        couponService.submitGlobal(ayse, coupon(m, "away"));
+        gamificationService.recordCouponResult(ayse, true, new BigDecimal("3.456"));
+        gamificationService.recordCouponResult(ayse, false, null);
+        gamificationService.recordSelectionResult(ayse, com.ninetyduel.enums.SettlementResult.WON);
+        gamificationService.recordSelectionResult(ayse, com.ninetyduel.enums.SettlementResult.VOID);
+
+        PublicStatsResponse stats = profileStatsService.stats(ayse.getId());
+        assertThat(stats.getLast30Days().getCoupons()).isEqualTo(2);
+        assertThat(stats.getLast30Days().getPending()).isEqualTo(2);
+        assertThat(stats.getLast30Days().getCouponWinRate()).isNull();
+        assertThat(stats.getAllTime().getCoupons()).isEqualTo(2);
+        assertThat(stats.getAllTime().getWon()).isEqualTo(1);
+        assertThat(stats.getAllTime().getLost()).isEqualTo(1);
+        assertThat(stats.getAllTime().getCouponWinRate()).isEqualTo(50.0);
+        assertThat(stats.getAllTime().getPickAccuracy()).isEqualTo(100.0);
+        assertThat(stats.getAllTime().getBestWonOdds()).isEqualByComparingTo("3.46");
+
+        FriendProfileResponse profile = friendService.getFriendProfile(ali, ayse.getId());
+        assertThat(profile.getStats().getAllTime().getCoupons()).isEqualTo(2);
+        assertThat(profile.isFollowing()).isFalse();
+        assertThat(profile.isCouponsShared()).isTrue();
     }
 
     private Match matchWithOdds() {

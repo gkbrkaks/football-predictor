@@ -47,6 +47,9 @@ public class GamificationService {
     @Transactional
     public void onCouponSubmitted(User user) {
         onPredictionSubmitted(user);
+        UserStats counters = getOrCreateStats(user);
+        counters.setCouponsSubmitted(counters.getCouponsSubmitted() + 1);
+        userStatsRepository.save(counters);
         java.time.Instant dayStart = java.time.LocalDate.now(GAME_ZONE).atStartOfDay(GAME_ZONE).toInstant();
         if (couponRepository.countByUserAndCreatedAtGreaterThanEqual(user, dayStart) <= DAILY_COUPON_XP_LIMIT) {
             addXp(user, XP_PER_COUPON);
@@ -57,6 +60,37 @@ public class GamificationService {
     @Transactional
     public void onSelectionCorrect(User user) {
         addXp(user, XP_PER_CORRECT_SELECTION);
+    }
+
+    /** All-time profile counters: one settled selection of a coupon. */
+    @Transactional
+    public void recordSelectionResult(User user, com.ninetyduel.enums.SettlementResult result) {
+        if (result == null || result == com.ninetyduel.enums.SettlementResult.VOID
+                || result == com.ninetyduel.enums.SettlementResult.PUSH) {
+            return;
+        }
+        UserStats stats = getOrCreateStats(user);
+        if (result.isWinning()) {
+            stats.setSelectionsWon(stats.getSelectionsWon() + 1);
+        } else {
+            stats.setSelectionsLost(stats.getSelectionsLost() + 1);
+        }
+        userStatsRepository.save(stats);
+    }
+
+    /** All-time profile counters: a coupon finished as won (with its effective odds) or lost. */
+    @Transactional
+    public void recordCouponResult(User user, boolean won, java.math.BigDecimal odds) {
+        UserStats stats = getOrCreateStats(user);
+        if (won) {
+            stats.setCouponsWon(stats.getCouponsWon() + 1);
+            if (odds != null && (stats.getBestWonOdds() == null || odds.compareTo(stats.getBestWonOdds()) > 0)) {
+                stats.setBestWonOdds(odds.setScale(2, java.math.RoundingMode.HALF_UP));
+            }
+        } else {
+            stats.setCouponsLost(stats.getCouponsLost() + 1);
+        }
+        userStatsRepository.save(stats);
     }
 
     public static int wonCouponXp(int matchCount) {

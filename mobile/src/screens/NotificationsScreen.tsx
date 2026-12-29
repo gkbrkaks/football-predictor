@@ -23,6 +23,7 @@ const TYPE_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   WEEKLY_BONUS: 'gift',
   SEASON_REWARD: 'medal',
   SYSTEM: 'information-circle',
+  FOLLOWED_COUPON: 'star',
 };
 
 export function NotificationsScreen() {
@@ -50,6 +51,14 @@ export function NotificationsScreen() {
     }
     if (item.type === 'FRIEND_REQUEST') navigation.navigate('FriendRequests');
     else if (item.type === 'LEAGUE_INVITATION') navigation.navigate('IncomingLeagueInvitations');
+    else if (item.type === 'FOLLOWED_COUPON') {
+      try {
+        const data = item.dataJson ? JSON.parse(item.dataJson) : null;
+        if (data?.userId) navigation.navigate('FriendCoupons', { userId: Number(data.userId), username: data.username ?? '' });
+      } catch {
+        // ignore malformed data
+      }
+    }
   };
 
   const markAllRead = async () => {
@@ -73,6 +82,7 @@ export function NotificationsScreen() {
       SYSTEM: t('notifications.typeSystem'),
       CREDIT_REFILL: t('notifications.typeCredit'),
       LEAGUE_OWNERSHIP: t('notifications.typeLeague'),
+      FOLLOWED_COUPON: t('notifications.typeFollow'),
     };
     return map[type] ?? type;
   };
