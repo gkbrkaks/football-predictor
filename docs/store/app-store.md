@@ -36,7 +36,7 @@ NinetyDuel bir bahis uygulaması değildir. Uygulamada gerçek parayla bahis yap
 
 PREMIUM
 Ücretsiz üyelikte bir özel ve bir açık lige katılabilirsin. Premium üyelik ile:
-• Sınırsız özel ve açık lig oluştur, katıl
+• 10 özel ve 10 açık lige kadar oluştur, katıl
 • Profilinde ve sıralamalarda Premium rozeti
 • Arkadaşlarınla kafa kafaya karşılaştırma: aynı maçlarda kim daha iyi tahmin etti
 • Arkadaşlarının kuponlarını gör (arkadaşın izin veriyorsa)
@@ -83,7 +83,7 @@ NinetyDuel is not a betting app. There is no real-money betting in the app. Cred
 
 PREMIUM
 Free members can be in one private and one public league. With Premium you get:
-• Unlimited private and public leagues
+• Up to 10 private and 10 public leagues
 • A Premium badge on your profile and in rankings
 • Head-to-head comparisons with friends: who predicted the same matches better
 • See your friends' coupons (if they allow it)

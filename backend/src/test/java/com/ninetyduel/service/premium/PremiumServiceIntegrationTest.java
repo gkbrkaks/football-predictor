@@ -70,7 +70,7 @@ class PremiumServiceIntegrationTest {
     }
 
     @Test
-    void appleSubscriptionUnlocksUnlimitedLeaguesAndShowsInStatus() {
+    void appleSubscriptionUnlocksMoreLeaguesAndShowsInStatus() {
         UUID token = premiumService.accountToken(alice);
         when(appleClient.fetch("tx-1")).thenReturn(apple("orig-1", token.toString(), SubscriptionStatus.ACTIVE,
                 Instant.now().plus(30, ChronoUnit.DAYS)));
@@ -81,7 +81,7 @@ class PremiumServiceIntegrationTest {
         assertThat(status.isTrialEligible()).isFalse(); // has subscribed once: no more trials
         assertThat(status.getPlatform()).isEqualTo("APPLE");
         assertThat(status.getPlan()).isEqualTo("MONTHLY");
-        assertThat(status.getPrivateLeagues().getLimit()).isNull();
+        assertThat(status.getPrivateLeagues().getLimit()).isEqualTo(10); // high premium cap
         leagueService.createLeague(alice, league("Ofis", LeagueType.PRIVATE));
         leagueService.createLeague(alice, league("Aile", LeagueType.PRIVATE));
         leagueService.createLeague(alice, league("Okul", LeagueType.PRIVATE));

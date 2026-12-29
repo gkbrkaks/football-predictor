@@ -19,7 +19,7 @@ public class LeagueMembershipService {
     private final LeagueRepository leagueRepository;
     private final com.ninetyduel.service.premium.PremiumService premiumService;
 
-    /** Free: limited number of private leagues (created or joined). Premium: unlimited. */
+    /** Free: 1 private league (created or joined). Premium: premium.premium-limits. */
     @Transactional(readOnly = true)
     public void assertCanCreatePrivateLeague(User user) {
         premiumService.assertCanAddLeague(user, LeagueType.PRIVATE);
@@ -30,10 +30,11 @@ public class LeagueMembershipService {
         premiumService.assertCanAddLeague(user, LeagueType.PRIVATE);
     }
 
-    /** Free: limited number of public leagues (created or joined). Premium: unlimited. */
+    /** Free: 1 public league (created or joined). Premium: premium.premium-limits, at most 3 owned. */
     @Transactional(readOnly = true)
     public void assertCanCreatePublicLeague(User user) {
         premiumService.assertCanAddLeague(user, LeagueType.PUBLIC);
+        premiumService.assertCanCreatePublicLeague(user);
     }
 
     @Transactional(readOnly = true)

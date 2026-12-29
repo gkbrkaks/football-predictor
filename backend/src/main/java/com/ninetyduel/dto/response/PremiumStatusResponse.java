@@ -41,7 +41,7 @@ public class PremiumStatusResponse {
     @AllArgsConstructor
     public static class LimitInfo {
         private int used;
-        /** null = unlimited (premium) */
+        /** Leagues of this type the user may be in (free or premium cap). */
         private Integer limit;
         private boolean canAdd;
         /** Leagues of this type that are read-only (free plan over the limit). */

@@ -24,6 +24,8 @@ public interface LeagueRepository extends JpaRepository<League, Long> {
 
     Optional<League> findFirstByOwnerAndLeagueType(User owner, LeagueType leagueType);
 
+    long countByOwnerAndLeagueTypeAndActiveTrue(User owner, LeagueType leagueType);
+
     /** Row lock while checking the member limit, so two players joining at once cannot both take the last seat. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT l FROM League l WHERE l.id = :id")

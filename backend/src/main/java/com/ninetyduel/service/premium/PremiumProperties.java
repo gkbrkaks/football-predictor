@@ -15,6 +15,9 @@ import java.util.List;
 public class PremiumProperties {
 
     private FreeLimits freeLimits = new FreeLimits();
+    private PremiumLimits premiumLimits = new PremiumLimits();
+    /** Public leagues with no other member for this many days are left out of the public list. */
+    private int hideLonelyPublicLeaguesAfterDays = 30;
     /** Free users over the limit can pick another active league at most this often. */
     private int activeLeagueChangeDays = 30;
     /** Free plan: after leaving a league, no new league of that type for this many days. */
@@ -29,6 +32,16 @@ public class PremiumProperties {
         private int privateLeagues = 1;
         /** Public leagues (created or joined) a free user may be in. */
         private int publicLeagues = 1;
+    }
+
+    /** High caps for premium (keeps the public list clean and stops mass league creation). */
+    @Getter
+    @Setter
+    public static class PremiumLimits {
+        private int privateLeagues = 10;
+        private int publicLeagues = 10;
+        /** Public leagues a premium user may own (created by them). */
+        private int ownedPublicLeagues = 3;
     }
 
     @Getter

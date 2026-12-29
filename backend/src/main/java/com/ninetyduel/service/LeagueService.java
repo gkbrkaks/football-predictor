@@ -56,8 +56,13 @@ public class LeagueService {
 
     @Transactional(readOnly = true)
     public List<LeagueResponse> getPublicLeagues(User user) {
+        // leagues nobody else joined within N days are left out, so the list stays useful
+        java.time.Instant lonelyBefore = java.time.Instant.now()
+                .minus(java.time.Duration.ofDays(premiumProperties.getHideLonelyPublicLeaguesAfterDays()));
         return leagueRepository.findByLeagueTypeAndActiveTrue(LeagueType.PUBLIC).stream()
                 .filter(league -> !leagueMemberRepository.existsByLeagueAndUser(league, user))
+                .filter(league -> league.getCreatedAt() == null || league.getCreatedAt().isAfter(lonelyBefore)
+                        || leagueMemberRepository.countByLeague(league) > 1)
                 .map(league -> toResponse(league, user))
                 .toList();
     }

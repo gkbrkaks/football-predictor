@@ -54,6 +54,7 @@ public class PremiumService {
     private final StoreNotificationRepository notificationRepository;
     private final UserRepository userRepository;
     private final LeagueMemberRepository leagueMemberRepository;
+    private final com.ninetyduel.repository.LeagueRepository leagueRepository;
     private final AppleStoreClient appleClient;
     private final GoogleStoreClient googleClient;
     private final PremiumProperties properties;
@@ -117,31 +118,64 @@ public class PremiumService {
 
     // ------------------------------------------------------------------ league limits
 
-    /** Throws PREMIUM_REQUIRED if a free user already reached the limit for this league type. */
+    public static final String LEAGUE_LIMIT = "LEAGUE_LIMIT";
+
+    /**
+     * Throws if the user already reached the league limit for this type: PREMIUM_REQUIRED for free users,
+     * LEAGUE_LIMIT for premium users (their caps are high: see premium.premium-limits).
+     */
     @Transactional(readOnly = true)
     public void assertCanAddLeague(User user, LeagueType type) {
-        if (type == LeagueType.GLOBAL || isPremium(user)) {
+        if (type == LeagueType.GLOBAL) {
+            return;
+        }
+        long used = leagueMemberRepository.countByUserAndLeague_LeagueTypeAndLeague_ActiveTrue(user, type);
+        String kind = type == LeagueType.PRIVATE ? "özel" : "açık";
+        if (isPremium(user)) {
+            int limit = premiumLimit(type);
+            if (used >= limit) {
+                throw new ApiException("Premium ile en fazla " + limit + " " + kind + " ligde olabilirsin. "
+                        + "Yeni bir lige katılmak için birinden ayrılabilirsin.",
+                        HttpStatus.FORBIDDEN, LEAGUE_LIMIT);
+            }
             return;
         }
         int limit = freeLimit(type);
-        long used = leagueMemberRepository.countByUserAndLeague_LeagueTypeAndLeague_ActiveTrue(user, type);
         if (used >= limit) {
-            String kind = type == LeagueType.PRIVATE ? "özel" : "açık";
             throw new ApiException(
                     "Ücretsiz üyelikte en fazla " + limit + " " + kind + " lig oluşturabilir ya da katılabilirsin. "
-                            + "Premium ile sınırsız lig oluşturup katılabilirsin.",
+                            + "Premium ile " + premiumLimit(type) + " lige kadar oluşturup katılabilirsin.",
                     HttpStatus.FORBIDDEN, PREMIUM_REQUIRED);
+        }
+    }
+
+    /** Creating a public league: premium users may own at most premium.premium-limits.owned-public-leagues. */
+    @Transactional(readOnly = true)
+    public void assertCanCreatePublicLeague(User user) {
+        if (!isPremium(user)) {
+            return; // the free limit of one public league already applies
+        }
+        int limit = properties.getPremiumLimits().getOwnedPublicLeagues();
+        long owned = leagueRepository.countByOwnerAndLeagueTypeAndActiveTrue(user, LeagueType.PUBLIC);
+        if (owned >= limit) {
+            throw new ApiException("En fazla " + limit + " açık lig kurabilirsin.", HttpStatus.FORBIDDEN, LEAGUE_LIMIT);
         }
     }
 
     private PremiumStatusResponse.LimitInfo limit(User user, LeagueType type, boolean premium) {
         int used = (int) leagueMemberRepository.countByUserAndLeague_LeagueTypeAndLeague_ActiveTrue(user, type);
-        Integer limit = premium ? null : freeLimit(type);
+        Integer limit = premium ? premiumLimit(type) : freeLimit(type);
         return PremiumStatusResponse.LimitInfo.builder()
                 .used(used)
                 .limit(limit)
                 .canAdd(limit == null || used < limit)
                 .build();
+    }
+
+    private int premiumLimit(LeagueType type) {
+        return type == LeagueType.PRIVATE
+                ? properties.getPremiumLimits().getPrivateLeagues()
+                : properties.getPremiumLimits().getPublicLeagues();
     }
 
     private int freeLimit(LeagueType type) {

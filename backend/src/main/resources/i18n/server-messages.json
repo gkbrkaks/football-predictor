@@ -832,16 +832,16 @@
   "az": "Proqnoz növləri üzrə statistika Premium funksiyasıdır"
  },
  {
-  "key": "Ücretsiz üyelikte en fazla {0} {1} lig oluşturabilir ya da katılabilirsin. Premium ile sınırsız lig oluşturup katılabilirsin.",
-  "en": "With a free account you can create or join at most {0} {1} league(s). With Premium you can create and join unlimited leagues.",
-  "de": "Mit dem kostenlosen Konto kannst du höchstens {0} {1} Liga(en) erstellen oder beitreten. Mit Premium unbegrenzt.",
-  "es": "Con la cuenta gratuita puedes crear o unirte a {0} liga(s) {1} como máximo. Con Premium, sin límite.",
-  "pt": "Com a conta gratuita você pode criar ou entrar em no máximo {0} liga(s) {1}. Com Premium, sem limite.",
-  "fr": "Avec le compte gratuit, tu peux créer ou rejoindre au plus {0} ligue(s) {1}. Avec Premium, sans limite.",
-  "it": "Con l'account gratuito puoi creare o unirti al massimo a {0} lega/leghe {1}. Con Premium, senza limiti.",
-  "nl": "Met een gratis account kun je maximaal {0} {1} competitie(s) maken of eraan meedoen. Met Premium onbeperkt.",
-  "ru": "В бесплатной версии можно создать или вступить максимум в {0} {1} лиг(у). С Premium — без ограничений.",
-  "az": "Pulsuz hesabla ən çox {0} {1} liqa yarada və ya qoşula bilərsən. Premium ilə limitsiz."
+  "key": "Ücretsiz üyelikte en fazla {0} {1} lig oluşturabilir ya da katılabilirsin. Premium ile {2} lige kadar oluşturup katılabilirsin.",
+  "en": "With a free account you can create or join at most {0} {1} league(s). With Premium, up to {2}.",
+  "de": "Mit dem kostenlosen Konto kannst du höchstens {0} {1} Liga(en) erstellen oder beitreten. Mit Premium bis zu {2}.",
+  "es": "Con la cuenta gratuita puedes crear o unirte a {0} liga(s) {1} como máximo. Con Premium, hasta {2}.",
+  "pt": "Com a conta gratuita você pode criar ou entrar em no máximo {0} liga(s) {1}. Com Premium, até {2}.",
+  "fr": "Avec le compte gratuit, tu peux créer ou rejoindre au plus {0} ligue(s) {1}. Avec Premium, jusqu'à {2}.",
+  "it": "Con l'account gratuito puoi creare o unirti al massimo a {0} lega/leghe {1}. Con Premium, fino a {2}.",
+  "nl": "Met een gratis account kun je maximaal {0} {1} competitie(s) maken of eraan meedoen. Met Premium tot {2}.",
+  "ru": "В бесплатной версии можно создать или вступить максимум в {0} {1} лиг(у). С Premium — до {2}.",
+  "az": "Pulsuz hesabla ən çox {0} {1} liqa yarada və ya qoşula bilərsən. Premium ilə {2} liqaya qədər."
  },
  {
   "key": "özel",
@@ -1838,5 +1838,29 @@
   "nl": "Je bent verwijderd uit \"{0}\".",
   "ru": "Тебя исключили из «{0}».",
   "az": "\"{0}\" liqasından çıxarıldın."
+ },
+ {
+  "key": "Premium ile en fazla {0} {1} ligde olabilirsin. Yeni bir lige katılmak için birinden ayrılabilirsin.",
+  "en": "With Premium you can be in at most {0} {1} leagues. To join a new one, leave one of them.",
+  "de": "Mit Premium kannst du in höchstens {0} {1} Ligen sein. Verlasse eine, um einer neuen beizutreten.",
+  "es": "Con Premium puedes estar como máximo en {0} ligas {1}. Para unirte a otra, sal de alguna.",
+  "pt": "Com Premium você pode estar em no máximo {0} ligas {1}. Para entrar em outra, saia de uma delas.",
+  "fr": "Avec Premium, tu peux être dans {0} ligues {1} au maximum. Pour en rejoindre une autre, quittes-en une.",
+  "it": "Con Premium puoi essere al massimo in {0} leghe {1}. Per entrare in una nuova, lasciane una.",
+  "nl": "Met Premium kun je in maximaal {0} {1} competities zitten. Verlaat er een om aan een nieuwe mee te doen.",
+  "ru": "С Premium можно состоять максимум в {0} {1} лигах. Чтобы вступить в новую, покинь одну из них.",
+  "az": "Premium ilə ən çox {0} {1} liqada ola bilərsən. Yeni liqaya qoşulmaq üçün birindən çıx."
+ },
+ {
+  "key": "En fazla {0} açık lig kurabilirsin.",
+  "en": "You can create at most {0} public leagues.",
+  "de": "Du kannst höchstens {0} öffentliche Ligen erstellen.",
+  "es": "Puedes crear como máximo {0} ligas públicas.",
+  "pt": "Você pode criar no máximo {0} ligas públicas.",
+  "fr": "Tu peux créer au maximum {0} ligues publiques.",
+  "it": "Puoi creare al massimo {0} leghe pubbliche.",
+  "nl": "Je kunt maximaal {0} openbare competities maken.",
+  "ru": "Можно создать не более {0} открытых лиг.",
+  "az": "Ən çox {0} açıq liqa yarada bilərsən."
  }
 ]

@@ -39,7 +39,7 @@ NinetyDuel, futbol bilgini arkadaşlarınla yarıştırdığın ücretsiz bir ta
 NinetyDuel bir bahis uygulaması değildir. Gerçek parayla bahis yapılmaz. Krediler sanaldır; satın alınamaz, satılamaz, aktarılamaz, paraya çevrilemez. Nakit ya da başka bir ödül verilmez. 18 yaş ve üzeri içindir.
 
 ⭐ PREMIUM
-Ücretsiz üyelikte bir özel ve bir açık lige katılabilirsin. Premium ile sınırsız özel ve açık lig, Premium rozeti, arkadaşlarla kafa kafaya karşılaştırma ve arkadaşların kuponlarını görme açılır. Premium kredi ya da kazanma avantajı vermez. Aylık ve yıllık abonelik; yıllık planda yeni abonelere 7 gün ücretsiz deneme. Abonelik iptal edilene kadar otomatik yenilenir; Google Play → Ödemeler ve abonelikler bölümünden istediğin zaman iptal edebilirsin.
+Ücretsiz üyelikte bir özel ve bir açık lige katılabilirsin. Premium ile 10 özel ve 10 açık lige kadar katılım, Premium rozeti, arkadaşlarla kafa kafaya karşılaştırma ve arkadaşların kuponlarını görme açılır. Premium kredi ya da kazanma avantajı vermez. Aylık ve yıllık abonelik; yıllık planda yeni abonelere 7 gün ücretsiz deneme. Abonelik iptal edilene kadar otomatik yenilenir; Google Play → Ödemeler ve abonelikler bölümünden istediğin zaman iptal edebilirsin.
 
 Kullanım Koşulları: https://ninetyduel.com/terms/
 Gizlilik Politikası: https://ninetyduel.com/privacy/
@@ -71,7 +71,7 @@ NinetyDuel is a free prediction game where you test your football knowledge agai
 NinetyDuel is not a betting app. There is no real-money betting. Credits are virtual; they cannot be bought, sold, transferred or exchanged for money. No cash or other prizes are awarded. For ages 18 and over.
 
 ⭐ PREMIUM
-Free members can be in one private and one public league. Premium unlocks unlimited private and public leagues, a Premium badge, head-to-head comparisons with friends and your friends' coupons. Premium gives no credits and no winning advantage. Monthly and yearly plans; the yearly plan includes a 7-day free trial for new subscribers. Subscriptions renew automatically until cancelled; cancel anytime in Google Play → Payments & subscriptions.
+Free members can be in one private and one public league. Premium unlocks up to 10 private and 10 public leagues, a Premium badge, head-to-head comparisons with friends and your friends' coupons. Premium gives no credits and no winning advantage. Monthly and yearly plans; the yearly plan includes a 7-day free trial for new subscribers. Subscriptions renew automatically until cancelled; cancel anytime in Google Play → Payments & subscriptions.
 
 Terms of Use: https://ninetyduel.com/terms/
 Privacy Policy: https://ninetyduel.com/privacy/

@@ -185,6 +185,13 @@ premium:
   free-limits:
     private-leagues: 1               # private leagues a free user may create or join
     public-leagues: 1                # public leagues a free user may create or join
+  # Premium caps (high, but they keep the public list clean and stop mass league creation).
+  premium-limits:
+    private-leagues: 10
+    public-leagues: 10
+    owned-public-leagues: 3          # public leagues a premium user may create
+  # Public leagues no one else joined within this many days are hidden from the public list.
+  hide-lonely-public-leagues-after-days: 30
   # When premium ends, leagues above the free limit become read-only (oldest stays active).
   # The user may choose another active league at most this often:
   active-league-change-days: 30

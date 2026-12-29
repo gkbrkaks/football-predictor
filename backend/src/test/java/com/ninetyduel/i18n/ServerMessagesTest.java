@@ -38,7 +38,7 @@ class ServerMessagesTest {
     @Test
     void knownWordsInsideATemplateAreTranslatedToo() {
         String tr = "Ücretsiz üyelikte en fazla 1 özel lig oluşturabilir ya da katılabilirsin. "
-                + "Premium ile sınırsız lig oluşturup katılabilirsin.";
+                + "Premium ile 10 lige kadar oluşturup katılabilirsin.";
         assertThat(ServerMessages.translate("en", tr)).startsWith("With a free account you can create or join at most 1 private league");
     }
 
