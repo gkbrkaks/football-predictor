@@ -707,7 +707,7 @@ export const pt: TranslationSchema = {
     won: "Ganhos",
     winRate: "Sucesso dos cupons",
     accuracy: "Acerto dos palpites",
-    bestOdds: "Maior odd vencedora",
+    avgOdds: "Odd vencedora média",
     bestMarket: "Melhor tipo de aposta",
     empty: "Ainda não há cupons resolvidos.",
     publicHint: "Estas estatísticas ficam visíveis para todos no seu perfil.",

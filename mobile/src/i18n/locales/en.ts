@@ -707,7 +707,7 @@ export const en: TranslationSchema = {
     won: "Won",
     winRate: "Coupon success",
     accuracy: "Pick accuracy",
-    bestOdds: "Highest winning odds",
+    avgOdds: "Average winning odds",
     bestMarket: "Best bet type",
     empty: "No settled coupons yet.",
     publicHint: "These stats are visible to everyone on your profile.",

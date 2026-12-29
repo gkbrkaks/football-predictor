@@ -23,7 +23,8 @@ public class PublicStatsResponse {
         private Double couponWinRate;
         /** Correct picks / settled picks, %; null before the first settled pick. */
         private Double pickAccuracy;
-        private BigDecimal bestWonOdds;
+        /** Average effective odds of won coupons; null before the first win. */
+        private BigDecimal avgWonOdds;
         /** Market type with the best accuracy (at least 3 settled picks); last 30 days only. */
         private String bestMarketType;
         private Double bestMarketAccuracy;

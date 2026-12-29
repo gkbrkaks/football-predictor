@@ -707,7 +707,7 @@ export const fr: TranslationSchema = {
     won: "Gagnés",
     winRate: "Réussite des coupons",
     accuracy: "Précision des pronos",
-    bestOdds: "Plus haute cote gagnée",
+    avgOdds: "Cote gagnante moyenne",
     bestMarket: "Meilleur type de pari",
     empty: "Aucun coupon réglé pour le moment.",
     publicHint: "Ces statistiques sont visibles par tous sur ton profil.",

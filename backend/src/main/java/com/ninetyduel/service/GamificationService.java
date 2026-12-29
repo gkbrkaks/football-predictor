@@ -84,8 +84,10 @@ public class GamificationService {
         UserStats stats = getOrCreateStats(user);
         if (won) {
             stats.setCouponsWon(stats.getCouponsWon() + 1);
-            if (odds != null && (stats.getBestWonOdds() == null || odds.compareTo(stats.getBestWonOdds()) > 0)) {
-                stats.setBestWonOdds(odds.setScale(2, java.math.RoundingMode.HALF_UP));
+            if (odds != null) {
+                java.math.BigDecimal sum = stats.getWonOddsSum() != null ? stats.getWonOddsSum() : java.math.BigDecimal.ZERO;
+                stats.setWonOddsSum(sum.add(odds.setScale(2, java.math.RoundingMode.HALF_UP)));
+                stats.setWonOddsCount(stats.getWonOddsCount() + 1);
             }
         } else {
             stats.setCouponsLost(stats.getCouponsLost() + 1);

@@ -315,7 +315,7 @@ export interface PublicStatsPeriod {
   pending: number;
   couponWinRate: number | null;
   pickAccuracy: number | null;
-  bestWonOdds: number | null;
+  avgWonOdds: number | null;
   bestMarketType?: string | null;
   bestMarketAccuracy?: number | null;
 }

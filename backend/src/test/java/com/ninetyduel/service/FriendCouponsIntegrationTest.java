@@ -161,24 +161,26 @@ class FriendCouponsIntegrationTest {
         Match m = matchWithOdds();
         couponService.submitGlobal(ayse, coupon(m, "home"));
         couponService.submitGlobal(ayse, coupon(m, "away"));
+        couponService.submitGlobal(ayse, coupon(m, "home"));
         gamificationService.recordCouponResult(ayse, true, new BigDecimal("3.456"));
+        gamificationService.recordCouponResult(ayse, true, new BigDecimal("1.50"));
         gamificationService.recordCouponResult(ayse, false, null);
         gamificationService.recordSelectionResult(ayse, com.ninetyduel.enums.SettlementResult.WON);
         gamificationService.recordSelectionResult(ayse, com.ninetyduel.enums.SettlementResult.VOID);
 
         PublicStatsResponse stats = profileStatsService.stats(ayse.getId());
-        assertThat(stats.getLast30Days().getCoupons()).isEqualTo(2);
-        assertThat(stats.getLast30Days().getPending()).isEqualTo(2);
+        assertThat(stats.getLast30Days().getCoupons()).isEqualTo(3);
+        assertThat(stats.getLast30Days().getPending()).isEqualTo(3);
         assertThat(stats.getLast30Days().getCouponWinRate()).isNull();
-        assertThat(stats.getAllTime().getCoupons()).isEqualTo(2);
-        assertThat(stats.getAllTime().getWon()).isEqualTo(1);
+        assertThat(stats.getAllTime().getCoupons()).isEqualTo(3);
+        assertThat(stats.getAllTime().getWon()).isEqualTo(2);
         assertThat(stats.getAllTime().getLost()).isEqualTo(1);
-        assertThat(stats.getAllTime().getCouponWinRate()).isEqualTo(50.0);
+        assertThat(stats.getAllTime().getCouponWinRate()).isEqualTo(66.7);
         assertThat(stats.getAllTime().getPickAccuracy()).isEqualTo(100.0);
-        assertThat(stats.getAllTime().getBestWonOdds()).isEqualByComparingTo("3.46");
+        assertThat(stats.getAllTime().getAvgWonOdds()).isEqualByComparingTo("2.48");
 
         FriendProfileResponse profile = friendService.getFriendProfile(ali, ayse.getId());
-        assertThat(profile.getStats().getAllTime().getCoupons()).isEqualTo(2);
+        assertThat(profile.getStats().getAllTime().getCoupons()).isEqualTo(3);
         assertThat(profile.isFollowing()).isFalse();
         assertThat(profile.isCouponsShared()).isTrue();
     }

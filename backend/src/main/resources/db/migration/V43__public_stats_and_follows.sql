@@ -4,7 +4,9 @@ ALTER TABLE user_stats ADD COLUMN IF NOT EXISTS coupons_won INTEGER NOT NULL DEF
 ALTER TABLE user_stats ADD COLUMN IF NOT EXISTS coupons_lost INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE user_stats ADD COLUMN IF NOT EXISTS selections_won INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE user_stats ADD COLUMN IF NOT EXISTS selections_lost INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE user_stats ADD COLUMN IF NOT EXISTS best_won_odds NUMERIC(12,2);
+-- average winning odds = won_odds_sum / won_odds_count (kept apart from coupons_won: the backfill only sees 30 days)
+ALTER TABLE user_stats ADD COLUMN IF NOT EXISTS won_odds_sum NUMERIC(14,2) NOT NULL DEFAULT 0;
+ALTER TABLE user_stats ADD COLUMN IF NOT EXISTS won_odds_count INTEGER NOT NULL DEFAULT 0;
 
 -- Backfill: total_predictions / correct_predictions have counted every submitted / won coupon since launch.
 UPDATE user_stats s SET
@@ -18,8 +20,10 @@ UPDATE user_stats s SET
         WHERE c.user_id = s.user_id AND cs.settlement IN ('WON', 'HALF_WON')),
     selections_lost = (SELECT COUNT(*) FROM coupon_selections cs JOIN coupons c ON c.id = cs.coupon_id
         WHERE c.user_id = s.user_id AND cs.settlement IN ('LOST', 'HALF_LOST')),
-    best_won_odds = (SELECT MAX(ROUND(c.total_points::numeric / NULLIF(c.stake_amount, 0), 2)) FROM coupons c
-        WHERE c.user_id = s.user_id AND c.status = 'SCORED' AND c.total_points > 0);
+    won_odds_sum = COALESCE((SELECT SUM(ROUND(c.total_points::numeric / NULLIF(c.stake_amount, 0), 2)) FROM coupons c
+        WHERE c.user_id = s.user_id AND c.status = 'SCORED' AND c.total_points > 0 AND c.stake_amount > 0), 0),
+    won_odds_count = (SELECT COUNT(*) FROM coupons c
+        WHERE c.user_id = s.user_id AND c.status = 'SCORED' AND c.total_points > 0 AND c.stake_amount > 0);
 
 -- Premium: follow up to 5 players and get a push when they submit a coupon.
 CREATE TABLE IF NOT EXISTS user_follows (

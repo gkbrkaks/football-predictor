@@ -707,7 +707,7 @@ export const nl: TranslationSchema = {
     won: "Gewonnen",
     winRate: "Couponsucces",
     accuracy: "Voorspelnauwkeurigheid",
-    bestOdds: "Hoogste gewonnen quotering",
+    avgOdds: "Gem. gewonnen quotering",
     bestMarket: "Beste weddenschapstype",
     empty: "Nog geen afgehandelde coupons.",
     publicHint: "Deze statistieken zijn voor iedereen zichtbaar op je profiel.",

@@ -707,7 +707,7 @@ export const de: TranslationSchema = {
     won: "Gewonnen",
     winRate: "Tippschein-Quote",
     accuracy: "Treffergenauigkeit",
-    bestOdds: "Höchste gewonnene Quote",
+    avgOdds: "Ø gewonnene Quote",
     bestMarket: "Beste Wettart",
     empty: "Noch keine ausgewerteten Tippscheine.",
     publicHint: "Diese Statistiken sind in deinem Profil für alle sichtbar.",

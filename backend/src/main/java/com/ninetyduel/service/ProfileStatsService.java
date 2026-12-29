@@ -45,7 +45,8 @@ public class ProfileStatsService {
     private PublicStatsResponse.Period last30Days(Long userId) {
         Instant since = Instant.now(clock).minus(couponService.getHistoryDays(), ChronoUnit.DAYS);
         int coupons = 0, won = 0, lost = 0, pending = 0;
-        BigDecimal best = null;
+        BigDecimal oddsSum = BigDecimal.ZERO;
+        int oddsCount = 0;
         var user = userRepository.getReferenceById(userId);
         for (Coupon c : couponRepository.findByUserAndCreatedAtAfterOrderByCreatedAtDesc(user, since)) {
             coupons++;
@@ -55,9 +56,8 @@ public class ProfileStatsService {
                 won++;
                 BigDecimal odds = BigDecimal.valueOf(c.getTotalPoints())
                         .divide(BigDecimal.valueOf(Math.max(1, c.getStakeAmount())), 2, RoundingMode.HALF_UP);
-                if (best == null || odds.compareTo(best) > 0) {
-                    best = odds;
-                }
+                oddsSum = oddsSum.add(odds);
+                oddsCount++;
             } else if (c.getSelections().stream().map(CouponSelection::getSettlement)
                     .anyMatch(r -> r == SettlementResult.LOST || r == SettlementResult.HALF_LOST)) {
                 lost++;
@@ -76,7 +76,7 @@ public class ProfileStatsService {
                 .pending(pending)
                 .couponWinRate(rate(won, won + lost))
                 .pickAccuracy(markets.getTotal().getAccuracy())
-                .bestWonOdds(best)
+                .avgWonOdds(average(oddsSum, oddsCount))
                 .bestMarketType(bestMarket != null ? bestMarket.getMarketType() : null)
                 .bestMarketAccuracy(bestMarket != null ? bestMarket.getAccuracy() : null)
                 .build();
@@ -95,8 +95,15 @@ public class ProfileStatsService {
                 .pending(pending)
                 .couponWinRate(rate(s.getCouponsWon(), s.getCouponsWon() + s.getCouponsLost()))
                 .pickAccuracy(rate(s.getSelectionsWon(), s.getSelectionsWon() + s.getSelectionsLost()))
-                .bestWonOdds(s.getBestWonOdds())
+                .avgWonOdds(average(s.getWonOddsSum(), s.getWonOddsCount()))
                 .build();
+    }
+
+    static BigDecimal average(BigDecimal sum, int count) {
+        if (sum == null || count <= 0) {
+            return null;
+        }
+        return sum.divide(BigDecimal.valueOf(count), 2, RoundingMode.HALF_UP);
     }
 
     static Double rate(int part, int whole) {

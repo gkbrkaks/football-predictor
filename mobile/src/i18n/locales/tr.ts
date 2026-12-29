@@ -705,7 +705,7 @@ export const tr = {
     won: "Kazanan",
     winRate: "Kupon başarısı",
     accuracy: "Tahmin isabeti",
-    bestOdds: "En yüksek tutan oran",
+    avgOdds: "Ortalama tutan oran",
     bestMarket: "En iyi tahmin türü",
     empty: "Henüz sonuçlanan kupon yok.",
     publicHint: "Bu istatistikler profilinde herkese görünür.",

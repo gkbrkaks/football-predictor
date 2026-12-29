@@ -707,7 +707,7 @@ export const az: TranslationSchema = {
     won: "Qazanan",
     winRate: "Kupon uğuru",
     accuracy: "Proqnoz dəqiqliyi",
-    bestOdds: "Ən yüksək tutan əmsal",
+    avgOdds: "Orta tutan əmsal",
     bestMarket: "Ən yaxşı proqnoz növü",
     empty: "Hələ nəticələnən kupon yoxdur.",
     publicHint: "Bu statistikalar profilində hamıya görünür.",

@@ -61,8 +61,13 @@ public class UserStats {
     @Column(name = "selections_lost", nullable = false)
     private int selectionsLost = 0;
 
-    @Column(name = "best_won_odds", precision = 12, scale = 2)
-    private java.math.BigDecimal bestWonOdds;
+    /** Sum and count of the effective odds of won coupons (average winning odds on profiles). */
+    @Column(name = "won_odds_sum", nullable = false, precision = 14, scale = 2)
+    @Builder.Default
+    private java.math.BigDecimal wonOddsSum = java.math.BigDecimal.ZERO;
+
+    @Column(name = "won_odds_count", nullable = false)
+    private int wonOddsCount = 0;
 
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)

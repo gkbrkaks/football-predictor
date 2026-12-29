@@ -47,7 +47,7 @@ export function PublicStatsCard({ stats, hint }: { stats: PublicStats; hint?: st
         <Box label={t('publicStats.won')} value={String(p.won)} styles={styles} />
         <Box label={t('publicStats.winRate')} value={pct(p.couponWinRate)} styles={styles} accent />
         <Box label={t('publicStats.accuracy')} value={pct(p.pickAccuracy)} styles={styles} accent />
-        <Box label={t('publicStats.bestOdds')} value={p.bestWonOdds != null ? formatOdds(p.bestWonOdds) : '—'} styles={styles} />
+        <Box label={t('publicStats.avgOdds')} value={p.avgWonOdds != null ? formatOdds(p.avgWonOdds) : '—'} styles={styles} />
         {period === 'last30' && (
           <Box
             label={t('publicStats.bestMarket')}

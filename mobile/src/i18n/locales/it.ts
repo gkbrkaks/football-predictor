@@ -707,7 +707,7 @@ export const it: TranslationSchema = {
     won: "Vinte",
     winRate: "Successo schedine",
     accuracy: "Precisione pronostici",
-    bestOdds: "Quota vinta più alta",
+    avgOdds: "Quota vinta media",
     bestMarket: "Miglior tipo di scommessa",
     empty: "Ancora nessuna schedina conclusa.",
     publicHint: "Queste statistiche sono visibili a tutti sul tuo profilo.",
