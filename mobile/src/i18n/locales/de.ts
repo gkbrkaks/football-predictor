@@ -514,6 +514,7 @@ export const de: TranslationSchema = {
     lostBadge: 'Verloren',
     matchesCount: '{{count}} Spiele',
     pointsGain: '+{{points}} Pkt.',
+    pointsPotential: 'Möglich {{points}} Pkt.',
     allMustWin: 'Alle Spiele müssen stimmen – ein falscher Tipp und der Tippschein ist verloren',
     emptyPending: 'Keine offenen Tippscheine.',
     emptyWon: 'Keine gewonnenen Tippscheine.',

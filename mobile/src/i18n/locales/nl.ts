@@ -514,6 +514,7 @@ export const nl: TranslationSchema = {
     lostBadge: 'Verloren',
     matchesCount: '{{count}} wedstrijden',
     pointsGain: '+{{points}} ptn',
+    pointsPotential: 'Mogelijk {{points}} ptn',
     allMustWin: 'Alle wedstrijden moeten goed zijn: één foute voorspelling en de bon is verloren',
     emptyPending: 'Geen open bonnen.',
     emptyWon: 'Geen gewonnen bonnen.',

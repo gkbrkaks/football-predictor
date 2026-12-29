@@ -514,6 +514,7 @@ export const pt: TranslationSchema = {
     lostBadge: 'Perdeu',
     matchesCount: '{{count}} jogos',
     pointsGain: '+{{points}} pts',
+    pointsPotential: 'Possível {{points}} pts',
     allMustWin: 'É preciso acertar todos os jogos: um erro e o bilhete é perdido',
     emptyPending: 'Nenhum bilhete pendente.',
     emptyWon: 'Nenhum bilhete ganho.',

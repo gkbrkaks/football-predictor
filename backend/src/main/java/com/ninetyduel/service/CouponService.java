@@ -263,6 +263,8 @@ public class CouponService {
                 .leagueName(league != null ? league.getName() : "Global Lig")
                 .stakeAmount(coupon.getStakeAmount())
                 .totalPoints(coupon.getTotalPoints())
+                .potentialPoints(coupon.getStatus() == CouponStatus.SCORED ? null
+                        : potentialPoints(coupon.getStakeAmount(), selections))
                 .status(coupon.getStatus())
                 .selectionsCount(coupon.getSelectionsCount())
                 .scoredCount(coupon.getScoredCount())
@@ -270,6 +272,25 @@ public class CouponService {
                 .selections(selections)
                 .createdAt(coupon.getCreatedAt())
                 .build();
+    }
+
+    /** Same rounding as scoring: stake x combined multiplier, open selections counted as won. */
+    static int potentialPoints(int stake, List<CouponSelectionResponse> selections) {
+        java.math.BigDecimal product = java.math.BigDecimal.ONE;
+        for (CouponSelectionResponse s : selections) {
+            java.math.BigDecimal odds = s.getOdds() != null ? s.getOdds() : java.math.BigDecimal.ONE;
+            java.math.BigDecimal m;
+            if (!s.isScored()) {
+                m = odds;
+            } else if (s.getSettlement() != null) {
+                m = s.getSettlement().multiplier(odds);
+            } else {
+                m = s.getPoints() > 0 ? odds : java.math.BigDecimal.ZERO;
+            }
+            product = product.multiply(m);
+        }
+        return product.multiply(java.math.BigDecimal.valueOf(stake))
+                .setScale(0, java.math.RoundingMode.HALF_UP).intValue();
     }
 
     private Boolean resolveWon(Coupon coupon, List<CouponSelectionResponse> selections) {

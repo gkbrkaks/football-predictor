@@ -36,6 +36,23 @@ function isPending(c: Coupon) {
   return c.status !== 'SCORED';
 }
 
+/** Server value, or the same calculation (open selections as won) when the server does not send it. */
+function potentialPoints(c: Coupon): number {
+  if (c.potentialPoints != null) return c.potentialPoints;
+  let product = 1;
+  for (const s of c.selections ?? []) {
+    const o = s.odds ?? 1;
+    if (!s.scored) product *= o;
+    else if (s.settlement === 'WON') product *= o;
+    else if (s.settlement === 'HALF_WON') product *= (o + 1) / 2;
+    else if (s.settlement === 'HALF_LOST') product *= 0.5;
+    else if (s.settlement === 'PUSH' || s.settlement === 'VOID') product *= 1;
+    else if (s.settlement === 'LOST' || s.points <= 0) product = 0;
+    else product *= o;
+  }
+  return Math.round(product * c.stakeAmount);
+}
+
 function isWon(c: Coupon) {
   return c.status === 'SCORED' && (c.won === true || (c.won == null && c.totalPoints > 0));
 }
@@ -154,6 +171,11 @@ export function CouponCard({ item, styles }: { item: Coupon; styles: ReturnType<
         {won && (
           <Text style={[styles.metaChip, styles.pointsChip]}>
             {t('predictions.pointsGain', { points: item.totalPoints })}
+          </Text>
+        )}
+        {pending && potentialPoints(item) > 0 && (
+          <Text style={[styles.metaChip, styles.potentialChip]}>
+            {t('predictions.pointsPotential', { points: potentialPoints(item) })}
           </Text>
         )}
       </View>
@@ -355,6 +377,7 @@ export const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
     overflow: 'hidden',
   },
   pointsChip: { color: colors.success },
+  potentialChip: { color: colors.primary, fontWeight: '800' },
   hint: { marginTop: 10, fontSize: 11, color: colors.warning, fontStyle: 'italic' },
   selectionsBox: {
     marginTop: 12,

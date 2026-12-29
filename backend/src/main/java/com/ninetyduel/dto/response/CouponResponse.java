@@ -17,6 +17,11 @@ public class CouponResponse {
     private String leagueName;
     private int stakeAmount;
     private int totalPoints;
+    /**
+     * Not yet scored coupons: points if every open selection wins, with already settled selections
+     * counted at their result (void = 1, half won/lost etc.). Null once the coupon is scored.
+     */
+    private Integer potentialPoints;
     private CouponStatus status;
     private int selectionsCount;
     private int scoredCount;

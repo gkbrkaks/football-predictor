@@ -514,6 +514,7 @@ export const az: TranslationSchema = {
     lostBadge: 'Uduzdu',
     matchesCount: '{{count}} matç',
     pointsGain: '+{{points}} xal',
+    pointsPotential: 'Mümkün {{points}} xal',
     allMustWin: 'Bütün matçlar tutmalıdır: bir səhv proqnoz kuponu uduzdurur',
     emptyPending: 'Gözləyən kupon yoxdur.',
     emptyWon: 'Qazanan kupon yoxdur.',

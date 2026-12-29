@@ -478,6 +478,8 @@ export interface Coupon {
   leagueName: string;
   stakeAmount: number;
   totalPoints: number;
+  /** Not yet scored: points if every open selection wins (null once scored; missing on older servers). */
+  potentialPoints?: number | null;
   status: CouponStatus;
   selectionsCount: number;
   scoredCount: number;

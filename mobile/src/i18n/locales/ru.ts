@@ -514,6 +514,7 @@ export const ru: TranslationSchema = {
     lostBadge: 'Проигрыш',
     matchesCount: 'Матчей: {{count}}',
     pointsGain: '+{{points}} очк.',
+    pointsPotential: 'Возможно {{points}} очк.',
     allMustWin: 'Все матчи должны сыграть: одна неверная ставка — и купон проигран',
     emptyPending: 'Нет купонов в игре.',
     emptyWon: 'Нет выигравших купонов.',

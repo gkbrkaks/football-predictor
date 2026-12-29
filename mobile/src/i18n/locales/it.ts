@@ -514,6 +514,7 @@ export const it: TranslationSchema = {
     lostBadge: 'Persa',
     matchesCount: '{{count}} partite',
     pointsGain: '+{{points}} pt',
+    pointsPotential: 'Potenziale {{points}} pt',
     allMustWin: 'Tutte le partite devono essere giuste: un pronostico sbagliato e la schedina è persa',
     emptyPending: 'Nessuna schedina in corso.',
     emptyWon: 'Nessuna schedina vinta.',

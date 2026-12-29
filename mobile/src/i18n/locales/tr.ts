@@ -512,6 +512,7 @@ export const tr = {
     lostBadge: 'Kaybetti',
     matchesCount: '{{count}} maç',
     pointsGain: '+{{points}} puan',
+    pointsPotential: 'Olası {{points}} puan',
     allMustWin: 'Tüm maçlar tutmalı — bir maç yanlışsa kupon kaybeder',
     emptyPending: 'Sonuç bekleyen kupon yok.',
     emptyWon: 'Kazanan kupon yok.',
