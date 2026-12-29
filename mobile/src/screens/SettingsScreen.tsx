@@ -62,6 +62,15 @@ export function SettingsScreen() {
       </Card>
 
       <Card style={styles.card}>
+        <TouchableOpacity style={styles.dangerRow} onPress={() => navigation.navigate('Support')}>
+          <Ionicons name="mail-outline" size={20} color={colors.primary} />
+          <Text style={styles.aboutText}>{t('settings.support')}</Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.textLight} />
+        </TouchableOpacity>
+        <Text style={styles.hint}>{t('settings.supportHint')}</Text>
+      </Card>
+
+      <Card style={styles.card}>
         <TouchableOpacity style={styles.dangerRow} onPress={() => navigation.navigate('About')}>
           <Ionicons name="information-circle-outline" size={20} color={colors.primary} />
           <Text style={styles.aboutText}>{t('settings.about')}</Text>

@@ -19,6 +19,7 @@ export type RootStackParamList = {
   MyStats: undefined;
   DeleteAccount: undefined;
   About: undefined;
+  Support: undefined;
   Tour: undefined;
   CouponMatches: {
     context: import('../types').CouponContext;

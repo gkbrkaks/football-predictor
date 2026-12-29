@@ -41,3 +41,6 @@
 .adm-qr { display: block; background: #fff; border-radius: 12px; padding: 8px; border: 1px solid var(--line); margin: 0 0 14px; image-rendering: pixelated; }
 .adm-secret { display: inline-block; font-size: 15px; letter-spacing: .08em; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
 .adm-form .adm-link { justify-self: start; }
+
+.adm-msg { white-space: pre-wrap; min-width: 260px; max-width: 480px; }
+.adm-new select { font-weight: 600; }

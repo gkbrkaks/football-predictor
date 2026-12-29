@@ -82,7 +82,8 @@ public class SecurityConfig {
                         // store server-to-server notifications (verified inside the handlers)
                         .requestMatchers(HttpMethod.POST, "/api/store/apple/notifications", "/api/store/google/notifications").permitAll()
                         // admin data: checked by the one-hour admin token inside the controller
-                        .requestMatchers(HttpMethod.GET, "/api/admin/stats", "/api/admin/users").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/admin/stats", "/api/admin/users", "/api/admin/support").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/admin/support/*/status").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/demo/status").permitAll()
                         .requestMatchers("/api/demo/**").hasRole(InternalApiKeyFilter.ROLE)
                         .requestMatchers(HttpMethod.GET, "/api/matches/**").permitAll()

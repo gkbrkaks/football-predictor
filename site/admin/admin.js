@@ -292,6 +292,47 @@
       .then(function () { btn.disabled = false; });
   }
 
+  var SUPPORT_CATS = { BUG: 'Hata', PREMIUM: 'Premium / ödeme', IDEA: 'Öneri', ACCOUNT: 'Hesap', OTHER: 'Diğer' };
+  var SUPPORT_STATUS = [['NEW', 'Yeni'], ['READ', 'Okundu'], ['ANSWERED', 'Yanıtlandı']];
+
+  function loadSupport() {
+    fetch(API + '/admin/support', { headers: { 'X-Admin-Token': getToken() } })
+      .then(function (r) { if (!r.ok) throw new Error('Mesajlar alınamadı (' + r.status + ').'); return r.json(); })
+      .then(function (rows) {
+        table('t-support', [
+          ['Tarih', 'created', false],
+          ['Kullanıcı', 'username', false],
+          ['Konu', 'category', false, function (td, r) { td.textContent = SUPPORT_CATS[r.category] || r.category; }],
+          ['Mesaj', 'message', false, function (td, r) { td.textContent = r.message; td.className = 'adm-msg'; }],
+          ['Uygulama', 'app_version', false, function (td, r) {
+            td.textContent = [r.app_version, PLATFORMS[r.platform] || r.platform, r.language].filter(Boolean).join(' · ') || '–';
+          }],
+          ['E-posta', 'emailed', false, function (td, r) { td.textContent = r.emailed ? 'Gitti' : 'Gitmedi'; }],
+          ['Durum', 'status', false, function (td, r) {
+            var sel = el('select', { 'aria-label': 'Mesaj durumu' });
+            SUPPORT_STATUS.forEach(function (o) {
+              var opt = el('option', { value: o[0] }, o[1]);
+              if (o[0] === r.status) opt.selected = true;
+              sel.appendChild(opt);
+            });
+            sel.addEventListener('change', function () {
+              sel.disabled = true;
+              fetch(API + '/admin/support/' + r.id + '/status', {
+                method: 'POST',
+                headers: { 'X-Admin-Token': getToken(), 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: sel.value })
+              }).then(function (x) { if (!x.ok) throw new Error(); })
+                .catch(function () { sel.value = r.status; $('dash-error').textContent = 'Durum kaydedilemedi.'; })
+                .then(function () { sel.disabled = false; });
+            });
+            if (r.status === 'NEW') td.className = 'adm-new';
+            td.appendChild(sel);
+          }]
+        ], rows, 'Henüz mesaj yok.');
+      })
+      .catch(function (e) { $('dash-error').textContent = e.message; });
+  }
+
   function load() {
     var token = getToken();
     if (!token) { show('login'); return; }
@@ -305,7 +346,7 @@
         if (!r.ok) throw new Error('Sunucu hatası (' + r.status + ').');
         return r.json();
       })
-      .then(function (d) { show('dash'); render(d); })
+      .then(function (d) { show('dash'); render(d); loadSupport(); })
       .catch(function (e) {
         var target = $('login').hidden ? $('dash-error') : $('login-error');
         if (!$('login').hidden) $('dash-error').textContent = '';

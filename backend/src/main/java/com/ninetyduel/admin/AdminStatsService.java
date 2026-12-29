@@ -180,4 +180,22 @@ public class AdminStatsService {
                         + "order by u.last_seen_at desc nulls last, u.created_at desc limit 20",
                 like, like);
     }
+
+    /** Last 100 "Bize yazın" messages, newest first (username only, no e-mail). */
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> supportMessages() {
+        return jdbc.queryForList(
+                "select m.id, u.username, m.category, m.message, m.app_version, m.platform, m.language, m.status, m.emailed, "
+                        + "to_char(m.created_at at time zone 'Europe/Istanbul', 'YYYY-MM-DD HH24:MI') as created "
+                        + "from support_messages m join users u on u.id = m.user_id "
+                        + "order by m.created_at desc limit 100");
+    }
+
+    @Transactional
+    public void setSupportStatus(long id, String status) {
+        if (!java.util.Set.of("NEW", "READ", "ANSWERED").contains(status)) {
+            throw new com.ninetyduel.exception.ApiException("Geçersiz durum.", org.springframework.http.HttpStatus.BAD_REQUEST);
+        }
+        jdbc.update("update support_messages set status = ? where id = ?", status, id);
+    }
 }

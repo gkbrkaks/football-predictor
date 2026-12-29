@@ -37,6 +37,7 @@ import { SettingsScreen } from './src/screens/SettingsScreen';
 import { FriendCouponsScreen } from './src/screens/FriendCouponsScreen';
 import { MyStatsScreen } from './src/screens/MyStatsScreen';
 import { DeleteAccountScreen } from './src/screens/DeleteAccountScreen';
+import { SupportScreen } from './src/screens/SupportScreen';
 import { AboutScreen } from './src/screens/AboutScreen';
 import { IntroScreen } from './src/screens/IntroScreen';
 import { setChecklistState } from './src/utils/onboarding';
@@ -254,6 +255,11 @@ function AppNavigator({ onLogout }: { onLogout: () => void }) {
         name="Premium"
         component={PremiumScreen}
         options={{ title: t('premium.title'), headerBackTitle: t('common.back') }}
+      />
+      <RootStack.Screen
+        name="Support"
+        component={SupportScreen}
+        options={{ title: t('nav.support'), headerBackTitle: t('common.back') }}
       />
       <RootStack.Screen
         name="About"

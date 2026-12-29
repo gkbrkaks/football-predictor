@@ -61,6 +61,20 @@ public class AdminController {
         return statsService.searchUsers(q);
     }
 
+    @GetMapping("/support")
+    public List<Map<String, Object>> support(@RequestHeader(value = TOKEN_HEADER, required = false) String token) {
+        security.requireAdminToken(token);
+        return statsService.supportMessages();
+    }
+
+    @PostMapping("/support/{id}/status")
+    public Map<String, Object> supportStatus(@RequestHeader(value = TOKEN_HEADER, required = false) String token,
+                                             @PathVariable long id, @RequestBody Map<String, String> body) {
+        security.requireAdminToken(token);
+        statsService.setSupportStatus(id, body.get("status"));
+        return Map.of("ok", true);
+    }
+
     private String requireAdminUser(UserDetails user) {
         String email = user == null ? null : user.getUsername();
         security.requireAdmin(email);

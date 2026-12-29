@@ -55,6 +55,11 @@ public class MailService {
 
     /** @return true when the mail was handed to the SMTP server */
     public boolean send(String to, String subject, String text) {
+        return send(to, subject, text, null);
+    }
+
+    /** @param replyTo where a reply goes (null = the sender) */
+    public boolean send(String to, String subject, String text, String replyTo) {
         JavaMailSender mail = sender.getIfAvailable();
         if (!isEnabled()) {
             log.warn("E-mail is not configured (SMTP_HOST empty): nothing was sent");
@@ -64,6 +69,9 @@ public class MailService {
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(from);
             message.setTo(to);
+            if (replyTo != null && !replyTo.isBlank()) {
+                message.setReplyTo(replyTo);
+            }
             message.setSubject(subject);
             message.setText(text);
             mail.send(message);

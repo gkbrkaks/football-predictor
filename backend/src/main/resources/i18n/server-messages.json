@@ -1862,5 +1862,29 @@
   "nl": "Je kunt maximaal {0} openbare competities maken.",
   "ru": "Можно создать не более {0} открытых лиг.",
   "az": "Ən çox {0} açıq liqa yarada bilərsən."
+ },
+ {
+  "key": "Mesaj en az 10 karakter olmalı.",
+  "en": "The message must be at least 10 characters.",
+  "de": "Die Nachricht muss mindestens 10 Zeichen lang sein.",
+  "es": "El mensaje debe tener al menos 10 caracteres.",
+  "pt": "A mensagem deve ter pelo menos 10 caracteres.",
+  "fr": "Le message doit contenir au moins 10 caractères.",
+  "it": "Il messaggio deve contenere almeno 10 caratteri.",
+  "nl": "Het bericht moet minstens 10 tekens bevatten.",
+  "ru": "Сообщение должно содержать не менее 10 символов.",
+  "az": "Mesaj ən azı 10 simvol olmalıdır."
+ },
+ {
+  "key": "Bugün çok fazla mesaj gönderdin. Lütfen yarın tekrar dene.",
+  "en": "You've sent too many messages today. Please try again tomorrow.",
+  "de": "Du hast heute zu viele Nachrichten gesendet. Bitte versuche es morgen erneut.",
+  "es": "Has enviado demasiados mensajes hoy. Inténtalo de nuevo mañana.",
+  "pt": "Você enviou mensagens demais hoje. Tente novamente amanhã.",
+  "fr": "Tu as envoyé trop de messages aujourd'hui. Réessaie demain.",
+  "it": "Hai inviato troppi messaggi oggi. Riprova domani.",
+  "nl": "Je hebt vandaag te veel berichten gestuurd. Probeer het morgen opnieuw.",
+  "ru": "Сегодня ты отправил слишком много сообщений. Попробуй завтра.",
+  "az": "Bu gün çox mesaj göndərdin. Zəhmət olmasa sabah yenidən cəhd et."
  }
 ]
