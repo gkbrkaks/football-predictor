@@ -23,6 +23,7 @@ import { PremiumBadge } from '../components/PremiumBadge';
 import { MembershipCard } from '../components/MembershipCard';
 import { MyStatsCard } from '../components/MyStatsCard';
 import { shareApp } from '../utils/shareApp';
+import { ShareAppCard } from '../components/ShareAppCard';
 
 interface Props {
   onLogout: () => void;
@@ -222,6 +223,8 @@ export function ProfileScreen({ onLogout }: Props) {
           <Text style={styles.xpReward}>+{a.xpReward} XP</Text>
         </View>
       ))}
+
+      <ShareAppCard code={social?.publicUserCode} style={{ marginTop: spacing.lg }} />
 
       <TouchableOpacity style={styles.logoutBtn} onPress={onLogout}>
         <Ionicons name="log-out-outline" size={18} color={colors.danger} />
