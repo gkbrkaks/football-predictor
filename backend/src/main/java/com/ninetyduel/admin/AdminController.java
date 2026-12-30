@@ -1,9 +1,7 @@
 package com.ninetyduel.admin;
 
-import com.ninetyduel.exception.ApiException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
@@ -43,22 +41,60 @@ public class AdminController {
         return security.startSession(requireAdminUser(user), body.get("code"), request);
     }
 
-    @GetMapping("/stats")
-    public Map<String, Object> stats(@RequestHeader(value = TOKEN_HEADER, required = false) String token) {
+    @GetMapping("/overview")
+    public Map<String, Object> overview(@RequestHeader(value = TOKEN_HEADER, required = false) String token,
+                                        @RequestParam(defaultValue = "7") int days) {
         security.requireAdminToken(token);
-        Map<String, Object> out = statsService.stats();
-        out.put("adminAccess", security.recentAccess());
-        return out;
+        return statsService.overview(days);
     }
 
     @GetMapping("/users")
-    public List<Map<String, Object>> users(@RequestHeader(value = TOKEN_HEADER, required = false) String token,
-                                           @RequestParam("q") String q) {
+    public Map<String, Object> users(@RequestHeader(value = TOKEN_HEADER, required = false) String token,
+                                     @RequestParam(required = false) String q,
+                                     @RequestParam(required = false) String premium,
+                                     @RequestParam(required = false) String platform,
+                                     @RequestParam(required = false) String language,
+                                     @RequestParam(required = false) String activity,
+                                     @RequestParam(defaultValue = "seen") String sort,
+                                     @RequestParam(defaultValue = "0") int page) {
         security.requireAdminToken(token);
-        if (q == null || q.trim().length() < 2) {
-            throw new ApiException("En az 2 karakter yaz.", HttpStatus.BAD_REQUEST);
-        }
-        return statsService.searchUsers(q);
+        return statsService.users(q, premium, platform, language, activity, sort, page);
+    }
+
+    @GetMapping("/users/{id}")
+    public Map<String, Object> user(@RequestHeader(value = TOKEN_HEADER, required = false) String token,
+                                    @PathVariable long id) {
+        security.requireAdminToken(token);
+        return statsService.user(id);
+    }
+
+    @GetMapping("/growth")
+    public Map<String, Object> growth(@RequestHeader(value = TOKEN_HEADER, required = false) String token,
+                                      @RequestParam(defaultValue = "30") int days) {
+        security.requireAdminToken(token);
+        return statsService.growth(days);
+    }
+
+    @GetMapping("/game")
+    public Map<String, Object> game(@RequestHeader(value = TOKEN_HEADER, required = false) String token,
+                                    @RequestParam(defaultValue = "7") int days) {
+        security.requireAdminToken(token);
+        return statsService.game(days);
+    }
+
+    @GetMapping("/premium")
+    public Map<String, Object> premium(@RequestHeader(value = TOKEN_HEADER, required = false) String token,
+                                       @RequestParam(defaultValue = "30") int days) {
+        security.requireAdminToken(token);
+        return statsService.premium(days);
+    }
+
+    @GetMapping("/system")
+    public Map<String, Object> system(@RequestHeader(value = TOKEN_HEADER, required = false) String token) {
+        security.requireAdminToken(token);
+        Map<String, Object> out = statsService.system();
+        out.put("adminAccess", security.recentAccess());
+        return out;
     }
 
     @GetMapping("/support")
