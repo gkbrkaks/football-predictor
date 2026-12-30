@@ -81,6 +81,13 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
 
   setCurrentLocale(locale);
 
+  // Web: the page's lang decides CSS text-transform rules (Turkish turns i into İ when uppercased).
+  useEffect(() => {
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.lang = LANGUAGES.find((l) => l.code === locale)?.dateLocale ?? locale;
+    }
+  }, [locale]);
+
   const dictionary = dictionaries[locale];
 
   const t = useCallback(

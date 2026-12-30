@@ -58,7 +58,13 @@ export function HeadToHeadCard({ friendId, onOpenPremium }: { friendId: number; 
   }
 
   const rows: { label: string; me: string; them: string; meBetter: boolean | null }[] = [
-    cmp(t('h2h.hitRate'), data.me.hitRate, data.friend.hitRate, (v) => `%${v}`),
+    cmp(t('h2h.hitRate'), data.me.hitRate, data.friend.hitRate, (v) => {
+      try {
+        return new Intl.NumberFormat(dateLocale, { style: 'percent', maximumFractionDigits: 1 }).format(v / 100);
+      } catch {
+        return `%${v}`;
+      }
+    }),
     {
       ...cmp(t('h2h.wonPicks'), data.me.wonPicks, data.friend.wonPicks, String),
       me: `${data.me.wonPicks}/${data.me.settledPicks}`,
