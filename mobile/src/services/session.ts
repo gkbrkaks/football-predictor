@@ -1,44 +1,65 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { storage } from '../utils/storage';
 
 /**
- * The signed-in session token. Kept in memory as well as in the device store: on some Android devices the
- * keystore cannot write (e.g. data restored from a backup made with a key that no longer exists).
- * Then the user still signs in, the session only lasts until the app is closed.
+ * The signed-in session token. Stored in the device keystore (SecureStore). On some Android devices the
+ * keystore cannot write or read back its own entries (e.g. a key invalidated after a system update), so the
+ * user was signed out every time the app was closed. Then the token goes to the app's private storage
+ * instead (AsyncStorage), which is not encrypted but is only readable by this app.
  */
 const KEY = 'token';
+const FALLBACK_KEY = 'nd_session_fallback';
 let memory: string | null | undefined; // undefined = not read yet
 
-export async function getSessionToken(): Promise<string | null> {
-  if (memory !== undefined) return memory;
+async function readSecure(): Promise<string | null> {
   try {
-    memory = await storage.getItem(KEY);
+    return await storage.getItem(KEY);
   } catch {
     // unreadable entry (broken key): drop it so the next write can succeed
     await storage.deleteItem(KEY).catch(() => undefined);
-    memory = null;
+    return null;
   }
+}
+
+export async function getSessionToken(): Promise<string | null> {
+  if (memory !== undefined) return memory;
+  memory = (await readSecure()) ?? (await AsyncStorage.getItem(FALLBACK_KEY).catch(() => null));
   return memory;
+}
+
+/** Writes to the keystore and reads it back: true only when the token will survive a restart there. */
+async function writeSecure(token: string): Promise<boolean> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      if (attempt > 0) await storage.deleteItem(KEY);
+      await storage.setItem(KEY, token);
+      if ((await storage.getItem(KEY)) === token) return true;
+    } catch {
+      // try once more after deleting the entry
+    }
+  }
+  return false;
 }
 
 /** Saves the token; returns false when it could only be kept in memory. */
 export async function setSessionToken(token: string): Promise<boolean> {
   memory = token;
-  try {
-    await storage.setItem(KEY, token);
+  if (await writeSecure(token)) {
+    await AsyncStorage.removeItem(FALLBACK_KEY).catch(() => undefined);
     return true;
-  } catch {
-    try {
-      await storage.deleteItem(KEY);
-      await storage.setItem(KEY, token);
-      return true;
-    } catch (e) {
-      console.warn('[session] token kept in memory only', e);
-      return false;
-    }
+  }
+  await storage.deleteItem(KEY).catch(() => undefined);
+  try {
+    await AsyncStorage.setItem(FALLBACK_KEY, token);
+    return true;
+  } catch (e) {
+    console.warn('[session] token kept in memory only', e);
+    return false;
   }
 }
 
 export async function clearSessionToken(): Promise<void> {
   memory = null;
   await storage.deleteItem(KEY).catch(() => undefined);
+  await AsyncStorage.removeItem(FALLBACK_KEY).catch(() => undefined);
 }
