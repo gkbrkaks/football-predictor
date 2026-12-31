@@ -41,13 +41,14 @@ public class LastSeenTracker {
         }
     }
 
-    /** iOS app (CFNetwork), Android app (okhttp), a browser (web app) or unknown. */
+    /** iOS app (CFNetwork), Android app (okhttp or Dalvik), a browser (web app) or unknown. */
     static String platform(String userAgent) {
         if (userAgent == null) return null;
         String ua = userAgent.toLowerCase(Locale.ROOT);
         if (ua.contains("cfnetwork") || ua.contains("darwin")) return "ios";
-        if (ua.contains("okhttp")) return "android";
+        if (ua.contains("okhttp") || ua.contains("dalvik")) return "android";
         if (ua.contains("mozilla")) return "web";
+        if (ua.contains("android")) return "android";
         return null;
     }
 }
