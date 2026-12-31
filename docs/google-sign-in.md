@@ -31,6 +31,18 @@ Uygulama imzalama**. "Uygulama imzalama anahtarı sertifikası" ve "Yükleme ana
 sertifikası" altındaki SHA-1'leri kopyala. (EAS ile derlediğin için yükleme anahtarı
 `eas credentials -p android` komutunda da görünür.)
 
+**Dikkat (anahtar yükseltmesi):** Play'de imzalama anahtarı yükseltildiyse ("Kuantum uyumlu",
+"Önceki uygulama imzalama anahtarları") telefonlara kurulan uygulama hâlâ eski anahtarla imzalı olabilir.
+Uygulama imzalama sayfasında **Sertifikaları indir** ile dosyaları indir ve hepsinin SHA-1'ini kaydet:
+
+```
+openssl x509 -in deployment_cert.der -inform DER -noout -fingerprint -sha1
+```
+
+NinetyDuel'de kullanılan: `60:67:BF:EB:E8:79:89:BC:93:50:6E:4B:8F:F7:9D:EA:F5:F5:12:33` (deployment_cert),
+ayrıca yeni anahtarın `CA:09:...:AF:8C` ve `D3:98:...:37:5D` değerleri. Eksik SHA-1 → Android'de `DEVELOPER_ERROR`.
+SHA-1'leri Firebase → Proje ayarları → Android uygulaması → SHA certificate fingerprints'e eklemek en kolayı.
+
 Android istemcilerinden kimlik kopyalamana gerek yok: Google, paket adı + SHA-1 ile
 eşleştirir. Uygulamaya ve sunucuya **Web** istemci kimliği girilir.
 
