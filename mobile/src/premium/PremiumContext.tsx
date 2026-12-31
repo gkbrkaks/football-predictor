@@ -95,6 +95,11 @@ interface PremiumContextValue {
 
 const PremiumContext = createContext<PremiumContextValue | null>(null);
 
+const GUEST_PREMIUM: PremiumContextValue = {
+  status: null, plans: [], storeAvailable: false, loading: false, purchasing: false, error: null,
+  refresh: async () => null, loadPlans: async () => undefined, purchase: async () => undefined, restore: async () => 0,
+};
+
 const IS_IOS = Platform.OS === 'ios';
 const IS_NATIVE = Platform.OS === 'ios' || Platform.OS === 'android';
 
@@ -293,6 +298,6 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
 
 export function usePremium() {
   const ctx = useContext(PremiumContext);
-  if (!ctx) throw new Error('usePremium must be used inside PremiumProvider');
-  return ctx;
+  // guests have no provider: nothing is premium, nothing can be bought
+  return ctx ?? GUEST_PREMIUM;
 }

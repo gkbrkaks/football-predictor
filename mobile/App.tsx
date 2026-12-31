@@ -17,7 +17,6 @@ import { LoginScreen } from './src/screens/LoginScreen';
 import { RegisterScreen } from './src/screens/RegisterScreen';
 import { ForgotPasswordScreen } from './src/screens/ForgotPasswordScreen';
 
-type AuthScreenName = 'login' | 'register' | 'forgot';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { MatchesScreen } from './src/screens/MatchesScreen';
 import { MatchDetailScreen } from './src/screens/MatchDetailScreen';
@@ -40,6 +39,13 @@ import { DeleteAccountScreen } from './src/screens/DeleteAccountScreen';
 import { SupportScreen } from './src/screens/SupportScreen';
 import { AboutScreen } from './src/screens/AboutScreen';
 import { IntroScreen } from './src/screens/IntroScreen';
+import { WelcomeScreen } from './src/screens/WelcomeScreen';
+import { GuestScreen, type GuestVariant } from './src/screens/GuestScreen';
+import { GoogleCompleteScreen } from './src/screens/GoogleCompleteScreen';
+import { GuestProvider, type AuthMode } from './src/auth/GuestContext';
+import type { GooglePendingSignup } from './src/auth/googleAuth';
+import { getCouponDraftState } from './src/stores/couponDraft';
+import { storage } from './src/utils/storage';
 import { setChecklistState } from './src/utils/onboarding';
 import { PremiumScreen } from './src/screens/PremiumScreen';
 import { PremiumProvider } from './src/premium/PremiumContext';
@@ -56,7 +62,8 @@ import {
 } from './src/theme';
 import type { LeaguesStackParamList, MatchesStackParamList, RootStackParamList } from './src/navigation/types';
 
-const AuthStack = createNativeStackNavigator();
+const GuestStack = createNativeStackNavigator();
+const WELCOME_SEEN_KEY = 'nd_welcome_seen';
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator();
 const MatchesStack = createNativeStackNavigator<MatchesStackParamList>();
@@ -110,6 +117,8 @@ function MainTabs({ onLogout }: { onLogout: () => void }) {
     <Tab.Navigator
       safeAreaInsets={{ top: 0, bottom: 0, left: 0, right: 0 }}
       screenOptions={getTabBarOptions(colors, insets.bottom)}
+      // signed up from a guest's odds tap: straight back to the coupon with the pick in it
+      initialRouteName={Object.keys(getCouponDraftState().selections).length > 0 ? 'Matches' : 'Home'}
     >
       <Tab.Screen
         name="Home"
@@ -281,21 +290,14 @@ function AppNavigator({ onLogout }: { onLogout: () => void }) {
 
 function AppContent({
   token,
-  authScreen,
   onLogout,
   refreshToken,
-  setAuthScreen,
 }: {
   token: string | null;
-  authScreen: AuthScreenName;
   onLogout: () => void;
   refreshToken: () => void;
-  setAuthScreen: (s: AuthScreenName) => void;
 }) {
   const { isDark } = useTheme();
-  const { t } = useTranslation();
-  const [authEmail, setAuthEmail] = useState<string | undefined>();
-  const [authNotice, setAuthNotice] = useState<string | undefined>();
 
   return (
     <>
@@ -309,39 +311,176 @@ function AppContent({
           </DisclaimerGate>
         </PremiumProvider>
       ) : (
-        <AuthStack.Navigator screenOptions={{ headerShown: false }}>
-          {authScreen === 'login' ? (
-            <AuthStack.Screen name="Login">
-              {() => (
-                <LoginScreen
-                  onSuccess={refreshToken}
-                  onRegister={() => { setAuthNotice(undefined); setAuthScreen('register'); }}
-                  onForgot={(email) => { setAuthEmail(email); setAuthNotice(undefined); setAuthScreen('forgot'); }}
-                  initialEmail={authEmail}
-                  notice={authNotice}
-                />
-              )}
-            </AuthStack.Screen>
-          ) : authScreen === 'forgot' ? (
-            <AuthStack.Screen name="ForgotPassword">
-              {() => (
-                <ForgotPasswordScreen
-                  initialEmail={authEmail}
-                  onBack={() => setAuthScreen('login')}
-                  onDone={(email) => { setAuthEmail(email); setAuthNotice(t('forgot.done')); setAuthScreen('login'); }}
-                />
-              )}
-            </AuthStack.Screen>
-          ) : (
-            <AuthStack.Screen name="Register">
-              {() => (
-                <RegisterScreen onSuccess={refreshToken} onLogin={() => setAuthScreen('login')} />
-              )}
-            </AuthStack.Screen>
-          )}
-        </AuthStack.Navigator>
+        <GuestRoot onSignedIn={refreshToken} />
       )}
     </>
+  );
+}
+
+type GuestNav = { navigate: (name: string, params?: object) => void; goBack: () => void; reset: (s: object) => void };
+
+/** Nobody signed in: the app can be looked around in; doing anything opens the sign-up sheet. */
+function GuestRoot({ onSignedIn }: { onSignedIn: () => void }) {
+  const [welcomeSeen, setWelcomeSeen] = useState<boolean | null>(null);
+  useEffect(() => {
+    storage.getItem(WELCOME_SEEN_KEY).then((v) => setWelcomeSeen(!!v)).catch(() => setWelcomeSeen(true));
+  }, []);
+  const nav = navigationRef as unknown as GuestNav;
+  const openAuth = (mode: AuthMode | 'google', pending?: GooglePendingSignup) => nav.navigate('Auth', { mode, pending });
+  const signedIn = () => {
+    storage.setItem(WELCOME_SEEN_KEY, '1').catch(() => undefined);
+    onSignedIn();
+  };
+  if (welcomeSeen === null) return <LoadingScreen />;
+
+  return (
+    <GuestProvider onSignedIn={signedIn} onOpenAuth={(m) => openAuth(m)} onGooglePending={(p) => openAuth('google', p)}>
+      <GuestStack.Navigator screenOptions={{ headerShown: false }} initialRouteName={welcomeSeen ? 'GuestTabs' : 'Welcome'}>
+        <GuestStack.Screen name="Welcome">
+          {() => (
+            <WelcomeScreen
+              onBrowse={() => {
+                storage.setItem(WELCOME_SEEN_KEY, '1').catch(() => undefined);
+                nav.reset({ index: 0, routes: [{ name: 'GuestTabs' }] });
+              }}
+              onRegister={() => openAuth('register')}
+              onLogin={() => openAuth('login')}
+              onSignedIn={signedIn}
+              onGooglePending={(p) => openAuth('google', p)}
+            />
+          )}
+        </GuestStack.Screen>
+        <GuestStack.Screen name="GuestTabs">
+          {() => <GuestTabs onSignedIn={signedIn} onGooglePending={(p) => openAuth('google', p)} />}
+        </GuestStack.Screen>
+        <GuestStack.Screen name="Auth" options={{ presentation: 'modal' }}>
+          {({ route }) => (
+            <AuthFlow
+              initialMode={(route.params as { mode?: AuthMode | 'google' } | undefined)?.mode ?? 'login'}
+              pending={(route.params as { pending?: GooglePendingSignup } | undefined)?.pending}
+              onSignedIn={signedIn}
+              onClose={() => nav.goBack()}
+            />
+          )}
+        </GuestStack.Screen>
+      </GuestStack.Navigator>
+    </GuestProvider>
+  );
+}
+
+function GuestTabs({ onSignedIn, onGooglePending }: { onSignedIn: () => void; onGooglePending: (p: GooglePendingSignup) => void }) {
+  const { colors } = useTheme();
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const guest = (variant: GuestVariant) => () => (
+    <GuestScreen variant={variant} onSignedIn={onSignedIn} onGooglePending={onGooglePending} />
+  );
+
+  return (
+    <Tab.Navigator
+      safeAreaInsets={{ top: 0, bottom: 0, left: 0, right: 0 }}
+      screenOptions={getTabBarOptions(colors, insets.bottom)}
+    >
+      <Tab.Screen
+        name="Home"
+        options={{
+          title: t('tabs.home'), headerShown: false, tabBarLabel: t('tabs.home'),
+          tabBarIcon: ({ focused, color }) => <TabIcon name="home" focused={focused} color={color} />,
+        }}
+      >
+        {guest('home')}
+      </Tab.Screen>
+      <Tab.Screen
+        name="Matches"
+        component={MatchesNavigator}
+        options={{
+          headerShown: false, title: t('tabs.matches'), tabBarLabel: t('tabs.matches'),
+          tabBarIcon: ({ focused, color }) => <TabIcon name="football" focused={focused} color={color} />,
+        }}
+      />
+      <Tab.Screen
+        name="MyPredictions"
+        options={{
+          title: t('tabs.predictions'), tabBarLabel: t('tabs.predictions'),
+          tabBarIcon: ({ focused, color }) => <TabIcon name="receipt" focused={focused} color={color} />,
+        }}
+      >
+        {guest('coupons')}
+      </Tab.Screen>
+      <Tab.Screen
+        name="Leaderboard"
+        component={LeaderboardScreen}
+        options={{
+          title: t('tabs.leaderboard'), tabBarLabel: t('tabs.leaderboard'),
+          tabBarIcon: ({ focused, color }) => <TabIcon name="stats-chart" focused={focused} color={color} />,
+        }}
+      />
+      <Tab.Screen
+        name="Leagues"
+        options={{
+          title: t('tabs.leagues'), tabBarLabel: t('tabs.leagues'),
+          tabBarIcon: ({ focused, color }) => <TabIcon name="trophy" focused={focused} color={color} />,
+        }}
+      >
+        {guest('leagues')}
+      </Tab.Screen>
+      <Tab.Screen
+        name="Profile"
+        options={{
+          title: t('tabs.profile'), tabBarLabel: t('tabs.profile'),
+          tabBarIcon: ({ focused, color }) => <TabIcon name="person" focused={focused} color={color} />,
+        }}
+      >
+        {guest('profile')}
+      </Tab.Screen>
+    </Tab.Navigator>
+  );
+}
+
+/** Sign in / sign up / password reset / finishing a Google account, shown as a modal over the guest app. */
+function AuthFlow({
+  initialMode,
+  pending: initialPending,
+  onSignedIn,
+  onClose,
+}: {
+  initialMode: AuthMode | 'google';
+  pending?: GooglePendingSignup;
+  onSignedIn: () => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const [mode, setMode] = useState<AuthMode | 'google'>(initialPending ? 'google' : initialMode);
+  const [pending, setPending] = useState<GooglePendingSignup | undefined>(initialPending);
+  const [email, setEmail] = useState<string | undefined>();
+  const [notice, setNotice] = useState<string | undefined>();
+  const toGoogle = (p: GooglePendingSignup) => { setPending(p); setMode('google'); };
+
+  if (mode === 'google' && pending) {
+    return <GoogleCompleteScreen pending={pending} onSuccess={onSignedIn} onCancel={onClose} />;
+  }
+  if (mode === 'forgot') {
+    return (
+      <ForgotPasswordScreen
+        initialEmail={email}
+        onBack={() => setMode('login')}
+        onDone={(e) => { setEmail(e); setNotice(t('forgot.done')); setMode('login'); }}
+      />
+    );
+  }
+  if (mode === 'register') {
+    return <RegisterScreen onSuccess={onSignedIn} onLogin={() => setMode('login')} onGooglePending={toGoogle} />;
+  }
+  return (
+    <LoginScreen
+      onSuccess={onSignedIn}
+      onRegister={() => { setNotice(undefined); setMode('register'); }}
+      onForgot={(e) => { setEmail(e); setNotice(undefined); setMode('forgot'); }}
+      initialEmail={email}
+      notice={notice}
+      onClose={onClose}
+      onGooglePending={toGoogle}
+    />
   );
 }
 
@@ -377,7 +516,6 @@ export default function App() {
   const [token, setToken] = useState<string | null>(null);
   // false until the stored session has been read: nothing (not the login screen) is shown before that
   const [ready, setReady] = useState(false);
-  const [authScreen, setAuthScreen] = useState<AuthScreenName>('login');
 
   const refreshToken = () => getSessionToken().then(setToken);
 
@@ -386,14 +524,10 @@ export default function App() {
     setAppBadgeCount(0); // the next account starts with a clean icon
     await authService.logout();
     setToken(null);
-    setAuthScreen('login');
   };
 
   useEffect(() => {
-    setOnUnauthorized(() => {
-      setToken(null);
-      setAuthScreen('login');
-    });
+    setOnUnauthorized(() => setToken(null)); // back to the guest app
 
     // Open straight into the app with the stored session. It is checked by the first API call
     // (DisclaimerGate's /me): an expired or revoked session answers 401, which signs out via
@@ -412,10 +546,8 @@ export default function App() {
         <ThemeProvider>
           {!ready ? <LoadingScreen /> : <ThemedNavigation
             token={token}
-            authScreen={authScreen}
             onLogout={logout}
             refreshToken={refreshToken}
-            setAuthScreen={setAuthScreen}
           />}
         </ThemeProvider>
       </LocaleProvider>
@@ -425,10 +557,8 @@ export default function App() {
 
 function ThemedNavigation(props: {
   token: string | null;
-  authScreen: AuthScreenName;
   onLogout: () => void;
   refreshToken: () => void;
-  setAuthScreen: (s: AuthScreenName) => void;
 }) {
   const { isDark } = useTheme();
 

@@ -73,7 +73,9 @@ public class SecurityConfig {
                         .requestMatchers("/h2-console/**").access((a, ctx) ->
                                 new AuthorizationDecision(devProfile))
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login",
-                                "/api/auth/password/forgot", "/api/auth/password/reset").permitAll()
+                                "/api/auth/password/forgot", "/api/auth/password/reset",
+                                "/api/auth/google", "/api/auth/google/complete").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/username-available").permitAll()
                         // the error page itself: otherwise every unhandled error reaches the client as an empty 403
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()

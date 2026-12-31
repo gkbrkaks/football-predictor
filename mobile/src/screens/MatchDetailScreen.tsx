@@ -31,6 +31,7 @@ import {
 import { demoService } from '../services/demoService';
 import { matchService } from '../services/matchService';
 import { useCouponDraft } from '../stores/couponDraft';
+import { useGuest } from '../auth/GuestContext';
 import type { Match, MatchOdds, OddsOption } from '../types';
 import type { MatchesStackParamList, RootStackParamList } from '../navigation/types';
 
@@ -56,6 +57,7 @@ export function MatchDetailScreen() {
   const [canBet, setCanBet] = useState(true);
 
   const { selections, upsertSelection, removeSelection } = useCouponDraft();
+  const { isGuest, requireAccount } = useGuest();
   const existingSelection = selections[matchId];
 
   const loadOdds = useCallback(async () => {
@@ -148,6 +150,7 @@ export function MatchDetailScreen() {
     }
     setSelectedKey(option.key);
     upsertSelection(oddsOptionToSelection(match.id, match.homeTeam, match.awayTeam, option));
+    if (isGuest) requireAccount('pick', { once: true });
   };
 
   const couponEntries = Object.values(selections);

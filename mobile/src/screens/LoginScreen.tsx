@@ -5,6 +5,9 @@ import { Button } from '../components/ui';
 import { AuthHero } from '../components/auth/AuthHero';
 import { AuthField } from '../components/auth/AuthField';
 import { AuthMessage } from '../components/auth/AuthMessage';
+import { GoogleButton, googleSignInAvailable } from '../components/auth/GoogleButton';
+import { OrDivider } from '../components/auth/OrDivider';
+import type { GooglePendingSignup } from '../auth/googleAuth';
 import { useTranslation } from '../i18n';
 import { authService } from '../services/authService';
 import { setSessionToken } from '../services/session';
@@ -17,9 +20,13 @@ interface Props {
   onForgot?: (email: string) => void;
   initialEmail?: string;
   notice?: string;
+  /** Shown as a modal over the guest app: back closes it. */
+  onClose?: () => void;
+  /** Google sign-in with a new e-mail: finish the account (username + terms). */
+  onGooglePending?: (pending: GooglePendingSignup) => void;
 }
 
-export function LoginScreen({ onSuccess, onRegister, onForgot, initialEmail, notice }: Props) {
+export function LoginScreen({ onSuccess, onRegister, onForgot, initialEmail, notice, onClose, onGooglePending }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -53,6 +60,8 @@ export function LoginScreen({ onSuccess, onRegister, onForgot, initialEmail, not
         <AuthHero
           title={t('auth.brand')}
           subtitle={t('auth.tagline')}
+          onBack={onClose}
+          backLabel={onClose ? t('common.back') : undefined}
           chips={[
             { icon: 'football', label: t('auth.chipPredict') },
             { icon: 'trophy', label: t('auth.chipLeagues') },
@@ -65,6 +74,12 @@ export function LoginScreen({ onSuccess, onRegister, onForgot, initialEmail, not
           <Text style={styles.subtitle}>{t('auth.loginSubtitle')}</Text>
 
           {notice ? <AuthMessage kind="success" text={notice} /> : null}
+          {onGooglePending && googleSignInAvailable && (
+            <>
+              <GoogleButton onSignedIn={onSuccess} onNeedsProfile={onGooglePending} />
+              <OrDivider />
+            </>
+          )}
           <AuthField
             icon="mail-outline"
             placeholder={t('auth.email')}

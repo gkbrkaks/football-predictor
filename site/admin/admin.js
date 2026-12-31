@@ -170,6 +170,7 @@
   var STATUS = { ACTIVE: 'Aktif', GRACE_PERIOD: 'Ödeme sorunu (ek süre)', BILLING_RETRY: 'Ödeme bekleniyor',
     EXPIRED: 'Sona erdi', REVOKED: 'İade / iptal', PAUSED: 'Duraklatıldı', PENDING: 'Bekliyor' };
   var PLATFORMS = { ios: 'iPhone', android: 'Android', web: 'Web', '?': 'Bilinmiyor' };
+  var PROVIDERS = { EMAIL: 'E-posta', GOOGLE: 'Google' };
   var LANGS = { tr: 'Türkçe', en: 'English', de: 'Deutsch', es: 'Español', pt: 'Português', fr: 'Français',
     it: 'Italiano', nl: 'Nederlands', ru: 'Русский', az: 'Azərbaycan', '?': 'Bilinmiyor (eski sürüm)' };
   var OUTCOME = { WON: ['Kazandı', 'won'], LOST: ['Kaybetti', 'lost'], OPEN: ['Bekliyor', 'open'], REFUND: ['İade', ''] };
@@ -429,6 +430,7 @@
       ['Görünen ad', u.display_name], ['Oyuncu kodu', u.code],
       ['Kayıt', u.created],
       ['Son giriş', u.seen ? u.seen + (u.platform ? ' · ' + (PLATFORMS[u.platform] || u.platform) : '') : 'Kayıt yok'],
+      ['Kayıt yöntemi', PROVIDERS[u.provider] || u.provider || '–'],
       ['Dil', LANGS[u.language] || u.language], ['Seviye', u.level + ' (' + num(u.xp) + ' XP)'],
       ['Bildirim', Number(u.devices) > 0 ? num(u.devices) + ' cihaz (' + (u.device_platforms || '') + ') · açık: ' + (push || 'hiçbiri') : 'Bildirim izni vermemiş ya da cihaz kaydı yok'],
       ['Arkadaş', num(u.friends)], ['Takipçi / takip ettiği', num(u.followers) + ' / ' + num(u.following)],
@@ -513,6 +515,11 @@
     table(view, [['Platform', 'platform', false, function (td, r) { td.textContent = PLATFORMS[r.platform] || r.platform; }], ['Kayıt', 'users', true],
       ['Pay', 'users', true, function (td, r) { td.textContent = pct(r.users, f.signups); }]], d.byPlatform, 'Bu dönemde kayıt yok.');
     note(view, 'Platform, kullanıcının uygulamayı en son açtığı yerdir.');
+    h2(view, 'Kayıtlar yönteme göre');
+    table(view, [['Yöntem', 'provider', false, function (td, r) { td.textContent = PROVIDERS[r.provider] || r.provider; }], ['Kayıt', 'users', true],
+      ['Pay', 'users', true, function (td, r) { td.textContent = pct(r.users, f.signups); }],
+      ['Kupon yapan', 'with_coupon', true, function (td, r) { td.textContent = num(r.with_coupon) + ' (' + pct(r.with_coupon, r.users) + ')'; }]],
+      d.byProvider || [], 'Bu dönemde kayıt yok.');
     h2(view, 'Kalıcılık (kayıt haftasına göre)', function () { return d.retention; }, 'kalicilik');
     function ret(k) { return function (td, r) { td.textContent = r[k + '_base'] > 0 ? pct(r[k], r[k + '_base']) + ' (' + r[k] + '/' + r[k + '_base'] + ')' : ''; }; }
     table(view, [['Kayıt haftası', 'week', false, function (td, r) { td.textContent = shortDay(r.week) + ' haftası'; }],

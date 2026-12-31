@@ -20,7 +20,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public class AuthRateLimitFilter extends OncePerRequestFilter {
 
     private static final Set<String> PATHS = Set.of("/api/auth/login", "/api/auth/register",
-            "/api/auth/password/forgot", "/api/auth/password/reset");
+            "/api/auth/password/forgot", "/api/auth/password/reset", "/api/auth/google",
+            "/api/auth/google/complete");
     private static final long WINDOW_MS = 60_000L;
     private static final int MAX_TRACKED_CLIENTS = 50_000;
 

@@ -7,6 +7,7 @@ import { friendService } from '../services/friendService';
 import { extractError } from '../utils/errors';
 import type { LeaderboardEntry } from '../types';
 import type { RootStackParamList } from '../navigation/types';
+import { useGuest } from '../auth/GuestContext';
 
 /**
  * Tap on a ranking row: a friend opens their profile; anyone else can be added as a friend
@@ -15,9 +16,14 @@ import type { RootStackParamList } from '../navigation/types';
 export function usePlayerTap(onChanged?: () => void) {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { isGuest, requireAccount } = useGuest();
 
   return useCallback(
     (entry: LeaderboardEntry) => {
+      if (isGuest) {
+        requireAccount('social');
+        return;
+      }
       const profile = () => navigation.navigate('FriendProfile', { userId: entry.userId });
       const name = entry.username;
       switch (entry.relation) {
@@ -52,7 +58,7 @@ export function usePlayerTap(onChanged?: () => void) {
           return;
       }
     },
-    [navigation, onChanged, t]
+    [navigation, onChanged, t, isGuest, requireAccount]
   );
 }
 

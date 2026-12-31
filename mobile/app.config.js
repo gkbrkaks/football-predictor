@@ -17,6 +17,9 @@ module.exports = ({ config }) => {
     ['expo-build-properties', { ios: { useFrameworks: 'dynamic' } }],
   ];
   if (hasIos || hasAndroid) plugins.push('@react-native-firebase/app');
+  // "Google ile devam et" on iOS needs the reversed iOS client ID as URL scheme (Android needs nothing here).
+  const googleIosScheme = process.env.GOOGLE_IOS_URL_SCHEME;
+  if (googleIosScheme) plugins.push(['@react-native-google-signin/google-signin', { iosUrlScheme: googleIosScheme }]);
 
   return {
     ...config,

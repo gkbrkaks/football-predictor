@@ -31,6 +31,22 @@ public class AuthController {
         return authService.login(request);
     }
 
+    /** Body: {"idToken": "..."} from Google sign-in. Either signs in, or returns needsProfile + signupToken. */
+    @PostMapping("/google")
+    public AuthResponse google(@Valid @RequestBody com.ninetyduel.dto.request.GoogleSignInRequest request) {
+        return authService.googleSignIn(request.idToken());
+    }
+
+    @PostMapping("/google/complete")
+    public AuthResponse googleComplete(@Valid @RequestBody com.ninetyduel.dto.request.GoogleCompleteRequest request) {
+        return authService.completeGoogleSignUp(request);
+    }
+
+    @GetMapping("/username-available")
+    public java.util.Map<String, Object> usernameAvailable(@org.springframework.web.bind.annotation.RequestParam String username) {
+        return authService.usernameAvailability(username);
+    }
+
     /** Sends a 6-digit reset code by e-mail. Always 204, whether or not the e-mail has an account. */
     @PostMapping("/password/forgot")
     public org.springframework.http.ResponseEntity<Void> forgotPassword(

@@ -38,6 +38,13 @@ public class ProfileController {
                 Boolean.TRUE.equals(request.get("shareCoupons")));
     }
 
+    /** Body: {"username": "..."}; allowed once every 30 days. */
+    @PatchMapping("/username")
+    public ProfileMeResponse changeUsername(@jakarta.validation.Valid @RequestBody com.ninetyduel.dto.request.ChangeUsernameRequest request,
+                                            @AuthenticationPrincipal UserDetails userDetails) {
+        return profileService.changeUsername(currentUserService.requireUser(userDetails), request.username());
+    }
+
     @PatchMapping("/searchable")
     public ProfileMeResponse updateSearchable(
             @RequestBody UpdateSearchableRequest request,

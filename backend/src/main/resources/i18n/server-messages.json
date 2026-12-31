@@ -1958,5 +1958,89 @@
   "nl": "Tik om de coupon met {0} wedstrijden te zien.",
   "ru": "Нажмите, чтобы посмотреть купон из {0} матчей.",
   "az": "{0} oyunluq kuponu görmək üçün toxun."
+ },
+ {
+  "key": "Google ile giriş şu an kullanılamıyor.",
+  "en": "Google sign-in is not available right now.",
+  "de": "Die Anmeldung mit Google ist gerade nicht verfügbar.",
+  "es": "El inicio de sesión con Google no está disponible ahora.",
+  "pt": "O login com o Google não está disponível agora.",
+  "fr": "La connexion avec Google est indisponible pour le moment.",
+  "it": "L'accesso con Google non è disponibile al momento.",
+  "nl": "Inloggen met Google is nu niet beschikbaar.",
+  "ru": "Вход через Google сейчас недоступен.",
+  "az": "Google ilə giriş hazırda mümkün deyil."
+ },
+ {
+  "key": "Google hesabı doğrulanamadı. Tekrar dene.",
+  "en": "We could not verify your Google account. Please try again.",
+  "de": "Dein Google-Konto konnte nicht bestätigt werden. Bitte versuche es erneut.",
+  "es": "No pudimos verificar tu cuenta de Google. Inténtalo de nuevo.",
+  "pt": "Não foi possível verificar sua conta Google. Tente novamente.",
+  "fr": "Impossible de vérifier ton compte Google. Réessaie.",
+  "it": "Non è stato possibile verificare il tuo account Google. Riprova.",
+  "nl": "We konden je Google-account niet verifiëren. Probeer het opnieuw.",
+  "ru": "Не удалось подтвердить аккаунт Google. Попробуй ещё раз.",
+  "az": "Google hesabını təsdiqləmək mümkün olmadı. Yenidən cəhd et."
+ },
+ {
+  "key": "Google hesabının e-posta adresi doğrulanmamış.",
+  "en": "The e-mail address of your Google account is not verified.",
+  "de": "Die E-Mail-Adresse deines Google-Kontos ist nicht bestätigt.",
+  "es": "El correo de tu cuenta de Google no está verificado.",
+  "pt": "O e-mail da sua conta Google não está verificado.",
+  "fr": "L'adresse e-mail de ton compte Google n'est pas vérifiée.",
+  "it": "L'indirizzo e-mail del tuo account Google non è verificato.",
+  "nl": "Het e-mailadres van je Google-account is niet geverifieerd.",
+  "ru": "Адрес электронной почты аккаунта Google не подтверждён.",
+  "az": "Google hesabının e-poçt ünvanı təsdiqlənməyib."
+ },
+ {
+  "key": "Kayıt süresi doldu. Google ile tekrar devam et.",
+  "en": "Sign-up timed out. Continue with Google again.",
+  "de": "Die Registrierung ist abgelaufen. Fahre erneut mit Google fort.",
+  "es": "El registro caducó. Continúa con Google de nuevo.",
+  "pt": "O cadastro expirou. Continue com o Google novamente.",
+  "fr": "L'inscription a expiré. Continue avec Google à nouveau.",
+  "it": "La registrazione è scaduta. Continua di nuovo con Google.",
+  "nl": "De registratie is verlopen. Ga opnieuw verder met Google.",
+  "ru": "Время регистрации истекло. Продолжи через Google ещё раз.",
+  "az": "Qeydiyyat vaxtı bitdi. Google ilə yenidən davam et."
+ },
+ {
+  "key": "Kullanıcı adı 3-20 karakter olmalı; harf, rakam, nokta ve alt çizgi kullanabilirsin.",
+  "en": "Usernames must be 3-20 characters: letters, numbers, dots and underscores.",
+  "de": "Der Benutzername muss 3-20 Zeichen haben: Buchstaben, Ziffern, Punkt und Unterstrich.",
+  "es": "El nombre de usuario debe tener 3-20 caracteres: letras, números, puntos y guiones bajos.",
+  "pt": "O nome de usuário deve ter 3-20 caracteres: letras, números, pontos e sublinhados.",
+  "fr": "Le nom d'utilisateur doit faire 3 à 20 caractères : lettres, chiffres, points et tirets bas.",
+  "it": "Il nome utente deve avere 3-20 caratteri: lettere, numeri, punti e trattini bassi.",
+  "nl": "Een gebruikersnaam heeft 3-20 tekens: letters, cijfers, punten en underscores.",
+  "ru": "Имя пользователя: 3-20 символов — буквы, цифры, точка и подчёркивание.",
+  "az": "İstifadəçi adı 3-20 simvol olmalıdır: hərf, rəqəm, nöqtə və alt xətt."
+ },
+ {
+  "key": "Kullanıcı adını 30 günde bir değiştirebilirsin.",
+  "en": "You can change your username once every 30 days.",
+  "de": "Du kannst deinen Benutzernamen alle 30 Tage ändern.",
+  "es": "Puedes cambiar tu nombre de usuario una vez cada 30 días.",
+  "pt": "Você pode mudar seu nome de usuário uma vez a cada 30 dias.",
+  "fr": "Tu peux changer ton nom d'utilisateur une fois tous les 30 jours.",
+  "it": "Puoi cambiare il nome utente una volta ogni 30 giorni.",
+  "nl": "Je kunt je gebruikersnaam eens per 30 dagen wijzigen.",
+  "ru": "Имя пользователя можно менять раз в 30 дней.",
+  "az": "İstifadəçi adını 30 gündə bir dəyişə bilərsən."
+ },
+ {
+  "key": "Kullanım şartlarını kabul etmelisin",
+  "en": "You must accept the Terms of Use",
+  "de": "Du musst die Nutzungsbedingungen akzeptieren",
+  "es": "Debes aceptar los Términos de uso",
+  "pt": "Você precisa aceitar os Termos de uso",
+  "fr": "Tu dois accepter les conditions d'utilisation",
+  "it": "Devi accettare i Termini d'uso",
+  "nl": "Je moet de gebruiksvoorwaarden accepteren",
+  "ru": "Нужно принять условия использования",
+  "az": "İstifadə şərtlərini qəbul etməlisən"
  }
 ]

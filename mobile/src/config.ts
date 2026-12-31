@@ -34,3 +34,11 @@ export const PLAY_STORE_URL: string | null =
 /** Required by App Review for subscriptions: shown on the paywall. */
 export const TERMS_URL = process.env.EXPO_PUBLIC_TERMS_URL ?? 'https://ninetyduel.com/terms/';
 export const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL ?? 'https://ninetyduel.com/privacy/';
+
+/**
+ * "Google ile devam et": the OAuth web client ID (Google Cloud → APIs & Services → Credentials). The Android
+ * app asks Google for an ID token for this client; the server accepts the same ID. Empty: the button is hidden.
+ * iOS additionally needs its own iOS client ID (and the URL scheme in app.config.js).
+ */
+export const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '';
+export const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '';

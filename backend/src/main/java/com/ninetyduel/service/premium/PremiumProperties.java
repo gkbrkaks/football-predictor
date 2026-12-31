@@ -41,7 +41,7 @@ public class PremiumProperties {
         private int privateLeagues = 10;
         private int publicLeagues = 10;
         /** Public leagues a premium user may own (created by them). */
-        private int ownedPublicLeagues = 3;
+        private int ownedPublicLeagues = 10;
     }
 
     @Getter

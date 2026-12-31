@@ -9,6 +9,10 @@ import type { CouponContext, CreditStatus } from '../types';
 import { emitWalletChanged } from '../stores/walletEvents';
 import { extractError } from '../utils/errors';
 import { askPushAfterCoupon } from '../push/askPush';
+import { useGuest } from '../auth/GuestContext';
+
+/** What a guest's coupon shows: the starting balance every new player gets. */
+const GUEST_CREDITS: CreditStatus = { credits: 1000, maxCredits: 1000, minStake: 100 };
 
 /**
  * Wallet + submit for the coupon screen of ONE play area. The area comes from the screen (its route
@@ -19,6 +23,7 @@ export function useCouponSubmit(scope: { context: CouponContext; leagueId?: numb
   const { t } = useTranslation();
   const { context, leagueId } = scope;
   const { stake, selectionsList, pendingCount } = useCouponDraft();
+  const { isGuest, requireAccount } = useGuest();
   const [credits, setCredits] = useState<CreditStatus | null>(null);
   const [submitting, setSubmitting] = useState(false);
   /** Only the newest wallet request may set the balance (an older, slower answer is dropped). */
@@ -32,6 +37,10 @@ export function useCouponSubmit(scope: { context: CouponContext; leagueId?: numb
 
   const loadCredits = useCallback(async () => {
     const seq = ++requestSeq.current;
+    if (isGuest) {
+      setCredits(GUEST_CREDITS);
+      return;
+    }
     try {
       let res;
       if (context === 'GLOBAL') res = await creditService.getGlobal();
@@ -43,7 +52,7 @@ export function useCouponSubmit(scope: { context: CouponContext; leagueId?: numb
     } catch {
       // keep the last known balance on a network hiccup
     }
-  }, [context, leagueId]);
+  }, [context, leagueId, isGuest]);
 
   const parsedStake = parseInt(stake, 10);
   const minStake = credits?.minStake ?? 100;
@@ -70,6 +79,10 @@ export function useCouponSubmit(scope: { context: CouponContext; leagueId?: numb
         : t('common.publicLeague');
 
   const submit = useCallback(async () => {
+    if (isGuest) {
+      requireAccount('coupon');
+      return false;
+    }
     const demoStatus = await demoService.status().catch(() => null);
     const canBet = !demoStatus?.data.enabled || demoStatus.data.phase === 'BETTING';
 
@@ -145,6 +158,8 @@ export function useCouponSubmit(scope: { context: CouponContext; leagueId?: numb
     stakeValid,
     t,
     loadCredits,
+    isGuest,
+    requireAccount,
   ]);
 
   return {

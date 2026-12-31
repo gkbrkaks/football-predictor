@@ -84,37 +84,41 @@ export function LeaderboardScreen() {
         <SegmentedControl options={PERIODS} value={period} onChange={setPeriod} />
       </View>
 
-      <Text style={styles.filterLabel}>{t('leaderboard.selectLeague')}</Text>
-      <View style={styles.leagueRow}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.leagueScrollContent}
-        >
-        {leagues.map((item) => {
-          const active = activeLeagueId === item.id;
-          return (
-            <TouchableOpacity
-              key={item.id}
-              style={[styles.leagueChip, active && styles.leagueChipActive]}
-              onPress={() => setSelectedLeagueId(item.id === globalLeague?.id ? undefined : item.id)}
+      {leagues.length > 0 && (
+        <>
+          <Text style={styles.filterLabel}>{t('leaderboard.selectLeague')}</Text>
+          <View style={styles.leagueRow}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.leagueScrollContent}
             >
-              <Ionicons
-                name={item.leagueType === 'GLOBAL' ? 'earth' : item.leagueType === 'PRIVATE' ? 'lock-closed' : 'people'}
-                size={14}
-                color={active ? colors.primary : colors.textSecondary}
-              />
-              <Text
-                style={[styles.leagueChipText, active && styles.leagueChipTextActive]}
-                numberOfLines={1}
-              >
-                {leagueLabel(item, t)}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-        </ScrollView>
-      </View>
+            {leagues.map((item) => {
+              const active = activeLeagueId === item.id;
+              return (
+                <TouchableOpacity
+                  key={item.id}
+                  style={[styles.leagueChip, active && styles.leagueChipActive]}
+                  onPress={() => setSelectedLeagueId(item.id === globalLeague?.id ? undefined : item.id)}
+                >
+                  <Ionicons
+                    name={item.leagueType === 'GLOBAL' ? 'earth' : item.leagueType === 'PRIVATE' ? 'lock-closed' : 'people'}
+                    size={14}
+                    color={active ? colors.primary : colors.textSecondary}
+                  />
+                  <Text
+                    style={[styles.leagueChipText, active && styles.leagueChipTextActive]}
+                    numberOfLines={1}
+                  >
+                    {leagueLabel(item, t)}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+            </ScrollView>
+          </View>
+        </>
+      )}
 
       {myRank && (
         <View style={styles.myRankBox}>

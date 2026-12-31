@@ -170,7 +170,7 @@ public class AdminStatsService {
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(size); pageArgs.add(p * size);
         List<Map<String, Object>> rows = jdbc.queryForList(
-                "select u.id, u.username, u.language, u.last_platform as platform, u.level, "
+                "select u.id, u.username, u.language, u.last_platform as platform, u.auth_provider as provider, u.level, "
                         + "to_char(u.created_at at time zone 'Europe/Istanbul', 'YYYY-MM-DD HH24:MI') as created, "
                         + "to_char(u.last_seen_at at time zone 'Europe/Istanbul', 'YYYY-MM-DD HH24:MI') as seen, "
                         + "(select count(*) from user_activity_days a where a.user_id = u.id and a.day > " + today() + " - 30) as active_days_30d, "
@@ -193,7 +193,7 @@ public class AdminStatsService {
     @Transactional(readOnly = true)
     public Map<String, Object> user(long id) {
         List<Map<String, Object>> found = jdbc.queryForList(
-                "select u.id, u.username, u.display_name, u.public_user_code as code, u.language, u.last_platform as platform, "
+                "select u.id, u.username, u.display_name, u.public_user_code as code, u.language, u.last_platform as platform, u.auth_provider as provider, "
                         + "u.level, u.xp, (u.deleted_at is not null) as deleted, "
                         + "to_char(u.created_at at time zone 'Europe/Istanbul', 'YYYY-MM-DD HH24:MI') as created, "
                         + "to_char(u.last_seen_at at time zone 'Europe/Istanbul', 'YYYY-MM-DD HH24:MI') as seen, "
@@ -299,6 +299,10 @@ public class AdminStatsService {
         out.put("byPlatform", jdbc.queryForList(
                 "select coalesce(last_platform, '?') as platform, count(*) as users from users "
                         + "where created_at >= ? and deleted_at is null group by 1 order by 2 desc", s));
+        out.put("byProvider", jdbc.queryForList(
+                "select auth_provider as provider, count(*) as users, "
+                        + "count(*) filter (where exists (select 1 from coupons c where c.user_id = users.id)) as with_coupon "
+                        + "from users where created_at >= ? and deleted_at is null group by 1 order by 2 desc", s));
         out.put("retention", jdbc.queryForList(
                 "with u as (select id, " + local("created_at") + " as d from users where created_at >= now() - interval '63 days'), "
                         + "t as (select " + today() + " as t) "

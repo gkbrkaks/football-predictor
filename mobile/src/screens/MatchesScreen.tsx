@@ -21,6 +21,7 @@ import { storage } from '../utils/storage';
 import { leagueService } from '../services/leagueService';
 import { leagueDisplayName } from '../utils/leagueName';
 import { useCouponSubmit } from '../hooks/useCouponSubmit';
+import { useGuest } from '../auth/GuestContext';
 import { demoService, type DemoStatus } from '../services/demoService';
 import { matchService } from '../services/matchService';
 import { clearCouponSelections, initCouponDraft, useCouponDraft } from '../stores/couponDraft';
@@ -84,7 +85,8 @@ export function MatchesScreen() {
   const params = route.params ?? {};
   // The Matches tab itself (no league given by the route) lets the user pick the play area;
   // a league's "Kupon Yap" screen stays fixed to that league.
-  const canPickArea = route.name === 'MatchesList' && !params.context;
+  const { isGuest, requireAccount } = useGuest();
+  const canPickArea = route.name === 'MatchesList' && !params.context && !isGuest;
   const [myLeagues, setMyLeagues] = useState<League[]>([]);
   const [pickedLeagueId, setPickedLeagueId] = useState<number | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -361,6 +363,8 @@ export function MatchesScreen() {
       return;
     }
     upsertSelection(oddsOptionToSelection(match.id, match.homeTeam, match.awayTeam, option));
+    // a guest's first pick: the sign-up sheet (the pick stays on the coupon)
+    if (isGuest) requireAccount('pick', { once: true });
   };
 
   const handleConfirm = async () => {

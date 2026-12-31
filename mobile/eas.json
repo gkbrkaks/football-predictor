@@ -9,7 +9,8 @@
         "EXPO_PUBLIC_API_URL": "https://api.ninetyduel.com/api",
         "EXPO_PUBLIC_TERMS_URL": "https://ninetyduel.com/terms/",
         "EXPO_PUBLIC_PRIVACY_URL": "https://ninetyduel.com/privacy/",
-        "EXPO_PUBLIC_APPLE_APP_ID": "6841824385"
+        "EXPO_PUBLIC_APPLE_APP_ID": "6841824385",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": ""
       }
     },
     "preview": {

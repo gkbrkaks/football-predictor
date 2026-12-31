@@ -27,7 +27,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@SpringBootTest(properties = {"football.sync.enabled=false", "premium.premium-limits.private-leagues=3"})
+@SpringBootTest(properties = {"football.sync.enabled=false", "premium.premium-limits.private-leagues=3",
+        "premium.premium-limits.owned-public-leagues=3"})
 @ActiveProfiles("test")
 @Transactional
 class PremiumLeagueCapsIntegrationTest {

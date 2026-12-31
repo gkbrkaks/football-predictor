@@ -13,6 +13,7 @@ import com.ninetyduel.repository.UserRepository;
 import com.ninetyduel.repository.UserScoreRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import java.time.Instant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +29,7 @@ public class ProfileService {
     private final FriendRequestRepository friendRequestRepository;
     private final BlockedUserRepository blockedUserRepository;
     private final com.ninetyduel.service.premium.PremiumBadgeService premiumBadgeService;
+    private final com.ninetyduel.service.auth.UsernamePolicy usernamePolicy;
 
     @Transactional(readOnly = true)
     public ProfileMeResponse getMyProfile(User user) {
@@ -62,7 +64,48 @@ public class ProfileService {
                 .totalPoints(totalPoints)
                 .memberSince(fresh.getCreatedAt())
                 .premium(premiumBadgeService.isPremium(fresh.getId()))
+                .usernameChangeAvailableAt(usernameChangeAvailableAt(fresh))
                 .build();
+    }
+
+
+    static final java.time.Duration USERNAME_CHANGE_INTERVAL = java.time.Duration.ofDays(30);
+
+    private static Instant usernameChangeAvailableAt(User user) {
+        if (user.getUsernameChangedAt() == null) return null;
+        Instant next = user.getUsernameChangedAt().plus(USERNAME_CHANGE_INTERVAL);
+        return next.isAfter(Instant.now()) ? next : null;
+    }
+
+    /** New username, at most once every 30 days. The display name follows when it was the old username. */
+    @Transactional
+    public ProfileMeResponse changeUsername(User user, String requested) {
+        User fresh = userRepository.findById(user.getId()).orElseThrow();
+        String wanted = requested == null ? "" : requested.trim();
+        if (wanted.equals(fresh.getUsername())) {
+            return getMyProfile(fresh);
+        }
+        if (usernameChangeAvailableAt(fresh) != null) {
+            throw new ApiException("Kullanıcı adını 30 günde bir değiştirebilirsin.", HttpStatus.TOO_MANY_REQUESTS);
+        }
+        String username = wanted.equalsIgnoreCase(fresh.getUsername())
+                ? requireValidFormat(wanted)
+                : usernamePolicy.requireValidAndFree(wanted);
+        if (fresh.getUsername().equals(fresh.getDisplayName())) {
+            fresh.setDisplayName(username);
+        }
+        fresh.setUsername(username);
+        fresh.setUsernameChangedAt(Instant.now());
+        userRepository.save(fresh);
+        return getMyProfile(fresh);
+    }
+
+    private static String requireValidFormat(String username) {
+        if (!com.ninetyduel.service.auth.UsernamePolicy.isValid(username)) {
+            throw new ApiException("Kullanıcı adı 3-20 karakter olmalı; harf, rakam, nokta ve alt çizgi kullanabilirsin.",
+                    HttpStatus.BAD_REQUEST);
+        }
+        return username;
     }
 
     @Transactional

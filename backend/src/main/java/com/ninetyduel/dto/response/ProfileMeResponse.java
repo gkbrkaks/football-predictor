@@ -29,4 +29,6 @@ public class ProfileMeResponse {
   private Instant memberSince;
   /** Shows the premium badge next to the name. */
   private boolean premium;
+  /** When the username may be changed again; null = now. */
+  private Instant usernameChangeAvailableAt;
 }

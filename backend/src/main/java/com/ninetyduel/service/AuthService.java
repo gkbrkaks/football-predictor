@@ -1,5 +1,9 @@
 package com.ninetyduel.service;
 
+import com.ninetyduel.dto.request.GoogleCompleteRequest;
+import com.ninetyduel.service.auth.GoogleTokenVerifier;
+import com.ninetyduel.service.auth.UsernamePolicy;
+
 import com.ninetyduel.dto.request.LoginRequest;
 import com.ninetyduel.dto.request.RegisterRequest;
 import com.ninetyduel.dto.response.AuthResponse;
@@ -41,6 +45,8 @@ public class AuthService {
     private final GamificationService gamificationService;
     private final CreditWalletService creditWalletService;
     private final PublicUserCodeService publicUserCodeService;
+    private final GoogleTokenVerifier googleTokenVerifier;
+    private final UsernamePolicy usernamePolicy;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -54,22 +60,96 @@ public class AuthService {
             throw new ApiException("Username already in use", HttpStatus.CONFLICT);
         }
 
+        User user = createUser(request.getUsername(), request.getEmail(),
+                passwordEncoder.encode(request.getPassword()), "EMAIL", null, request.isTermsAccepted());
+        return signedIn(user);
+    }
+
+    /**
+     * "Google ile devam et". An account with this Google id or e-mail signs straight in (an e-mail account is
+     * linked to Google). A new e-mail gets a sign-up token; the app then asks for a username and the terms.
+     */
+    @Transactional
+    public AuthResponse googleSignIn(String idToken) {
+        GoogleTokenVerifier.GoogleIdentity google = googleTokenVerifier.verify(idToken);
+        java.util.Optional<User> existing = findGoogleUser(google);
+        if (existing.isPresent()) {
+            return signedIn(linkGoogle(existing.get(), google));
+        }
+        return AuthResponse.builder()
+                .needsProfile(true)
+                .signupToken(jwtService.generateGoogleSignupToken(google.sub(), google.email(), google.name()))
+                .suggestedUsername(usernamePolicy.suggest(google.name(), google.email()))
+                .email(google.email())
+                .build();
+    }
+
+    @Transactional
+    public AuthResponse completeGoogleSignUp(GoogleCompleteRequest request) {
+        GoogleTokenVerifier.GoogleIdentity google = jwtService.parseGoogleSignupToken(request.signupToken());
+        if (google == null) {
+            throw new ApiException("Kayıt süresi doldu. Google ile tekrar devam et.", HttpStatus.UNAUTHORIZED);
+        }
+        java.util.Optional<User> existing = findGoogleUser(google);
+        if (existing.isPresent()) {
+            return signedIn(linkGoogle(existing.get(), google));
+        }
+        String username = usernamePolicy.requireValidAndFree(request.username());
+        // Google accounts have no password; "Şifremi unuttum" can set one later.
+        String unusablePassword = passwordEncoder.encode(java.util.UUID.randomUUID() + "-" + java.util.UUID.randomUUID());
+        User user = createUser(username, google.email(), unusablePassword, "GOOGLE", google.sub(), true);
+        return signedIn(user);
+    }
+
+    public java.util.Map<String, Object> usernameAvailability(String username) {
+        String trimmed = username == null ? "" : username.trim();
+        boolean valid = UsernamePolicy.isValid(trimmed);
+        return java.util.Map.of("valid", valid, "available", valid && usernamePolicy.isFree(trimmed));
+    }
+
+    private java.util.Optional<User> findGoogleUser(GoogleTokenVerifier.GoogleIdentity google) {
+        return userRepository.findByGoogleSub(google.sub())
+                .or(() -> userRepository.findByEmail(google.email()));
+    }
+
+    private User linkGoogle(User user, GoogleTokenVerifier.GoogleIdentity google) {
+        if (user.getGoogleSub() == null) {
+            user.setGoogleSub(google.sub());
+            user = userRepository.save(user);
+        }
+        return user;
+    }
+
+    private AuthResponse signedIn(User user) {
+        String token = jwtService.generateToken(
+                new org.springframework.security.core.userdetails.User(user.getEmail(), user.getPasswordHash(),
+                        java.util.List.of()));
+        return AuthResponse.builder()
+                .token(token)
+                .user(toUserResponse(user))
+                .build();
+    }
+
+    private User createUser(String username, String email, String passwordHash, String provider, String googleSub,
+                            boolean termsAccepted) {
         League league = globalLeagueService.getGlobalLeague();
 
         User user = User.builder()
-                .username(request.getUsername())
-                .email(request.getEmail())
-                .passwordHash(passwordEncoder.encode(request.getPassword()))
+                .username(username)
+                .email(email)
+                .passwordHash(passwordHash)
+                .authProvider(provider)
+                .googleSub(googleSub)
                 .league(league)
                 .publicUserCode(publicUserCodeService.generateUniqueCode())
-                .displayName(request.getUsername())
+                .displayName(username)
                 .language(com.ninetyduel.i18n.Languages.currentRequest())
                 .searchableByCode(true)
                 .credits(CreditService.DEFAULT_MAX_CREDITS)
                 .maxCredits(CreditService.DEFAULT_MAX_CREDITS)
                 .creditsRefreshedAt(java.time.Instant.now())
                 .ageConfirmedAt(java.time.Instant.now())
-                .termsAcceptedAt(request.isTermsAccepted() ? java.time.Instant.now() : null)
+                .termsAcceptedAt(termsAccepted ? java.time.Instant.now() : null)
                 .build();
         user = userRepository.save(user);
 
@@ -92,15 +172,7 @@ public class AuthService {
                 .build());
 
         gamificationService.onUserRegistered(user);
-
-        String token = jwtService.generateToken(
-                new org.springframework.security.core.userdetails.User(user.getEmail(), user.getPasswordHash(),
-                        java.util.List.of()));
-
-        return AuthResponse.builder()
-                .token(token)
-                .user(toUserResponse(user))
-                .build();
+        return user;
     }
 
     public AuthResponse login(LoginRequest request) {

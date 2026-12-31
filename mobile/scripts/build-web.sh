@@ -10,6 +10,8 @@ export EXPO_PUBLIC_TERMS_URL=https://ninetyduel.com/terms/
 export EXPO_PUBLIC_PRIVACY_URL=https://ninetyduel.com/privacy/
 export EXPO_PUBLIC_APPLE_APP_ID=6841824385
 export EXPO_PUBLIC_WEB_APP_URL=https://ninetyduel.com/app
+# "Google ile devam et": Google Cloud web istemci kimliği (eas.json ile aynı). Boşsa düğme gizlenir.
+export EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID="${EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID:-$(node -p "require('./eas.json').build.base.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || ''")}"
 rm -rf "$OUT"
 npx expo export --platform web --output-dir "$OUT" --clear
 rm -f "$OUT/metadata.json"

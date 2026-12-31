@@ -244,6 +244,8 @@ export interface ProfileMe {
   globalRank: number | null;
   totalPoints: number;
   memberSince: string;
+  /** When the username may be changed again; null/absent = now. */
+  usernameChangeAvailableAt?: string | null;
 }
 
 export interface UserSearchResult {
@@ -350,6 +352,11 @@ export interface LeagueInvitation {
 export interface AuthResponse {
   token: string;
   user: User;
+  /** Google sign-in with a new e-mail: pick a username and accept the terms, then /auth/google/complete. */
+  needsProfile?: boolean;
+  signupToken?: string;
+  suggestedUsername?: string;
+  email?: string;
 }
 
 export interface BatchSubmitResponse {

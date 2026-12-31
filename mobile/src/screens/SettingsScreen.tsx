@@ -5,6 +5,7 @@ import { LANGUAGES, useTranslation } from '../i18n';
 import { spacing, useTheme, type ThemePreference } from '../theme';
 import { Card, SegmentedControl } from '../components/ui';
 import { NotificationSettingsCard } from '../components/NotificationSettingsCard';
+import { UsernameSettingsCard } from '../components/UsernameSettingsCard';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../navigation/types';
@@ -18,6 +19,8 @@ export function SettingsScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <UsernameSettingsCard />
+
       <NotificationSettingsCard />
 
       <Card style={styles.card}>

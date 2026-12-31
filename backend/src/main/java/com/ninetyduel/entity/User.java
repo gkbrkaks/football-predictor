@@ -71,6 +71,18 @@ public class User {
     @Column(name = "public_user_code", nullable = false, unique = true, length = 20)
     private String publicUserCode;
 
+    /** EMAIL or GOOGLE: how the account was created. */
+    @Builder.Default
+    @Column(name = "auth_provider", nullable = false, length = 16)
+    private String authProvider = "EMAIL";
+
+    /** Google account id ("sub") once the user has signed in with Google. */
+    @Column(name = "google_sub", length = 64)
+    private String googleSub;
+
+    @Column(name = "username_changed_at")
+    private Instant usernameChangedAt;
+
     @Column(name = "display_name", length = 100)
     private String displayName;
 

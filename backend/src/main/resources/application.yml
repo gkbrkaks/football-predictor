@@ -78,6 +78,10 @@ app:
     # "Bize yazın" messages from the app are e-mailed here (Reply-To = the user's address).
     email: ${SUPPORT_EMAIL:support@ninetyduel.com}
     daily-limit: 5                 # messages per user per 24 hours
+  google-sign-in:
+    # OAuth client IDs whose Google ID tokens are accepted (web client ID, and the iOS one later); comma separated.
+    # Empty = "Google ile devam et" is switched off.
+    client-ids: ${GOOGLE_SIGNIN_CLIENT_IDS:}
   admin:
     # E-mail addresses that may open the admin stats page (ninetyduel.com/admin); comma separated. Empty = nobody.
     emails: ${ADMIN_EMAILS:}
@@ -193,7 +197,7 @@ premium:
   premium-limits:
     private-leagues: 10
     public-leagues: 10
-    owned-public-leagues: 3          # public leagues a premium user may create
+    owned-public-leagues: 10         # public leagues a premium user may create
   # Public leagues no one else joined within this many days are hidden from the public list.
   hide-lonely-public-leagues-after-days: 30
   # When premium ends, leagues above the free limit become read-only (oldest stays active).

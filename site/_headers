@@ -10,10 +10,10 @@
   Cache-Control: public, max-age=86400
 
 # Web uygulaması (Expo / react-native-web): kendi JS dosyasını çalıştırır, stilleri çalışırken ekler
-# ve api.ninetyduel.com'a bağlanır. Sitenin genel CSP'si script çalıştırmayı yasakladığı için burada değiştiriliyor.
+# ve api.ninetyduel.com'a bağlanır. "Google ile devam et" için accounts.google.com/gsi izinli. Sitenin genel CSP'si script çalıştırmayı yasakladığı için burada değiştiriliyor.
 /app/*
   ! Content-Security-Policy
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://api.ninetyduel.com; frame-ancestors 'none'; base-uri 'self'; form-action 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://api.ninetyduel.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; frame-ancestors 'none'; base-uri 'self'; form-action 'none'
   X-Robots-Tag: noindex
 
 # Yönetici sayfası: kendi küçük script'ini çalıştırır ve api.ninetyduel.com'a bağlanır. Arama motorlarına kapalı.
